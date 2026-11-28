@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
  * Roda com o Tenant já definido.
  *
  * - Vencem nos próximos 7 dias: saem todos.
- * - Atrasados (até 120 dias) e segundos avisos: no máximo WHATSAPP_LEMBRETES_ATRASADOS_POR_DIA por dia,
+ * - Atrasados (até 120 dias) e segundos avisos: no máximo WHATSAPP_LEMBRETES_ATRASADOS_POR_DIA (padrão 10) por dia,
  *   para não disparar centenas de mensagens de uma vez (o número pode ser bloqueado).
  * - Segundo aviso: uma única vez, 14 dias depois do primeiro, se o carro não voltou nem agendou.
  * - Vários lembretes do mesmo carro saem numa mensagem só.
@@ -30,7 +30,7 @@ class EnvioLembretes
     public function executar(Empresa $empresa): int
     {
         $enviados = 0;
-        $cota = max(0, (int) config('whatsapp.lembretes_atrasados_por_dia', 20));
+        $cota = max(0, (int) config('whatsapp.lembretes_atrasados_por_dia', 10));
 
         $proximos = Lembrete::with(['cliente', 'veiculo'])->where('status', 'pendente')
             ->whereBetween('data_prevista', [today(), today()->addDays(7)])->orderBy('data_prevista')->get();
@@ -127,9 +127,10 @@ class EnvioLembretes
 
     private function pausa(): void
     {
-        $s = (int) config('whatsapp.intervalo_segundos', 0);
-        if ($s > 0 && ! app()->runningUnitTests()) {
-            sleep($s);
+        $min = max(0, (int) config('whatsapp.intervalo_segundos', 0));
+        $max = max($min, (int) config('whatsapp.intervalo_max_segundos', $min));
+        if ($max > 0 && ! app()->runningUnitTests()) {
+            sleep(random_int($min, $max));
         }
     }
 }

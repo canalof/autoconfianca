@@ -354,7 +354,8 @@ Artisan::command('torque:cnh-autoteste', function () {
 Schedule::command('torque:cnh-expurgar')->dailyAt('03:25')->withoutOverlapping();
 Schedule::command('torque:backup')->dailyAt('02:30')->withoutOverlapping();
 Schedule::command('torque:notas')->everyFiveMinutes()->withoutOverlapping();
-Schedule::command('torque:lembretes')->dailyAt('09:00')->withoutOverlapping();
+// Em segundo plano: com a pausa entre mensagens o envio leva minutos e não pode travar as outras tarefas
+Schedule::command('torque:lembretes')->dailyAt('09:00')->withoutOverlapping()->runInBackground();
 
 /*
  * Importa a exportação do Oficina Inteligente (veja docs/importacao-oficina-inteligente.md).
