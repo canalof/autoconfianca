@@ -205,7 +205,7 @@ class WhatsappEvolutionTest extends TestCase
         $this->assertSame([1, null], $this->em($a, fn () => [MensagemRecebida::count(), MensagemRecebida::first()->cliente_id]));
         $this->mensagemDoCliente('oi', id: 'X2', instancia: 'desconhecida')->assertOk();
         $this->assertSame(1, $this->em($a, fn () => MensagemRecebida::count()));
-        $this->actingAs($b)->get('/whatsapp')->assertOk()->assertDontSee('PARAR');
+        $this->actingAs($b)->get('/whatsapp')->assertOk()->assertSee('Nenhuma resposta ainda')->assertDontSee('Pediu para não receber mais');
     }
 
     public function test_atrasados_saem_aos_poucos_juntos_por_carro_e_com_segundo_aviso(): void
