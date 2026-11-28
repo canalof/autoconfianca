@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0 — mensalidade do sistema (SoftMax)
+
+- Dono vê aviso de mensalidade perto do vencimento e a tela **Mensalidade do sistema** com Pix (QR Code e copia e cola) e **Já paguei**. Dados vêm da SoftMax pelo token `SOFTMAX_TOKEN`; sem token, nada aparece (`docs/mensalidade.md`).
+
 ## 1.8.0 — WhatsApp nos dois sentidos e lembretes de revisão
 
 - **Webhook da Evolution** (`/sistema/webhook/evolution`, token em `EVOLUTION_WEBHOOK_TOKEN`): conexão do celular, entregue/lida e respostas dos clientes.

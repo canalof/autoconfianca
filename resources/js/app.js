@@ -264,7 +264,7 @@ document.addEventListener('click', async (e) => {
     const texto = b.getAttribute('data-copiar');
     try { await navigator.clipboard.writeText(texto); } catch (_) { window.prompt('Copie o link:', texto); return; }
     const antes = b.textContent;
-    b.textContent = 'Link copiado';
+    b.textContent = b.dataset.copiado || 'Link copiado';
     setTimeout(() => { b.textContent = antes; }, 2000);
 });
 
