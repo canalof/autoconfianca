@@ -45,6 +45,8 @@ class Recebidas
             $id = $d['keyId'] ?? $d['key']['id'] ?? $d['messageId'] ?? $d['id'] ?? null;
             $st = $d['status'] ?? $d['update']['status'] ?? null;
             if (! $id || $st === null) {
+                \Illuminate\Support\Facades\Log::info('Evolution: status sem id ou situação', ['chaves' => array_keys($d)]);
+
                 continue;
             }
             $st = is_numeric($st) ? (int) $st : mb_strtoupper((string) $st);
@@ -54,6 +56,9 @@ class Recebidas
                 continue;
             }
             $m = MensagemWhatsapp::where('externo_id', mb_substr((string) $id, 0, 80))->first();
+            if (! $m && ! empty($d['fromMe'] ?? $d['key']['fromMe'] ?? false)) {
+                \Illuminate\Support\Facades\Log::info('Evolution: status de mensagem não achada', ['id' => mb_substr((string) $id, 0, 40), 'status' => $st]);
+            }
             if ($m) {
                 $m->forceFill(array_filter([
                     'entregue_em' => $m->entregue_em ?? now(),

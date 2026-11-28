@@ -29,6 +29,9 @@ class EvolutionWebhookController extends Controller
         $instancia = (string) $request->input('instance');
         $data = (array) $request->input('data', []);
         $empresa = $instancia !== '' ? Empresa::where('whatsapp_instancia', $instancia)->first() : null;
+        if (in_array($evento, ['messages.update', 'send.message'], true)) {
+            Log::info('Evolution: evento recebido', ['evento' => $evento, 'instancia' => $instancia, 'lista' => array_is_list($data)]);
+        }
         if (! $empresa) {
             return response()->json(['ok' => true, 'ignorado' => 'instância desconhecida']);
         }
