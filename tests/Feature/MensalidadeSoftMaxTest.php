@@ -40,7 +40,7 @@ class MensalidadeSoftMaxTest extends TestCase
     private function fatura(string $vencimento, string $situacao = 'aberta', bool $atrasada = false): array
     {
         return ['id' => 7, 'competencia' => substr($vencimento, 0, 7), 'descricao' => 'Mensalidade '.substr($vencimento, 5, 2).'/'.substr($vencimento, 0, 4),
-            'valor_centavos' => 15000, 'vencimento' => $vencimento, 'situacao' => $situacao, 'atrasada' => $atrasada,
+            'valor_centavos' => 15000, 'itens' => [['descricao' => 'Sistema de gestão', 'valor_centavos' => 10000], ['descricao' => 'Hospedagem e backup', 'valor_centavos' => 5000]], 'vencimento' => $vencimento, 'situacao' => $situacao, 'atrasada' => $atrasada,
             'pix' => $situacao === 'aberta' || $atrasada ? self::PIX : null];
     }
 
@@ -62,7 +62,8 @@ class MensalidadeSoftMaxTest extends TestCase
 
         $this->actingAs($dono)->get('/mensalidade')->assertOk()
             ->assertSee('data-qrcode="'.self::PIX.'"', false)
-            ->assertSee('Copiar Pix')->assertSee('Já paguei')->assertSee('EDSON NUNES');
+            ->assertSee('Copiar Pix')->assertSee('Já paguei')->assertSee('EDSON NUNES')
+            ->assertSee('Hospedagem e backup')->assertSee('R$ 50,00');
 
         $this->actingAs($dono)->post('/mensalidade/7/paguei')->assertSessionHas('ok');
         Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['acao'] === 'informar' && $r['fatura_id'] === 7

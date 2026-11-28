@@ -25,6 +25,13 @@
                             @endif
                         </div>
                         <div class="mt-1 text-2xl font-bold">{{ $valor }}</div>
+                        @if (count($fatura['itens'] ?? []) > 1)
+                            <ul class="mt-1 text-[15px] text-suave">
+                                @foreach ($fatura['itens'] as $item)
+                                    <li class="flex max-w-sm justify-between gap-4"><span>{{ $item['descricao'] }}</span><span>{{ \App\Services\SoftMax\Mensalidade::reais((int) $item['valor_centavos']) }}</span></li>
+                                @endforeach
+                            </ul>
+                        @endif
                         <div class="text-suave">Vencimento {{ $vence->format('d/m/Y') }}@if (! empty($dados['recebedor'])) · Recebedor: {{ $dados['recebedor'] }}@endif</div>
 
                         @if ($fatura['situacao'] === 'informada' && ! $fatura['atrasada'])
