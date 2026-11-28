@@ -29,9 +29,9 @@
     </div>
 
     <div class="card mb-6 overflow-x-auto">
-        <div class="border-b border-linha px-5 py-3"><h2>Respostas dos clientes</h2></div>
+        <div class="border-b border-linha px-5 py-3"><h2>Mensagens recebidas</h2><p class="text-sm text-suave">O sistema só age quando é resposta a uma mensagem automática (confirmar, remarcar, agendar, PARAR). O resto fica só registrado e é respondido no celular da oficina.</p></div>
         <table class="tabela">
-            <thead><tr><th>Quando</th><th>Cliente</th><th>Mensagem</th><th>O sistema fez</th></tr></thead>
+            <thead><tr><th>Quando</th><th>Cliente</th><th>Mensagem</th><th title="O sistema só age em respostas às mensagens automáticas. Conversas normais ficam só registradas e são respondidas no celular.">O sistema fez</th></tr></thead>
             <tbody>
             @forelse ($recebidas as $m)
                 <tr @class(['bg-[#fff7df]' => ! $m->vista_em && $m->acao === 'pediu_remarcar'])>
@@ -41,7 +41,7 @@
                         <div class="text-xs text-suave">{{ $m->de }}</div>
                     </td>
                     <td class="max-w-md whitespace-pre-line">{{ $m->texto }}</td>
-                    <td>{{ \App\Models\MensagemRecebida::ACOES[$m->acao] ?? '—' }}</td>
+                    <td>@if ($m->acao){{ \App\Models\MensagemRecebida::ACOES[$m->acao] ?? $m->acao }}@else<span class="text-suave">Só registrada</span>@endif</td>
                 </tr>
             @empty
                 <tr><td colspan="4" class="py-6 text-center text-suave">Nenhuma resposta ainda.</td></tr>
