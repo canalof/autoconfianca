@@ -114,6 +114,12 @@
         <div class="shrink-0 border-t border-asfalto-2 p-4 text-sm">
             <div class="truncate font-semibold text-white">{{ auth()->user()->name }}</div>
             <div class="text-xs text-[#8d9aa6]">{{ auth()->user()->perfil->rotulo() }}</div>
+            @if (config('oficina.webmail'))
+                <a href="{{ config('oficina.webmail') }}" target="_blank" rel="noopener" class="mt-3 flex items-center gap-2 rounded-md border border-asfalto-2 px-3 py-2 hover:border-[#8d9aa6] hover:text-white">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>
+                    E-mail da oficina
+                </a>
+            @endif
             <div class="mt-3 flex gap-4">
                 <a href="{{ route('tutorial') }}" class="hover:text-white">Ajuda</a>
                 <a href="{{ route('senha') }}" class="hover:text-white">Senha</a>

@@ -11,6 +11,8 @@ return [
     // Site institucional (estático, na raiz do domínio). O sistema fica em APP_URL (…/sistema).
     'dominio' => rtrim(env('OFICINA_SITE_URL', preg_replace('#/sistema/?$#', '', (string) env('APP_URL', 'https://confiancarev.com.br'))), '/'),
     'whatsapp' => env('OFICINA_WHATSAPP', ''),
+    // Webmail da oficina (abre em outra aba; login próprio do e-mail). Vazio esconde o link.
+    'webmail' => env('OFICINA_WEBMAIL_URL', 'https://mail.confiancarev.com.br'),
     'telefone' => env('OFICINA_TELEFONE', '[Telefone]'),
     'endereco' => [
         'rua' => env('OFICINA_RUA', '[Rua, número]'),
