@@ -4,6 +4,9 @@
     <nav class="mb-6 flex flex-wrap gap-2" aria-label="Tópicos do tutorial">
         <a class="btn btn-sm" href="#primeiro-acesso">Primeiro acesso e equipe</a>
         <a class="btn btn-sm" href="#agenda">Agenda e lembretes</a>
+        <a class="btn btn-sm" href="#whatsapp">WhatsApp automático</a>
+        <a class="btn btn-sm" href="#pedidos">Pedidos de agendamento</a>
+        <a class="btn btn-sm" href="#area-cliente">Área do cliente</a>
         <a class="btn btn-sm" href="#atendimento">Atendimento</a>
         <a class="btn btn-sm" href="#caixa">Caixa</a>
         <a class="btn btn-sm" href="#produtos">Produtos e estoque</a>
@@ -11,7 +14,9 @@
         <a class="btn btn-sm" href="#pix">Pix manual</a>
         <a class="btn btn-sm" href="#conciliacao">Conciliação</a>
         <a class="btn btn-sm" href="#notas-fiscais">Notas fiscais</a>
+        <a class="btn btn-sm" href="#historico-antigo">Histórico do sistema antigo</a>
         <a class="btn btn-sm" href="#instalar-app">App no celular</a>
+        <a class="btn btn-sm" href="#email">E-mail da oficina</a>
         <a class="btn btn-sm" href="#acesso-suporte">Ajuda com o acesso</a>
     </nav>
 
@@ -32,7 +37,8 @@
                 <li>Em <strong>Agenda</strong>, clique em <strong>+ Agendar</strong> no dia desejado. Selecione um cliente ou escreva o nome de quem ainda não tem cadastro. Informe serviço, data, hora e duração.</li>
                 <li>Use <strong>Confirmou</strong> quando o cliente confirmar, <strong>Chegou</strong> ao receber o veículo e <strong>Não veio</strong> para registrar a falta. Se o veículo já estiver vinculado, use <strong>Chegou: abrir OS</strong> para abrir a ordem.</li>
                 <li>Em <strong>Catálogo de serviços</strong>, informe o prazo de revisão nos serviços que precisam de retorno. Ao entregar o veículo, o AutoConfiança gera o lembrete para os serviços aplicáveis.</li>
-                <li>Em <strong>Lembretes de revisão</strong>, use <strong>Agendar</strong> para marcar o retorno. Se usar WhatsApp manual, abra a mensagem, envie ao cliente que autorizou o contato e só então clique em <strong>Confirmar envio</strong>.</li>
+                <li>Em <strong>Lembretes de revisão</strong> ficam as trocas de óleo e revisões que estão vencendo. Com o WhatsApp automático ligado, o sistema avisa o cliente sozinho (veja o próximo tópico). Use <strong>Agendar</strong> para marcar o retorno quando o cliente pedir. Sem o WhatsApp automático, clique em <strong>Abrir WhatsApp</strong>, envie a mensagem pronta e depois clique em <strong>Confirmar envio</strong>.</li>
+                <li>Um dia antes de cada agendamento, o cliente recebe um lembrete pelo WhatsApp e pode responder <strong>SIM</strong> para confirmar. Quem responde pedindo outro dia aparece em <strong>Pedidos de agendamento</strong>.</li>
             </ol>
             @can('agenda.ver')
                 <div class="mt-3 flex flex-wrap gap-2">
@@ -40,6 +46,33 @@
                     <a class="btn btn-sm" href="{{ route('lembretes.index') }}">Ver lembretes</a>
                 </div>
             @endcan
+        </section>
+        <section id="whatsapp" class="card card-corpo">
+            <h2>WhatsApp automático</h2>
+            <p class="mt-2">O sistema usa o WhatsApp da oficina para avisar os clientes. Ele <strong>não conversa</strong> com o cliente: só envia avisos e entende algumas respostas. O resto da conversa continua no celular da oficina, como sempre.</p>
+            <ol class="mt-3 list-decimal space-y-2 pl-5">
+                <li><strong>O que ele envia:</strong> lembretes de troca de óleo e revisão (todo dia às 9h), lembrete na véspera do agendamento, resposta a pedidos de horário e o código de acesso da área do cliente.</li>
+                <li><strong>O que ele entende:</strong> <strong>SIM</strong> confirma o agendamento; pedir outro dia vira um pedido de agendamento; responder a um lembrete de revisão vira um pedido para a recepção ligar; <strong>PARAR</strong> faz o cliente deixar de receber mensagens automáticas.</li>
+                <li>Em <strong>WhatsApp</strong> no menu você vê se está <strong>conectado</strong>, as <strong>mensagens recebidas</strong> (com o que o sistema fez com cada uma) e as <strong>mensagens enviadas</strong> (Enviada, Entregue, Lida ou Falhou). "Só registrada" quer dizer que a mensagem não era resposta a um aviso: responda pelo celular.</li>
+                <li>Se aparecer <strong>Desconectado</strong> no painel, o responsável abre <strong>WhatsApp → Conectar WhatsApp (QR Code)</strong> e lê o código com o celular da oficina, em <strong>Aparelhos conectados</strong>. As mensagens que falharam são reenviadas quando ele volta.</li>
+                <li>Para não correr risco de bloqueio, o sistema manda poucas mensagens atrasadas por dia, com pausa entre elas, e só para quem deixou o WhatsApp no cadastro. Não use o número da oficina para mandar propaganda em massa.</li>
+            </ol>
+            @can('agenda.ver')<a class="btn btn-sm mt-3" href="{{ route('whatsapp.index') }}">Abrir WhatsApp</a>@endcan
+        </section>
+        <section id="pedidos" class="card card-corpo">
+            <h2>Pedidos de agendamento</h2>
+            <p class="mt-2">Os pedidos de horário chegam por três caminhos: o formulário do <strong>site</strong>, o <strong>portal do cliente</strong> e as respostas no <strong>WhatsApp</strong>. Todos aparecem no alto da <strong>Agenda</strong>, em <strong>Pedidos de agendamento</strong>, com a origem e o telefone.</p>
+            <ol class="mt-3 list-decimal space-y-2 pl-5">
+                <li>Ligue ou chame o cliente no WhatsApp para combinar, se precisar.</li>
+                <li>Escolha a data e o horário no pedido e confirme. O agendamento entra na Agenda e, quando houver WhatsApp, o cliente recebe a confirmação.</li>
+                <li>Pedido sem cliente cadastrado traz nome, telefone e placa digitados no site: cadastre na chegada do carro.</li>
+            </ol>
+            @can('agenda.ver')<a class="btn btn-sm mt-3" href="{{ route('agenda.index') }}">Abrir Agenda</a>@endcan
+        </section>
+        <section id="area-cliente" class="card card-corpo">
+            <h2>Área do cliente (pelo site)</h2>
+            <p class="mt-2">No site da oficina, o cliente clica em <strong>Área do cliente</strong>, digita o celular que deixou na oficina e recebe um <strong>código de 6 dígitos pelo WhatsApp</strong>. Com o código, ele vê os carros, as OS, os orçamentos, as garantias e as próximas revisões.</p>
+            <p class="mt-2">Por isso é importante deixar o <strong>WhatsApp do cliente correto</strong> no cadastro. Sem celular cadastrado, ele não recebe o código; nesse caso, envie o link do portal pela OS (botão <strong>Portal do cliente</strong>).</p>
         </section>
     </div>
     <ol class="space-y-4">
@@ -67,7 +100,7 @@
             <p class="mt-2">Em uma OS entregue, use <strong>Garantias e devoluções</strong> para registrar peça ou serviço, fornecedor, prazo e resolução. Em um cliente pessoa jurídica, abra <strong>Extrato mensal da frota</strong> para conferir as OS entregues por placa e valor.</p>
             <p class="mt-2">Na OS, abra <strong>Compras e serviços terceirizados</strong>. Compare cotações de peças aprovadas e vincule o item da nota depois da entrada por XML. Para retífica e outros parceiros, informe custo, responsável, prazo e situação do retorno.</p>
             <p class="mt-2">Em <strong>Garantias e devoluções</strong>, crie a OS de retorno a partir da ocorrência. Registre cortesias com valor zero e envie itens cobrados para aprovação. Use a <strong>Ficha de troca de óleo</strong> para guardar especificação, volume, filtro e quilometragem no histórico do veículo.</p>
-            <p class="mt-2">O cliente pode solicitar um horário no portal. A recepção responde em <strong>Agenda → Solicitações do portal</strong> e pode criar a OS vinculada ao agendamento na chegada.</p>
+            <p class="mt-2">O cliente pode solicitar um horário no portal. A recepção responde em <strong>Agenda → Pedidos de agendamento</strong> e pode criar a OS vinculada ao agendamento na chegada.</p>
             <p class="mt-2">Na retirada, use o botão <strong>Retirada</strong> na OS para registrar o condutor e a autorização antes de entregar o veículo.</p>
             <p class="mt-2">Para compartilhar o acompanhamento, clique em <strong>Portal do cliente</strong> na OS ou na ficha em <strong>Clientes</strong>. Clique em <strong>Criar link do portal</strong> e copie ou envie o link pelo WhatsApp, quando disponível. O cliente abre o link sem senha para ver os veículos, o andamento, os orçamentos disponíveis, as garantias e as próximas revisões. Envie apenas ao titular e use <strong>Desativar</strong> se precisar revogar o acesso.</p>
             @can('caixa.operar')<a class="btn btn-sm mt-3" href="{{ route('caixa.index') }}">Abrir Caixa</a>@endcan
@@ -85,6 +118,7 @@
             <h2>Locação: carro reserva e aluguel</h2>
             <ol class="mt-2 list-decimal space-y-2 pl-5">
                 <li>Ligue o módulo em <strong>Ajustes › Empresa e módulos › Módulos</strong>. Desligado, nada de Locação aparece no sistema.</li>
+                <li>Oficina e Locadora ficam separadas: no alto do menu, use os botões <strong>Oficina</strong> e <strong>Locadora</strong> para trocar de área. Caixa, contas a receber e contas a pagar mostram só a área em que você está.</li>
                 <li>Em <strong>Locação → Reservas e frota</strong>, cadastre os carros da frota.</li>
                 <li><strong>Carro reserva</strong>: para o cliente que deixou o carro na oficina. Escolha a OS (ou clique em <strong>Carro reserva</strong> dentro da OS). Pode ser carro da frota ou de locadora parceira, cobrado ou cortesia.</li>
                 <li><strong>Aluguel</strong>: aluguel comum, sem OS. Escolha o cliente e um carro da frota.</li>
@@ -162,11 +196,20 @@
                 <a class="btn btn-sm" href="https://www.gov.br/nfse/pt-br" target="_blank" rel="noopener">Portal Nacional da NFS-e</a>
             </div>
         </li>
+        <li id="historico-antigo" class="card card-corpo">
+            <h2>Histórico do sistema antigo</h2>
+            <p class="mt-2">Clientes, veículos, produtos, fornecedores e contas vieram do sistema anterior. As OS antigas aparecem na ficha do <strong>veículo</strong>, em <strong>Serviços no sistema anterior</strong>, só para consulta: não dá para editar nem faturar por ali. O saldo de estoque não foi trazido: confira na prateleira e acerte em <strong>Mexer no estoque</strong>.</p>
+            @can('veiculos.ver')<a class="btn btn-sm mt-3" href="{{ route('veiculos.index') }}">Abrir Veículos</a>@endcan
+        </li>
         <li id="instalar-app" class="card card-corpo">
             <h2>9. Instale o sistema no celular</h2>
             <p class="mt-2">No Android, abra o AutoConfiança pelo Chrome e use <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>. No iPhone, abra pelo Safari e use <strong>Compartilhar → Adicionar à Tela de Início</strong>.</p>
             <p class="mt-2">Depois, abra pelo ícone do AutoConfiança e entre com a conta da oficina. Mantenha a internet ativa para buscar dados e salvar o atendimento.</p>
             <a class="btn btn-sm mt-3" href="{{ route('instalar') }}">Abrir instruções de instalação</a>
+        </li>
+        <li id="email" class="card card-corpo">
+            <h2>E-mail da oficina</h2>
+            <p class="mt-2">O e-mail <strong>contato@confiancarev.com.br</strong> é aberto pelo botão <strong>E-mail da oficina</strong>, no fim do menu, embaixo do seu nome. Ele abre em outra aba e tem login próprio (e-mail e senha da caixa), diferente do login do sistema.</p>
         </li>
         <li id="caixa" class="card card-corpo">
             <h2>10. Abra, confira e feche o caixa</h2>
@@ -179,7 +222,8 @@
         </li>
         <li id="acesso-suporte" class="card card-corpo">
             <h2>11. Ajuda com o acesso</h2>
-            <p class="mt-2">Se alguém da equipe esquecer a senha, o responsável pode definir uma nova em <strong>Usuários → Editar</strong>. Se quem perdeu o acesso foi o próprio responsável e o e-mail de recuperação não chegar, fale com o suporte técnico do sistema.</p>
+            <p class="mt-2">Se alguém da equipe esquecer a senha, o responsável pode definir uma nova em <strong>Usuários → Editar</strong>. Se quem perdeu o acesso foi o próprio responsável e o e-mail de recuperação não chegar, fale com o suporte do sistema (SoftMax).</p>
+            @can('empresa.configurar')<p class="mt-2">A mensalidade do sistema aparece para o responsável em <strong>Ajustes → Mensalidade do sistema</strong>, com o Pix (QR Code e copia e cola) e o botão <strong>Já paguei</strong>. Perto do vencimento, um aviso aparece no alto das telas.</p>@endcan
         </li>
     </ol>
 </x-app>
