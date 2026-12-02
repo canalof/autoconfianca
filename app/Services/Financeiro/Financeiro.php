@@ -17,7 +17,7 @@ class Financeiro
 {
     public const FORMAS = [
         'dinheiro' => 'Dinheiro', 'pix' => 'Pix', 'debito' => 'Cartão de débito', 'credito' => 'Cartão de crédito',
-        'boleto' => 'Boleto', 'prazo' => 'A prazo (fiado)', 'transferencia' => 'Transferência',
+        'boleto' => 'Boleto', 'prazo' => 'A prazo (fiado)', 'aberto' => 'Pagamento em aberto', 'transferencia' => 'Transferência',
     ];
 
     /** Formas que entram na hora (as demais viram conta a receber). */
@@ -95,9 +95,9 @@ class Financeiro
 
                     continue;
                 }
-                // boleto / a prazo: parcelas mensais
-                $n = max(1, min(24, (int) ($l['parcelas'] ?? 1)));
-                $primeiro = Carbon::parse($l['vencimento'] ?? today()->addDays(30));
+                // boleto / a prazo: parcelas mensais. Em aberto: um título só, vence hoje se não informar.
+                $n = $forma === 'aberto' ? 1 : max(1, min(24, (int) ($l['parcelas'] ?? 1)));
+                $primeiro = Carbon::parse(($l['vencimento'] ?? null) ?: ($forma === 'aberto' ? today() : today()->addDays(30)));
                 $base = intdiv($l['valor'], $n);
                 for ($i = 0; $i < $n; $i++) {
                     ContaReceber::create([

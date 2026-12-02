@@ -95,7 +95,7 @@
         </li>
         <li class="card card-corpo">
             <h2>3. Conclua, receba e entregue</h2>
-            <p class="mt-2"><strong>Para finalizar uma OS:</strong> <strong>Marcar como pronto</strong> (ou <strong>Serviço já feito</strong>) → <strong>Receber e entregar</strong> (dinheiro, Pix, cartão ou a prazo) → <strong>Entregar carro</strong>. A OS só fica encerrada como <strong>Entregue</strong> depois do último passo.</p>
+            <p class="mt-2"><strong>Para finalizar uma OS:</strong> <strong>Marcar como pronto</strong> (ou <strong>Serviço já feito</strong>) → <strong>Receber e entregar</strong> (dinheiro, Pix, cartão, a prazo ou <strong>Pagamento em aberto</strong>, quando o cliente vai acertar depois: vira uma conta a receber em Financeiro) → <strong>Entregar carro</strong>. A OS só fica encerrada como <strong>Entregue</strong> depois do último passo.</p>
             <p class="mt-2">Marque a OS como pronta quando terminar. Registre o pagamento ou a condição a prazo e confirme a entrega. Consulte o histórico na ficha do veículo quando ele voltar.</p>
             <p class="mt-2">Em <strong>Inspeção visual</strong> na OS, registre o componente, a situação e a explicação para o cliente. Você pode associar uma foto enviada na OS e um item do orçamento. Informe data ou quilometragem para trazer a recomendação ao histórico do veículo.</p>
             <p class="mt-2">Em <strong>Laudo de alinhamento e pneus</strong>, registre as medidas antes e depois, o sulco por roda e as recomendações. Marque <strong>Publicar no portal do cliente</strong> quando estiver pronto. Se adicionar itens a uma OS já aprovada, o link separa os itens novos dos já autorizados e mostra a previsão atual de entrega.</p>

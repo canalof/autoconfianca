@@ -179,4 +179,25 @@ class PularAprovacaoTest extends TestCase
             ->assertSee('FILTRO AR (Onix 1.0)')
             ->assertSee('disponível 5 UN');
     }
+
+    public function test_pagamento_em_aberto_vira_conta_a_receber_e_permite_entregar(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        $os = $this->osComItem($dono);
+        $this->actingAs($dono)->post("/os/{$os->id}/acao/ja-feito");
+        $this->get("/os/{$os->id}")->assertSee('Pagamento em aberto');
+
+        $this->post("/os/{$os->id}/receber", ['pagamentos' => [['forma' => 'aberto', 'valor' => '120,00', 'parcelas' => 5]]])->assertSessionHasNoErrors();
+
+        $contas = Tenant::com($dono->empresa_id, fn () => \App\Models\ContaReceber::withoutGlobalScope('area')->where('ordem_servico_id', $os->id)->get());
+        $this->assertCount(1, $contas);
+        $this->assertSame('aberto', $contas[0]->forma);
+        $this->assertSame(12000, $contas[0]->valor_centavos);
+        $this->assertNull($contas[0]->recebido_em);
+        $this->assertTrue($contas[0]->vencimento->isToday());
+
+        $this->get("/os/{$os->id}/imprimir")->assertSee('Pagamento em aberto');
+        $this->post("/os/{$os->id}/acao/entregar")->assertSessionHas('ok');
+        $this->assertSame(StatusOs::Entregue, $this->recarregar($os)->status);
+    }
 }

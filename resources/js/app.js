@@ -351,13 +351,22 @@ if (pag) {
             if (!l.hidden) soma += centavos(l.querySelector('[data-valor]').value);
             const f = l.querySelector('[data-forma]').value;
             l.querySelector('[data-parcelas]').hidden = !['credito', 'boleto', 'prazo'].includes(f);
-            l.querySelector('[data-vencimento]').hidden = !['boleto', 'prazo'].includes(f);
+            const venc = l.querySelector('[data-vencimento]');
+            venc.hidden = !['boleto', 'prazo', 'aberto'].includes(f);
+            // Em aberto: vence hoje por padrão (a prazo/boleto: 30 dias). Só troca se a pessoa não mexeu na data.
+            const data = venc.querySelector('input');
+            if (data && !data.dataset.mexeu) {
+                const d = new Date();
+                if (f !== 'aberto') d.setDate(d.getDate() + 30);
+                data.value = d.toISOString().slice(0, 10);
+            }
         });
         const r = pag.querySelector('[data-restante]');
         const falta = total - soma;
         r.textContent = falta === 0 ? 'Valores conferem' : (falta > 0 ? 'Falta ' + reais(falta) : 'Passou ' + reais(-falta));
         r.className = 'text-sm font-semibold ' + (falta === 0 ? 'text-ok' : 'text-erro');
     };
+    pag.querySelectorAll('[data-vencimento] input').forEach((i) => i.addEventListener('input', () => { i.dataset.mexeu = '1'; }));
     pag.addEventListener('input', atualizar);
     pag.addEventListener('change', atualizar);
     pag.querySelector('[data-mais-forma]')?.addEventListener('click', () => {
