@@ -25,8 +25,12 @@
                 <div class="text-xl font-bold">{{ $empresa->nome_fantasia }}</div>
                 <div class="text-suave">
                     {{ $empresa->razao_social }}{{ $empresa->cnpj ? ' · CNPJ '.Documento::formatar($empresa->cnpj) : '' }}<br>
-                    @if ($loja && $loja->logradouro){{ $loja->logradouro }}{{ $loja->numero ? ', '.$loja->numero : '' }} · @endif{{ collect([$empresa->cidade, $empresa->uf])->filter()->join('/') }}
-                    {{ $empresa->telefone ? ' · '.Telefone::formatar($empresa->telefone) : '' }}
+                    @php
+                        $end = $loja && $loja->logradouro ? $loja : $empresa;
+                        $site = preg_replace('#^https?://#', '', (string) config('oficina.dominio'));
+                    @endphp
+                    {{ collect([$end->logradouro ? $end->logradouro.($end->numero ? ', '.$end->numero : '') : null, $end->bairro, collect([$empresa->cidade, $empresa->uf])->filter()->join('/'), ($cep = preg_replace('/\D/', '', (string) $end->cep)) ? 'CEP '.substr($cep, 0, 5).'-'.substr($cep, 5) : null])->filter()->join(' · ') }}<br>
+                    {{ collect([$empresa->telefone ? Telefone::formatar($empresa->telefone) : null, $empresa->email, $site ?: null])->filter()->join(' · ') }}
                 </div>
             </div>
             <div class="text-right">

@@ -322,4 +322,15 @@ class OrdemServicoTest extends TestCase
         $this->actingAs($mec)->get('/servicos')->assertOk();
         $this->actingAs($mec)->post('/servicos', ['nome' => 'X', 'preco' => '1'])->assertForbidden();
     }
+
+    public function test_impressao_mostra_endereco_contato_e_site_da_oficina(): void
+    {
+        $dono = $this->novaEmpresa();
+        $dono->empresa->update(['logradouro' => 'Av. Exemplo', 'numero' => '100', 'bairro' => 'Centro', 'cep' => '13000000', 'telefone' => '19988887777', 'email' => 'contato@exemplo.com.br']);
+        $os = $this->abrirOs($dono);
+
+        $this->actingAs($dono)->get("/os/{$os->id}/imprimir")->assertOk()
+            ->assertSee('Av. Exemplo, 100')->assertSee('Centro')->assertSee('CEP 13000-000')
+            ->assertSee('(19) 98888-7777')->assertSee('contato@exemplo.com.br');
+    }
 }
