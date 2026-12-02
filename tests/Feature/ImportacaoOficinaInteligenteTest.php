@@ -212,4 +212,23 @@ class ImportacaoOficinaInteligenteTest extends TestCase
         $this->artisan('autoconfianca:importar', ['pasta' => $this->dir, '--os' => $this->dir.'/os'])
             ->expectsOutputToContain('converta para .xlsx')->assertFailed();
     }
+
+    public function test_separa_aplicacao_de_produtos_ja_importados(): void
+    {
+        $dono = $this->novaEmpresa('AutoConfiança');
+        $this->montarExportacao();
+        Tenant::com($dono->empresa_id, function () {
+            Produto::create(['codigo' => '100', 'nome' => 'PASTILHA DIANTEIRA - ONIX', 'unidade' => 'UN']);
+            Produto::create(['codigo' => '200', 'nome' => 'Nome mudado pela oficina', 'unidade' => 'UN']);
+        });
+        $arquivo = glob($this->dir.'/Estoque_Completo*.xlsx')[0];
+
+        $this->artisan('autoconfianca:separar-aplicacao', ['arquivo' => $arquivo])->assertSuccessful();
+
+        Tenant::usar($dono->empresa_id);
+        $p = Produto::where('codigo', '100')->first();
+        $this->assertSame('PASTILHA DIANTEIRA', $p->nome);
+        $this->assertSame('ONIX', $p->aplicacao);
+        $this->assertSame('Nome mudado pela oficina', Produto::where('codigo', '200')->first()->nome);
+    }
 }

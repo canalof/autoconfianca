@@ -148,6 +148,16 @@ class Produto extends Model
         return self::formatarQtd($this->estoque).' '.$this->unidade;
     }
 
+    /** Próximo código numérico livre (o maior código só com números + 1). */
+    public static function proximoCodigo(): string
+    {
+        $maior = self::withTrashed()->whereNotNull('codigo')->pluck('codigo')
+            ->filter(fn ($c) => ctype_digit((string) $c) && strlen((string) $c) <= 12)
+            ->map(fn ($c) => (int) $c)->max() ?? 0;
+
+        return (string) ($maior + 1);
+    }
+
     public function scopeBusca(Builder $q, ?string $termo): Builder
     {
         $termo = trim((string) $termo);

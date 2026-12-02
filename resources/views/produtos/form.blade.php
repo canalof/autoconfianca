@@ -7,14 +7,16 @@
         <div class="grid gap-4 md:grid-cols-6">
             <x-campo nome="nome" rotulo="Nome" :valor="$produto->nome" required class="md:col-span-4" placeholder="Ex.: Pastilha de freio dianteira HB20" />
             <label class="campo md:col-span-2"><span>Fabricante / marca</span>
-                <select name="fabricante_id" class="input"><option value="">—</option>@foreach($fabricantes as $f)<option value="{{ $f->id }}" @selected((int) old('fabricante_id', $produto->fabricante_id) === $f->id)>{{ $f->nome }}</option>@endforeach</select>
+                <input name="fabricante_nome" list="lista-fabricantes" value="{{ old('fabricante_nome', $produto->fabricante?->nome) }}" class="input" maxlength="80" placeholder="Escolha ou digite" autocomplete="off">
+                <datalist id="lista-fabricantes">@foreach($fabricantes as $f)<option value="{{ $f->nome }}"></option>@endforeach</datalist>
             </label>
             <label class="campo md:col-span-2"><span>Categoria</span>
-                <select name="categoria_id" class="input"><option value="">—</option>@foreach($categorias as $c)<option value="{{ $c->id }}" @selected((int) old('categoria_id', $produto->categoria_id) === $c->id)>{{ $c->nome }}</option>@endforeach</select>
+                <input name="categoria_nome" list="lista-categorias" value="{{ old('categoria_nome', $produto->categoria?->nome) }}" class="input" maxlength="80" placeholder="Escolha ou digite" autocomplete="off">
+                <datalist id="lista-categorias">@foreach($categorias as $c)<option value="{{ $c->nome }}"></option>@endforeach</datalist>
             </label>
             <x-campo nome="aplicacao" rotulo="Aplicação (em quais carros serve)" :valor="$produto->aplicacao" maxlength="255" class="md:col-span-4" placeholder="Ex.: Onix 1.0 2016 a 2019, Prisma · ou: Todos" />
-            <p class="-mt-2 text-xs text-suave md:col-span-6">Falta categoria ou fabricante? Cadastre em <a href="{{ route('auxiliar.index', 'categorias') }}" class="underline" target="_blank">Categorias</a> ou <a href="{{ route('auxiliar.index', 'fabricantes') }}" class="underline" target="_blank">Fabricantes</a>.</p>
-            <x-campo nome="codigo" rotulo="Código interno" :valor="$produto->codigo" class="md:col-span-2" />
+            <p class="-mt-2 text-xs text-suave md:col-span-6">Fabricante ou categoria nova? É só digitar o nome: ela é cadastrada ao salvar. Para corrigir ou desativar, use <a href="{{ route('auxiliar.index', 'categorias') }}" class="underline" target="_blank">Categorias</a> ou <a href="{{ route('auxiliar.index', 'fabricantes') }}" class="underline" target="_blank">Fabricantes</a>.</p>
+            <x-campo nome="codigo" rotulo="Código interno" :valor="$produto->codigo" class="md:col-span-2" :placeholder="$novo ? 'Automático: '.Produto::proximoCodigo() : ''" :ajuda="$novo ? 'Deixe em branco para gerar' : null" />
             <div class="md:col-span-2">
                 <x-campo nome="codigo_barras" rotulo="Código de barras" :valor="$produto->codigo_barras" inputmode="numeric" />
                 <x-leitor-barras campo="codigo_barras" class="mt-2" />

@@ -88,4 +88,31 @@ class PularAprovacaoTest extends TestCase
         $this->actingAs($outro)->get('/produtos?busca=Sandero')->assertDontSee('Filtro de óleo');
         $this->assertSame('Duster 1.6, Sandero', Tenant::com($dono->empresa_id, fn () => Produto::first()->aplicacao));
     }
+
+    public function test_codigo_automatico_e_fabricante_categoria_digitados(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        Tenant::com($dono->empresa_id, fn () => Produto::create(['codigo' => '41', 'nome' => 'Antigo', 'unidade' => 'UN']));
+        $this->actingAs($dono)->get('/produtos/create')->assertSee('Automático: 42');
+
+        $this->post('/produtos', ['nome' => 'Vela', 'fabricante_nome' => 'NGK', 'categoria_nome' => 'Ignição', 'unidade' => 'UN'])->assertSessionHasNoErrors();
+        $this->post('/produtos', ['nome' => 'Vela 2', 'fabricante_nome' => 'ngk ', 'categoria_nome' => '', 'unidade' => 'UN'])->assertSessionHasNoErrors();
+
+        Tenant::usar($dono->empresa_id);
+        $vela = Produto::where('nome', 'Vela')->first();
+        $this->assertSame('42', $vela->codigo);
+        $this->assertSame('NGK', $vela->fabricante->nome);
+        $this->assertSame('Ignição', $vela->categoria->nome);
+        $vela2 = Produto::where('nome', 'Vela 2')->first();
+        $this->assertSame('43', $vela2->codigo);
+        $this->assertSame($vela->fabricante_id, $vela2->fabricante_id);
+        $this->assertNull($vela2->categoria_id);
+
+        // outra empresa não enxerga nem reaproveita o fabricante
+        $outro = $this->novaEmpresa('B');
+        $this->actingAs($outro)->get('/produtos/create')->assertSee('Automático: 1')->assertDontSee('NGK');
+        $this->post('/produtos', ['nome' => 'Vela', 'fabricante_nome' => 'NGK', 'unidade' => 'UN'])->assertSessionHasNoErrors();
+        Tenant::usar($outro->empresa_id);
+        $this->assertNotSame($vela->fabricante_id, Produto::first()->fabricante_id);
+    }
 }

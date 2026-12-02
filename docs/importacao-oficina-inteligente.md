@@ -65,3 +65,12 @@ Ficam em `storage/app/importacao/<data>/` (abrem no Excel):
 | `conta_pagar_sem_valor.csv` | Fatura em aberto com valor zero no sistema antigo: não entra. Lance quando a fatura chegar. |
 
 Na exportação de 26/11/2026: 21 placas com mais de um dono, 13 OS sem cliente, nenhum NCM ou documento inválido.
+
+## Separar a aplicação do nome (produtos importados antes de 02/12/2026)
+
+Importações antigas colavam a aplicação no nome ("PASTILHA - ONIX"). Para separar sem mexer em mais nada (só altera produto cujo nome ainda está exatamente nesse formato):
+
+```
+php artisan autoconfianca:separar-aplicacao /root/importacao/Estoque_Completo_AAAA-MM-DD.xlsx --simular
+php artisan autoconfianca:separar-aplicacao /root/importacao/Estoque_Completo_AAAA-MM-DD.xlsx
+```

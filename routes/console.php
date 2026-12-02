@@ -538,3 +538,39 @@ Artisan::command('torque:whatsapp-estado', function (\App\Services\WhatsApp\What
 })->purpose('Confere se o WhatsApp da oficina está conectado na Evolution');
 
 Schedule::command('torque:whatsapp-estado')->everyTenMinutes()->withoutOverlapping();
+
+Artisan::command('autoconfianca:separar-aplicacao {arquivo : Estoque_Completo_*.xlsx do Oficina Inteligente} {--simular}', function () {
+    // Produtos importados antes tinham a aplicação colada no nome ("PASTILHA - ONIX").
+    // Só mexe no produto cujo nome ainda é exatamente "Descrição - Aplicação".
+    $empresa = Empresa::query()->orderBy('id')->first();
+    $arquivo = $this->argument('arquivo');
+    if (! $empresa || ! is_file($arquivo)) {
+        $this->error('Empresa ou arquivo não encontrado.');
+
+        return 1;
+    }
+    $n = Tenant::com($empresa->id, function () use ($arquivo) {
+        $n = 0;
+        foreach (\App\Support\LeitorXlsx::linhas($arquivo) as $l) {
+            $codigo = trim((string) ($l['Codigo'] ?? ''));
+            $nome = trim((string) ($l['Descricao'] ?? ''));
+            $aplicacao = trim((string) ($l['Aplicacao'] ?? ''));
+            if ($codigo === '' || $nome === '' || $aplicacao === '') {
+                continue;
+            }
+            $p = \App\Models\Produto::where('codigo', $codigo)->first();
+            if (! $p || $p->nome !== mb_substr("{$nome} - {$aplicacao}", 0, 150)) {
+                continue;
+            }
+            $n++;
+            if (! $this->option('simular')) {
+                $p->update(['nome' => mb_substr($nome, 0, 150), 'aplicacao' => mb_substr($aplicacao, 0, 255)]);
+            }
+        }
+
+        return $n;
+    });
+    $this->info(($this->option('simular') ? 'Seriam ajustados: ' : 'Produtos ajustados: ').$n);
+
+    return 0;
+})->purpose('Separa a aplicação do nome nos produtos já importados do Oficina Inteligente');

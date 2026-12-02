@@ -62,7 +62,7 @@ class ProdutoController extends Controller
         // Produto e primeira movimentação formam uma operação atômica.
         // Uma exceção ao registrar saldo/custo não deixa produto parcial.
         $p = DB::transaction(function () use ($dados, $inicial) {
-            $produto = Produto::create($dados);
+            $produto = Produto::create($dados + ['codigo' => $dados['codigo'] ?? null ?: Produto::proximoCodigo()]);
             if ($inicial > 0) {
                 $produto->movimentar($inicial, 'entrada', 'manual', null, $dados['custo_centavos'], 'Estoque inicial');
             }
@@ -179,6 +179,14 @@ class ProdutoController extends Controller
 
     private function validar(Request $request, ?Produto $produto = null): array
     {
+        // Fabricante e categoria podem ser digitados: o que não existir é cadastrado.
+        foreach (['fabricante' => \App\Models\Fabricante::class, 'categoria' => \App\Models\Categoria::class] as $campo => $model) {
+            $nome = trim(preg_replace('/\s+/', ' ', (string) $request->input("{$campo}_nome")));
+            if ($request->has("{$campo}_nome")) {
+                $nome = mb_substr($nome, 0, 80);
+                $request->merge(["{$campo}_id" => $nome === '' ? null : ($model::whereRaw('LOWER(nome) = ?', [mb_strtolower($nome)])->value('id') ?? $model::create(['nome' => $nome, 'ativo' => true])->id)]);
+            }
+        }
         $request->merge([
             'custo_centavos' => Dinheiro::paraCentavos($request->input('custo')),
             'preco_centavos' => Dinheiro::paraCentavos($request->input('preco')),
