@@ -107,7 +107,8 @@ class ImportacaoOficinaInteligenteTest extends TestCase
         Tenant::usar($dono->empresa_id);
         $this->assertSame(2, Produto::count());
         $pastilha = Produto::where('codigo', '100')->first();
-        $this->assertSame('PASTILHA DIANTEIRA - ONIX', $pastilha->nome);
+        $this->assertSame('PASTILHA DIANTEIRA', $pastilha->nome);
+        $this->assertSame('ONIX', $pastilha->aplicacao);
         $this->assertSame(13187, $pastilha->preco_centavos);
         $this->assertSame(9419, $pastilha->custo_centavos, 'Sem custo, usa o preço de compra.');
         $this->assertEquals(0, $pastilha->estoque, 'O saldo negativo do sistema antigo não é importado.');

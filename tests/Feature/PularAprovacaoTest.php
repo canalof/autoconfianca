@@ -1,0 +1,91 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Cliente;
+use App\Models\OrcamentoAceite;
+use App\Models\OrdemServico;
+use App\Models\Produto;
+use App\Models\User;
+use App\Models\Veiculo;
+use App\Support\Perfil;
+use App\Support\StatusOs;
+use App\Support\Tenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PularAprovacaoTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function osComItem(User $u): OrdemServico
+    {
+        $v = Tenant::com($u->empresa_id, function () {
+            $c = Cliente::create(['nome' => 'Cliente Teste', 'whatsapp' => '(19) 99876-5432']);
+
+            return Veiculo::create(['placa' => 'ABC1D23', 'modelo' => 'Duster', 'marca' => 'Renault', 'cliente_id' => $c->id, 'km_atual' => 50000]);
+        });
+        $this->actingAs($u)->post('/os', ['veiculo_id' => $v->id, 'cliente_id' => $v->cliente_id, 'km_entrada' => '50.000', 'defeito_relatado' => 'Revisão'])->assertRedirect();
+        $os = Tenant::com($u->empresa_id, fn () => OrdemServico::latest('id')->first());
+        $this->post("/os/{$os->id}/itens", ['tipo' => 'servico', 'descricao' => 'Troca de óleo', 'quantidade' => '1', 'valor' => '120,00'])->assertSessionHasNoErrors();
+
+        return $os;
+    }
+
+    private function recarregar(OrdemServico $os): OrdemServico
+    {
+        return Tenant::com($os->empresa_id, fn () => OrdemServico::with('itens')->find($os->id));
+    }
+
+    public function test_cliente_ja_aprovou_pula_o_link(): void
+    {
+        $dono = $this->novaEmpresa();
+        $os = $this->osComItem($dono);
+
+        $this->actingAs($dono)->get("/os/{$os->id}")->assertSee('Cliente já aprovou')->assertSee('Serviço já feito');
+        $this->post("/os/{$os->id}/acao/aprovar-tudo")->assertSessionHas('ok');
+
+        $os = $this->recarregar($os);
+        $this->assertSame(StatusOs::Aprovada, $os->status);
+        $this->assertSame('aprovado', $os->itens[0]->situacao);
+        $aceite = Tenant::com($dono->empresa_id, fn () => OrcamentoAceite::where('ordem_servico_id', $os->id)->first());
+        $this->assertSame('balcao', $aceite->canal);
+    }
+
+    public function test_servico_ja_feito_vai_direto_para_pronta(): void
+    {
+        $dono = $this->novaEmpresa();
+        $os = $this->osComItem($dono);
+
+        $this->actingAs($dono)->post("/os/{$os->id}/acao/ja-feito")->assertSessionHas('ok');
+
+        $os = $this->recarregar($os);
+        $this->assertSame(StatusOs::Pronta, $os->status);
+        $this->assertSame('aprovado', $os->itens[0]->situacao);
+        $this->assertSame(12000, $os->total_centavos);
+    }
+
+    public function test_permissoes_e_isolamento(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        $os = $this->osComItem($dono);
+        $mec = $this->usuarioNaMesmaEmpresa($dono, Perfil::Mecanico);
+        $this->actingAs($mec)->post("/os/{$os->id}/acao/aprovar-tudo")->assertForbidden();
+        $this->actingAs($mec)->post("/os/{$os->id}/acao/ja-feito")->assertForbidden();
+
+        $outro = $this->novaEmpresa('B');
+        $this->actingAs($outro)->post("/os/{$os->id}/acao/ja-feito")->assertNotFound();
+        $this->assertSame(StatusOs::Orcamento, $this->recarregar($os)->status);
+    }
+
+    public function test_produto_com_aplicacao_e_busca(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        $this->actingAs($dono)->post('/produtos', ['nome' => 'Filtro de óleo', 'aplicacao' => 'Duster 1.6, Sandero', 'unidade' => 'UN', 'preco' => '35,00'])->assertSessionHasNoErrors();
+        $this->get('/produtos?busca=Sandero')->assertSee('Filtro de óleo')->assertSee('Duster 1.6, Sandero');
+
+        $outro = $this->novaEmpresa('B');
+        $this->actingAs($outro)->get('/produtos?busca=Sandero')->assertDontSee('Filtro de óleo');
+        $this->assertSame('Duster 1.6, Sandero', Tenant::com($dono->empresa_id, fn () => Produto::first()->aplicacao));
+    }
+}

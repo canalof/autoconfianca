@@ -45,7 +45,7 @@
             <tbody>
             @forelse ($produtos as $p)
                 <tr @class(['opacity-55' => ! $p->ativo])>
-                    <td><a href="{{ route('produtos.show', $p) }}" class="font-semibold hover:underline">{{ $p->nome }}</a>@if($p->marcaNome())<div class="text-xs text-suave">{{ $p->marcaNome() }}{{ $p->referencia_fabricante ? ' · ref. '.$p->referencia_fabricante : '' }}</div>@endif</td>
+                    <td><a href="{{ route('produtos.show', $p) }}" class="font-semibold hover:underline">{{ $p->nome }}</a>@if($p->aplicacao)<div class="text-xs"><span class="text-suave">Aplicação:</span> {{ $p->aplicacao }}</div>@endif @if($p->marcaNome())<div class="text-xs text-suave">{{ $p->marcaNome() }}{{ $p->referencia_fabricante ? ' · ref. '.$p->referencia_fabricante : '' }}</div>@endif</td>
                     <td class="hidden md:table-cell text-sm">{{ $p->codigo ?: $p->codigo_barras }}</td>
                     <td class="hidden sm:table-cell text-sm">{{ $p->localizacao }}</td>
                     <td @class(['whitespace-nowrap text-right font-semibold', 'text-erro' => (float) $p->estoque < 0, 'text-sinal-escuro' => $p->noMinimo() && (float) $p->estoque >= 0])>{{ $p->estoqueFormatado() }}</td>

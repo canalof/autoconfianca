@@ -22,7 +22,7 @@ class ImportacaoController extends Controller
 {
     private const COLUNAS = [
         'clientes' => ['nome', 'cpf_cnpj', 'telefone', 'whatsapp', 'email', 'cep', 'logradouro', 'numero', 'bairro', 'cidade', 'uf', 'observacoes'],
-        'produtos' => ['codigo', 'codigo_barras', 'referencia_fabricante', 'nome', 'fabricante', 'categoria', 'unidade', 'ncm', 'localizacao', 'custo', 'preco', 'estoque_minimo', 'estoque_atual'],
+        'produtos' => ['codigo', 'codigo_barras', 'referencia_fabricante', 'nome', 'aplicacao', 'fabricante', 'categoria', 'unidade', 'ncm', 'localizacao', 'custo', 'preco', 'estoque_minimo', 'estoque_atual'],
     ];
 
     private const LIMITE = 5000;
@@ -145,6 +145,7 @@ class ImportacaoController extends Controller
             'nome' => mb_substr($nome, 0, 150), 'codigo' => trim($l['codigo'] ?? '') ?: null,
             'codigo_barras' => preg_replace('/\D/', '', $l['codigo_barras'] ?? '') ?: null,
             'referencia_fabricante' => trim($l['referencia_fabricante'] ?? '') ?: null,
+            'aplicacao' => mb_substr(trim($l['aplicacao'] ?? ''), 0, 255) ?: null,
             'fabricante_id' => $ref(Fabricante::class, $l['fabricante'] ?? null), 'categoria_id' => $ref(Categoria::class, $l['categoria'] ?? null),
             'unidade' => $unidade, 'ncm' => preg_replace('/\D/', '', $l['ncm'] ?? '') ?: null, 'localizacao' => trim($l['localizacao'] ?? '') ?: null,
             'preco_centavos' => $preco,
@@ -184,7 +185,7 @@ class ImportacaoController extends Controller
             'clientes' => [self::COLUNAS['clientes'], Cliente::orderBy('nome')->cursor()->map(fn ($c) => [
                 $c->nome, $c->cpf_cnpj ? Documento::formatar($c->cpf_cnpj) : '', $c->telefone, $c->whatsapp, $c->email, $c->cep, $c->logradouro, $c->numero, $c->bairro, $c->cidade, $c->uf, $c->observacoes])],
             'produtos' => [self::COLUNAS['produtos'], Produto::with(['fabricante', 'categoria'])->orderBy('nome')->cursor()->map(fn ($p) => [
-                $p->codigo, $p->codigo_barras, $p->referencia_fabricante, $p->nome, $p->marcaNome(), $p->categoria?->nome, $p->unidade, $p->ncm, $p->localizacao,
+                $p->codigo, $p->codigo_barras, $p->referencia_fabricante, $p->nome, $p->aplicacao, $p->marcaNome(), $p->categoria?->nome, $p->unidade, $p->ncm, $p->localizacao,
                 $r($p->custo_centavos), $r($p->preco_centavos), $q($p->estoque_minimo), $q($p->estoque)])],
             'veiculos' => [['placa', 'marca', 'modelo', 'versao', 'motor', 'ano_fabricacao', 'ano_modelo', 'cor', 'combustivel', 'chassi', 'renavam', 'km_atual', 'dono'],
                 Veiculo::with('cliente')->orderBy('placa')->cursor()->map(fn ($v) => [$v->placaFormatada(), $v->marca, $v->modelo, $v->versao, $v->motor, $v->ano_fabricacao, $v->ano_modelo, $v->cor, $v->combustivel, $v->chassi, $v->renavam, $v->km_atual, $v->cliente?->nome])],

@@ -12,6 +12,7 @@
             <label class="campo md:col-span-2"><span>Categoria</span>
                 <select name="categoria_id" class="input"><option value="">—</option>@foreach($categorias as $c)<option value="{{ $c->id }}" @selected((int) old('categoria_id', $produto->categoria_id) === $c->id)>{{ $c->nome }}</option>@endforeach</select>
             </label>
+            <x-campo nome="aplicacao" rotulo="Aplicação (em quais carros serve)" :valor="$produto->aplicacao" maxlength="255" class="md:col-span-4" placeholder="Ex.: Onix 1.0 2016 a 2019, Prisma · ou: Todos" />
             <p class="-mt-2 text-xs text-suave md:col-span-6">Falta categoria ou fabricante? Cadastre em <a href="{{ route('auxiliar.index', 'categorias') }}" class="underline" target="_blank">Categorias</a> ou <a href="{{ route('auxiliar.index', 'fabricantes') }}" class="underline" target="_blank">Fabricantes</a>.</p>
             <x-campo nome="codigo" rotulo="Código interno" :valor="$produto->codigo" class="md:col-span-2" />
             <div class="md:col-span-2">

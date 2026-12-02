@@ -103,6 +103,10 @@
                                 @csrf <button class="btn-primario">Gerar link para o cliente</button>
                             </form>
                         @endif
+                        <form method="post" action="{{ route('os.acao', [$os, 'aprovar-tudo']) }}" data-confirmar="Registrar que o cliente aprovou todos os itens pendentes (no balcão ou por telefone)?">@csrf<button class="btn">Cliente já aprovou</button></form>
+                        @if ($podeExecutar && in_array($st, [StatusOs::Orcamento, StatusOs::Aguardando, StatusOs::Aprovada], true))
+                            <form method="post" action="{{ route('os.acao', [$os, 'ja-feito']) }}" data-confirmar="Lançar como serviço já feito? Os itens ficam aprovados e a OS vai direto para Pronta.">@csrf<button class="btn">Serviço já feito</button></form>
+                        @endif
                         <button type="button" class="btn" data-copiar="{{ $os->linkAprovacao() }}">Copiar link</button>
                         <form method="post" action="{{ route('os.acao', [$os, 'novo-link']) }}" data-confirmar="Gerar um link novo? O link enviado antes deixa de funcionar.">@csrf<button class="btn btn-sm text-suave" title="Desativa o link anterior">Novo link</button></form>
                     @endif
@@ -275,7 +279,7 @@
                             <select name="produto_id" class="input" data-estoque>
                                 <option value="">Peça fora do estoque (escrever à mão)</option>
                                 @foreach ($produtos as $p)
-                                    <option value="{{ $p->id }}" data-preco="{{ Dinheiro::campo($p->preco_centavos) }}" data-nome="{{ $p->nome }}">{{ $p->nome }} · {{ Dinheiro::formatar($p->preco_centavos) }} · disponível {{ \App\Models\Produto::formatarQtd($p->disponivel()) }} {{ $p->unidade }}</option>
+                                    <option value="{{ $p->id }}" data-preco="{{ Dinheiro::campo($p->preco_centavos) }}" data-nome="{{ $p->nome }}">{{ $p->nome }}{{ $p->aplicacao ? ' ('.\Illuminate\Support\Str::limit($p->aplicacao, 40).')' : '' }} · {{ Dinheiro::formatar($p->preco_centavos) }} · disponível {{ \App\Models\Produto::formatarQtd($p->disponivel()) }} {{ $p->unidade }}</option>
                                 @endforeach
                             </select>
                         </label>

@@ -14,7 +14,7 @@ class Produto extends Model
 {
     use Auditavel, PertenceAEmpresa, SoftDeletes;
 
-    protected $fillable = ['categoria_id', 'fabricante_id', 'codigo', 'codigo_barras', 'referencia_fabricante', 'grupo_equivalencia', 'nome', 'marca', 'unidade', 'ncm', 'localizacao', 'custo_centavos', 'ultimo_custo_centavos', 'preco_centavos', 'estoque_minimo', 'ativo'];
+    protected $fillable = ['categoria_id', 'fabricante_id', 'codigo', 'codigo_barras', 'referencia_fabricante', 'grupo_equivalencia', 'nome', 'aplicacao', 'marca', 'unidade', 'ncm', 'localizacao', 'custo_centavos', 'ultimo_custo_centavos', 'preco_centavos', 'estoque_minimo', 'ativo'];
 
     public const UNIDADES = ['UN' => 'Unidade', 'PC' => 'Peça', 'JG' => 'Jogo', 'PAR' => 'Par', 'KIT' => 'Kit', 'CX' => 'Caixa', 'L' => 'Litro', 'ML' => 'Mililitro', 'KG' => 'Quilo', 'G' => 'Grama', 'M' => 'Metro'];
 
@@ -152,7 +152,7 @@ class Produto extends Model
     {
         $termo = trim((string) $termo);
 
-        return $termo === '' ? $q : $q->where(fn ($w) => $w->where('nome', 'like', "%{$termo}%")
+        return $termo === '' ? $q : $q->where(fn ($w) => $w->where('nome', 'like', "%{$termo}%")->orWhere('aplicacao', 'like', "%{$termo}%")
             ->orWhere('codigo', $termo)->orWhere('codigo_barras', $termo)->orWhere('referencia_fabricante', $termo)
             ->orWhere('marca', 'like', "%{$termo}%")->orWhereHas('fabricante', fn ($f) => $f->where('nome', 'like', "%{$termo}%")));
     }

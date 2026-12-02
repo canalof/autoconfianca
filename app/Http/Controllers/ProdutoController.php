@@ -189,6 +189,7 @@ class ProdutoController extends Controller
         ]);
         $dados = $request->validate([
             'nome' => ['required', 'string', 'max:150'],
+            'aplicacao' => ['nullable', 'string', 'max:255'],
             'codigo' => ['nullable', 'string', 'max:30', Rule::unique('produtos', 'codigo')->where('empresa_id', Tenant::id())->whereNull('deleted_at')->ignore($produto?->id)],
             'codigo_barras' => ['nullable', 'digits_between:8,14'],
             'referencia_fabricante' => ['nullable', 'string', 'max:40'],

@@ -8,7 +8,7 @@ O Oficina Inteligente não tem backup: os dados saem pelos relatórios. Use a ex
 
 | Arquivo | Vai para |
 |---|---|
-| `Estoque_Completo_*.xlsx` | Produtos (código, nome + aplicação, grupo como categoria, marca, referência, NCM, unidade, custo, preço) |
+| `Estoque_Completo_*.xlsx` | Produtos (código, nome, aplicação no campo próprio, grupo como categoria, marca, referência, NCM, unidade, custo, preço) |
 | `Clientes_*.xlsx` | Clientes (com o código antigo, para casar com as OS) |
 | `Fornecedores_*.xlsx` | Fornecedores |
 | `Contas_a_Receber_Em_Aberto_*.xlsx` | Contas a receber em aberto |

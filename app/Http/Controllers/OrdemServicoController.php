@@ -199,7 +199,8 @@ class OrdemServicoController extends Controller
     public function acao(Request $request, OrdemServico $os, string $acao)
     {
         $permissao = match ($acao) {
-            'enviar', 'aprovar', 'entregar', 'novo-link' => 'os.editar',
+            'enviar', 'aprovar', 'aprovar-tudo', 'entregar', 'novo-link' => 'os.editar',
+            'ja-feito' => 'os.executar',
             'reabrir' => 'os.cancelar',
             'iniciar', 'concluir' => 'os.executar',
             'cancelar' => 'os.cancelar',
@@ -225,6 +226,20 @@ class OrdemServicoController extends Controller
                     $os->aprovar($ids, auth()->user()->name.' (no balcão/telefone)', $request->ip(), 'balcao', $request->userAgent());
 
                     return back()->with('ok', 'Aprovação registrada.');
+                case 'aprovar-tudo':
+                    // Cliente aprovou pessoalmente: pula o envio do link.
+                    $os->aprovar(null, auth()->user()->name.' (no balcão/telefone)', $request->ip(), 'balcao', $request->userAgent());
+
+                    return back()->with('ok', 'Orçamento aprovado. Pode começar o serviço.');
+                case 'ja-feito':
+                    // Serviço já executado: registra a aprovação e marca como pronta.
+                    $this->authorize('os.editar');
+                    if ($os->itens()->where('situacao', 'pendente')->exists()) {
+                        $os->aprovar(null, auth()->user()->name.' (serviço já feito, lançado na oficina)', $request->ip(), 'balcao', $request->userAgent());
+                    }
+                    $os->concluir();
+
+                    return back()->with('ok', 'OS lançada como pronta. Agora é só receber e entregar.');
                 case 'iniciar':
                     $os->iniciar();
 

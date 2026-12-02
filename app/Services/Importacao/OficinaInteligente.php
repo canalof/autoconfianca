@@ -59,7 +59,8 @@ class OficinaInteligente
             }
             $custo = self::centavos($l['PrecoDeCusto'] ?? null) ?: self::centavos($l['PrecoDeCompra'] ?? null);
             $dados = [
-                'nome' => mb_substr($aplicacao !== '' ? "{$nome} - {$aplicacao}" : $nome, 0, 150),
+                'nome' => mb_substr($nome, 0, 150),
+                'aplicacao' => $aplicacao !== '' ? mb_substr($aplicacao, 0, 255) : null,
                 'categoria_id' => $cat[$grupo] ?? null,
                 'marca' => self::texto($l['Marca'] ?? null, 60),
                 'referencia_fabricante' => self::texto($l['Referencia'] ?? null, 40),
