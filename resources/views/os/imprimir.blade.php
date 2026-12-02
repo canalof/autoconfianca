@@ -90,6 +90,26 @@
             <div class="flex justify-between border-t-2 border-asfalto pt-1 text-base font-bold"><dt>Total</dt><dd>{{ $os->totalFormatado() }}</dd></div>
         </dl>
 
+        @if ($pagamentos->isNotEmpty())
+            <section class="mt-4">
+                <h2 class="mb-1 text-sm font-semibold uppercase tracking-wide text-suave">Forma de pagamento</h2>
+                @foreach ($pagamentos->groupBy('forma') as $forma => $grupo)
+                    @php
+                        $nomeForma = \App\Services\Financeiro\Financeiro::FORMAS[$forma] ?? ucfirst((string) $forma);
+                        $parcelado = $grupo->count() > 1;
+                    @endphp
+                    <div>
+                        <strong>{{ $nomeForma }}</strong>{{ $grupo->first()->parcela && ! $parcelado ? ' ('.$grupo->first()->parcela.')' : '' }}{{ $parcelado ? ' em '.$grupo->count().'x' : '' }}: {{ Dinheiro::formatar($grupo->sum('valor_centavos')) }}
+                        @if ($parcelado || ! $grupo->first()->vencimento?->isSameDay($grupo->first()->created_at))
+                            <span class="text-suave">· vencimento{{ $parcelado ? 's' : '' }}: {{ $grupo->map(fn ($c) => $c->vencimento?->format('d/m/Y'))->filter()->join(', ') }}</span>
+                        @endif
+                    </div>
+                @endforeach
+            </section>
+        @elseif (! $os->recebido_em && $os->total_centavos > 0 && ! in_array($os->status, [StatusOs::Orcamento, StatusOs::Aguardando], true))
+            <p class="mt-4"><strong>Forma de pagamento:</strong> a combinar na retirada.</p>
+        @endif
+
         @php $recusados = $os->itens->where('situacao', 'recusado'); @endphp
         @if ($recusados->isNotEmpty())
             <p class="mt-3 text-suave">Itens recomendados e não aprovados pelo cliente: {{ $recusados->pluck('descricao')->join(', ') }}.</p>

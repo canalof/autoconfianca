@@ -130,4 +130,22 @@ class PularAprovacaoTest extends TestCase
 
         $this->assertSame('8', Tenant::com($dono->empresa_id, fn () => Produto::where('nome', 'Lâmpada')->value('codigo')));
     }
+
+    public function test_impressao_mostra_forma_de_pagamento(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        $os = $this->osComItem($dono); // R$ 120,00
+        $this->actingAs($dono)->post("/os/{$os->id}/acao/ja-feito");
+        $this->get("/os/{$os->id}/imprimir")->assertSee('a combinar na retirada');
+
+        $this->post("/os/{$os->id}/receber", ['pagamentos' => [
+            ['forma' => 'pix', 'valor' => '20,00'],
+            ['forma' => 'prazo', 'valor' => '100,00', 'parcelas' => 2, 'vencimento' => now()->addMonth()->format('Y-m-d')],
+        ]])->assertSessionHasNoErrors();
+
+        $this->get("/os/{$os->id}/imprimir")->assertOk()
+            ->assertSee('Forma de pagamento')->assertSee('Pix')->assertSee('R$ 20,00', false)
+            ->assertSee('A prazo (fiado)')->assertSee('em 2x')->assertSee('R$ 100,00', false)
+            ->assertDontSee('a combinar na retirada');
+    }
 }

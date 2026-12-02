@@ -283,7 +283,10 @@ class OrdemServicoController extends Controller
         $this->authorize('os.ver');
         $os->load(['veiculo', 'cliente', 'consultor', 'mecanico', 'itens']);
 
-        return view('os.imprimir', ['os' => $os, 'empresa' => auth()->user()->empresa, 'loja' => auth()->user()->loja]);
+        // Recebimento de OS é sempre da área oficina (mesmo se a pessoa estiver na locadora).
+        $pagamentos = \App\Support\Area::com(\App\Support\Area::OFICINA, fn () => $os->contasReceber()->get());
+
+        return view('os.imprimir', ['os' => $os, 'empresa' => auth()->user()->empresa, 'loja' => auth()->user()->loja, 'pagamentos' => $pagamentos]);
     }
 
     // ---------- apoio ----------
