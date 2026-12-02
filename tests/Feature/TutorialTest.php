@@ -19,7 +19,7 @@ class TutorialTest extends TestCase
         $this->actingAs($dono)->get('/tutorial')->assertOk()
             ->assertSee('WhatsApp automático')->assertSee('Pedidos de agendamento')
             ->assertSee('Área do cliente (pelo site)')->assertSee('Histórico do sistema antigo')
-            ->assertSee('E-mail da oficina')->assertSee('Mensalidade do sistema');
+            ->assertSee('E-mail da oficina')->assertSee('Cliente já aprovou')->assertSee('Serviço já feito')->assertSee('Aplicação')->assertSee('Mensalidade do sistema');
 
         $this->actingAs($mecanico)->get('/tutorial')->assertOk()
             ->assertSee('WhatsApp automático')->assertDontSee('Mensalidade do sistema');
