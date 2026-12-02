@@ -12,7 +12,7 @@ class WhatsappController extends Controller
 {
     public function index(WhatsApp $whatsapp)
     {
-        $this->authorize('agenda.ver');
+        $this->authorize('agenda.editar');
         $empresa = auth()->user()->empresa;
         $recebidas = MensagemRecebida::with('cliente')->latest('id')->limit(100)->get();
         MensagemRecebida::whereNull('vista_em')->whereKey($recebidas->pluck('id'))->update(['vista_em' => now()]);

@@ -333,4 +333,19 @@ class OrdemServicoTest extends TestCase
             ->assertSee('Av. Exemplo, 100')->assertSee('Centro')->assertSee('CEP 13000-000')
             ->assertSee('(19) 98888-7777')->assertSee('contato@exemplo.com.br');
     }
+
+    public function test_mecanico_nao_ve_faturamento_custo_whatsapp_nem_email(): void
+    {
+        $dono = $this->novaEmpresa();
+        $mec = $this->usuarioNaMesmaEmpresa($dono, Perfil::Mecanico);
+        $p = Tenant::com($dono->empresa_id, fn () => \App\Models\Produto::create(['nome' => 'Filtro', 'unidade' => 'UN', 'custo_centavos' => 2500, 'preco_centavos' => 4500]));
+
+        $this->actingAs($mec)->get('/')->assertOk()->assertDontSee('em serviços')->assertDontSee('Receber um carro')->assertDontSee('E-mail da oficina');
+        $this->get('/whatsapp')->assertForbidden();
+        $this->get("/produtos/{$p->id}")->assertOk()->assertDontSee('Custo médio')->assertDontSee('margem')->assertSee('R$ 45,00', false);
+        $this->get('/produtos')->assertOk()->assertDontSee('Valor em estoque');
+
+        $this->actingAs($dono)->get('/')->assertSee('em serviços')->assertSee('Receber um carro');
+        $this->get("/produtos/{$p->id}")->assertSee('Custo médio');
+    }
 }

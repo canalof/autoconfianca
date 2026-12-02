@@ -48,7 +48,7 @@
             ['recepcao', 'Recepção', 'M4 7h16M4 12h16M4 17h10', 'veiculos.ver', null],
             ['os.index', 'Ordens de serviço', 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 12h6M9 16h4', 'os.ver', null],
             ['agenda.index', 'Agenda', 'M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z', 'agenda.ver', null, 'lembretes*'],
-            ['whatsapp.index', 'WhatsApp', 'M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12zM9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-.8.8a4 4 0 0 1-2.3-2.3l.8-.8-1-2z', 'agenda.ver', null],
+            ['whatsapp.index', 'WhatsApp', 'M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12zM9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-.8.8a4 4 0 0 1-2.3-2.3l.8-.8-1-2z', 'agenda.editar', null],
             ['clientes.index', 'Clientes', 'M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21c0-4 4-6 8-6s8 2 8 6', 'clientes.ver', null],
             ['veiculos.index', 'Veículos', 'M5 16h14l-1.5-5.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5zM7 16v2M17 16v2M7.5 13h.01M16.5 13h.01', 'veiculos.ver', null],
         ],
@@ -114,7 +114,7 @@
         <div class="shrink-0 border-t border-asfalto-2 p-4 text-sm">
             <div class="truncate font-semibold text-white">{{ auth()->user()->name }}</div>
             <div class="text-xs text-[#8d9aa6]">{{ auth()->user()->perfil->rotulo() }}</div>
-            @if (config('oficina.webmail'))
+            @if (config('oficina.webmail') && auth()->user()->can('clientes.editar'))
                 <a href="{{ config('oficina.webmail') }}" target="_blank" rel="noopener" class="mt-3 flex items-center gap-2 rounded-md border border-asfalto-2 px-3 py-2 hover:border-[#8d9aa6] hover:text-white">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>
                     E-mail da oficina
@@ -140,7 +140,7 @@
             @if ($areaAtual === 'locadora')
                 @can('locacao.editar')<a href="{{ route('locacao.novo') }}" class="btn-sinal btn-sm ml-auto">Novo contrato</a>@endcan
             @else
-                @can('veiculos.ver')<a href="{{ route('recepcao') }}" class="btn-sinal btn-sm ml-auto">Recepção</a>@endcan
+                @can('os.editar')<a href="{{ route('recepcao') }}" class="btn-sinal btn-sm ml-auto">Recepção</a>@endcan
             @endif
         </header>
         <main class="mx-auto max-w-6xl px-4 py-6 lg:px-8 lg:py-8">

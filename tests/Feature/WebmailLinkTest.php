@@ -18,7 +18,7 @@ class WebmailLinkTest extends TestCase
 
         config(['oficina.webmail' => 'https://mail.oficina.teste']);
         $this->actingAs($dono)->get('/')->assertOk()->assertSee('E-mail da oficina')->assertSee('href="https://mail.oficina.teste" target="_blank" rel="noopener"', false);
-        $this->actingAs($mecanico)->get('/')->assertOk()->assertSee('E-mail da oficina');
+        $this->actingAs($mecanico)->get('/')->assertOk()->assertDontSee('E-mail da oficina'); // mecânico não usa o e-mail da oficina
 
         config(['oficina.webmail' => '']);
         $this->actingAs($dono)->get('/')->assertOk()->assertDontSee('E-mail da oficina');

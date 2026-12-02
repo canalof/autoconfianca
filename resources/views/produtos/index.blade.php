@@ -3,7 +3,7 @@
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1>Produtos e estoque</h1>
-            <p class="text-suave">Valor em estoque (pelo custo): {{ Dinheiro::formatar($valorEstoque) }}</p>
+            @can('estoque.editar')<p class="text-suave">Valor em estoque (pelo custo): {{ Dinheiro::formatar($valorEstoque) }}</p>@endcan
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('auxiliar.index', 'categorias') }}" class="btn">Categorias</a>

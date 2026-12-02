@@ -14,9 +14,9 @@
 
     <div class="mb-6 grid gap-4 sm:grid-cols-4">
         <div class="card card-corpo"><div class="text-sm text-suave">Em estoque</div><div @class(['mt-1 text-3xl font-semibold', 'text-erro' => (float) $produto->estoque < 0, 'text-sinal-escuro' => $produto->noMinimo()])>{{ $produto->estoqueFormatado() }}</div><div class="text-sm text-suave">reservado em OS: {{ Produto::formatarQtd($produto->reservado()) }} · mínimo {{ Produto::formatarQtd($produto->estoque_minimo) }}</div></div>
-        <div class="card card-corpo"><div class="text-sm text-suave">Custo médio</div><div class="mt-1 text-3xl font-semibold">{{ Dinheiro::formatar($produto->custo_centavos) }}</div>@if($produto->ultimo_custo_centavos !== null)<div class="text-sm text-suave">última compra {{ Dinheiro::formatar($produto->ultimo_custo_centavos) }}</div>@endif</div>
+        @can('estoque.editar')<div class="card card-corpo"><div class="text-sm text-suave">Custo médio</div><div class="mt-1 text-3xl font-semibold">{{ Dinheiro::formatar($produto->custo_centavos) }}</div>@if($produto->ultimo_custo_centavos !== null)<div class="text-sm text-suave">última compra {{ Dinheiro::formatar($produto->ultimo_custo_centavos) }}</div>@endif</div>@endcan
         <div class="card card-corpo"><div class="text-sm text-suave">Preço de venda</div><div class="mt-1 text-3xl font-semibold">{{ Dinheiro::formatar($produto->preco_centavos) }}</div>
-            @if ($produto->custo_centavos)<div class="text-sm text-suave">margem {{ number_format(($produto->preco_centavos - $produto->custo_centavos) / max(1, $produto->preco_centavos) * 100, 0) }}%</div>@endif</div>
+            @if ($produto->custo_centavos && auth()->user()->can('estoque.editar'))<div class="text-sm text-suave">margem {{ number_format(($produto->preco_centavos - $produto->custo_centavos) / max(1, $produto->preco_centavos) * 100, 0) }}%</div>@endif</div>
         <div class="card card-corpo"><div class="text-sm text-suave">Onde fica</div><div class="mt-1 text-xl font-semibold">{{ $produto->localizacao ?: '—' }}</div></div>
     </div>
 
@@ -74,7 +74,7 @@
         @endcan
     </div>
 
-    @if ($precos->isNotEmpty())
+    @if ($precos->isNotEmpty() && auth()->user()->can('estoque.editar'))
         <section class="card mt-6 overflow-x-auto">
             <div class="border-b border-linha px-5 py-4"><h2>Histórico de preço e custo</h2></div>
             <table class="tabela">
