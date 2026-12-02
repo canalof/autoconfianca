@@ -1,4 +1,4 @@
-@php use App\Support\Dinheiro; use App\Support\Checklist; use App\Support\Documento; use App\Support\StatusOs; @endphp
+@php use App\Support\Dinheiro; use App\Support\Checklist; use App\Support\Documento; use App\Support\StatusOs; use App\Support\Telefone; @endphp
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -26,7 +26,7 @@
                 <div class="text-suave">
                     {{ $empresa->razao_social }}{{ $empresa->cnpj ? ' · CNPJ '.Documento::formatar($empresa->cnpj) : '' }}<br>
                     @if ($loja && $loja->logradouro){{ $loja->logradouro }}{{ $loja->numero ? ', '.$loja->numero : '' }} · @endif{{ collect([$empresa->cidade, $empresa->uf])->filter()->join('/') }}
-                    {{ $empresa->telefone ? ' · '.$empresa->telefone : '' }}
+                    {{ $empresa->telefone ? ' · '.Telefone::formatar($empresa->telefone) : '' }}
                 </div>
             </div>
             <div class="text-right">
@@ -42,7 +42,7 @@
                 <div class="font-semibold">{{ $os->cliente?->nome ?? '—' }}</div>
                 @if ($os->cliente)
                     <div>{{ $os->cliente->documentoFormatado() }}</div>
-                    <div>{{ $os->cliente->whatsapp ?: $os->cliente->telefone }}</div>
+                    <div>{{ Telefone::formatar($os->cliente->whatsapp ?: $os->cliente->telefone) }}</div>
                     <div>{{ $os->cliente->enderecoCompleto() }}</div>
                 @endif
             </div>
