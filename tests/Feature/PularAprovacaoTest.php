@@ -148,4 +148,22 @@ class PularAprovacaoTest extends TestCase
             ->assertSee('A prazo (fiado)')->assertSee('em 2x')->assertSee('R$ 100,00', false)
             ->assertDontSee('a combinar na retirada');
     }
+
+    public function test_corrigir_tipo_do_item_sem_voltar_para_aprovacao(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        $os = $this->osComItem($dono);
+        $this->actingAs($dono)->post("/os/{$os->id}/acao/aprovar-tudo");
+        $item = $this->recarregar($os)->itens[0];
+
+        $this->put("/os/{$os->id}/itens/{$item->id}", ['descricao' => 'Troca de óleo', 'quantidade' => '1', 'valor' => '120,00', 'tipo' => 'peca'])->assertSessionHas('ok');
+
+        $item = $this->recarregar($os)->itens[0];
+        $this->assertSame('peca', $item->tipo);
+        $this->assertSame('aprovado', $item->situacao);
+        $this->assertSame(StatusOs::Aprovada, $this->recarregar($os)->status);
+
+        $outro = $this->novaEmpresa('B');
+        $this->actingAs($outro)->put("/os/{$os->id}/itens/{$item->id}", ['descricao' => 'x', 'quantidade' => '1', 'valor' => '1', 'tipo' => 'servico'])->assertNotFound();
+    }
 }

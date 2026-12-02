@@ -106,6 +106,7 @@ class OrdemServicoItemController extends Controller
             }],
             'valor' => ['required', 'integer', 'min:0', 'max:99999999'],
             'mecanico_id' => ['nullable', Rule::exists('users', 'id')->where('empresa_id', Tenant::id())],
+            'tipo' => ['nullable', Rule::in(['servico', 'peca'])],
         ], [], ['valor' => 'valor', 'quantidade' => 'quantidade', 'mecanico_id' => 'mecânico']);
 
         try {
@@ -121,7 +122,16 @@ class OrdemServicoItemController extends Controller
                 // A aprovação refere-se a um serviço específico, não apenas ao preço.
                 $voltaAprovacao = ($mudouValor || $mudouDescricao) && $atualItem->situacao === 'aprovado';
 
+                // Tipo errado (peça lançada como serviço) se corrige sem nova aprovação:
+                // não muda o que o cliente aprovou nem o valor. Peça do estoque continua peça.
+                $tipoNovo = $dados['tipo'] ?? $atualItem->tipo;
+                if ($tipoNovo !== $atualItem->tipo && $atualItem->produto_id) {
+                    throw new DomainException('Peça do estoque não pode virar serviço. Remova o item e lance de novo.');
+                }
+                $mudouTipo = $tipoNovo !== $atualItem->tipo;
                 $atualItem->update([
+                    'tipo' => $tipoNovo,
+                    'servico_id' => $tipoNovo === 'peca' ? null : $atualItem->servico_id,
                     'descricao' => $dados['descricao'], 'quantidade' => $dados['quantidade'], 'valor_unitario_centavos' => $dados['valor'],
                     'mecanico_id' => $dados['mecanico_id'] ?? null,
                     'situacao' => $voltaAprovacao ? 'pendente' : $atualItem->situacao,
@@ -136,6 +146,9 @@ class OrdemServicoItemController extends Controller
                 }
                 if ($antes['qtd'] != (float) $dados['quantidade']) {
                     $partes[] = 'qtd '.\App\Models\Produto::formatarQtd($antes['qtd']).' → '.\App\Models\Produto::formatarQtd($dados['quantidade']);
+                }
+                if ($mudouTipo) {
+                    $partes[] = 'tipo '.($tipoNovo === 'peca' ? 'serviço → peça' : 'peça → serviço');
                 }
                 if ($antes['valor'] !== $dados['valor']) {
                     $partes[] = 'valor '.Dinheiro::formatar($antes['valor']).' → '.Dinheiro::formatar($dados['valor']);
