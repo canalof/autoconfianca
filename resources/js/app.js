@@ -287,6 +287,31 @@ if (itemForm) {
         itemForm.querySelector('[name=descricao]').value = op.dataset.nome;
         itemForm.querySelector('[name=valor]').value = op.dataset.preco;
     });
+    // Busca no estoque: filtra a lista por nome, aplicação (carro) ou código.
+    // Remonta as opções (option.hidden não funciona no iPhone).
+    const busca = itemForm.querySelector('[data-estoque-busca]');
+    const contagem = itemForm.querySelector('[data-estoque-contagem]');
+    if (busca && estoque) {
+        const semAcento = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const todas = Array.from(estoque.options).slice(1).map((o) => ({ o, t: semAcento(o.dataset.busca) }));
+        const primeira = estoque.options[0];
+        let espera;
+        busca.addEventListener('input', () => {
+            clearTimeout(espera);
+            espera = setTimeout(() => {
+                const palavras = semAcento(busca.value).split(/\s+/).filter(Boolean);
+                const achadas = palavras.length ? todas.filter(({ t }) => palavras.every((p) => t.includes(p))) : todas;
+                estoque.replaceChildren(primeira, ...achadas.slice(0, 300).map(({ o }) => o));
+                if (contagem) contagem.textContent = palavras.length ? `(${achadas.length} encontrada${achadas.length === 1 ? '' : 's'}${achadas.length > 300 ? ', mostrando 300' : ''})` : '';
+                if (palavras.length && achadas.length === 1) {
+                    estoque.value = achadas[0].o.value;
+                    estoque.dispatchEvent(new Event('change'));
+                } else {
+                    estoque.value = '';
+                }
+            }, 150);
+        });
+    }
     const atualizarTipo = () => {
         const peca = itemForm.querySelector('[name=tipo]:checked')?.value === 'peca';
         if (soServico) soServico.hidden = peca;

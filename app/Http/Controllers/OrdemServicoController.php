@@ -111,7 +111,11 @@ class OrdemServicoController extends Controller
             'oleoAnterior' => $os->veiculo->ordens()->whereKeyNot($os->id)->where('status', StatusOs::Entregue)
                 ->whereHas('trocaOleo')->with('trocaOleo')->first()?->trocaOleo,
             'mensagens' => $mensagens->reverse(),
-            'produtos' => \App\Models\Produto::where('ativo', true)->orderBy('nome')->get(['id', 'nome', 'codigo', 'preco_centavos', 'estoque', 'unidade']),
+            'produtos' => \App\Models\Produto::where('ativo', true)->orderBy('nome')->get(['id', 'nome', 'aplicacao', 'codigo', 'preco_centavos', 'estoque', 'unidade']),
+            // Reservado em OS de todos os produtos numa consulta só (antes era uma por produto).
+            'reservados' => \App\Models\OrdemServicoItem::where('situacao', 'aprovado')->where('tipo', 'peca')->where('estoque_baixado', false)->whereNotNull('produto_id')
+                ->whereHas('ordemServico', fn ($q) => $q->whereIn('status', ['aprovada', 'em_servico', 'pronta']))
+                ->groupBy('produto_id')->selectRaw('produto_id, SUM(quantidade) as total')->pluck('total', 'produto_id'),
             'caixaAberto' => \App\Models\Caixa::aberto() !== null,
             'servicos' => Servico::with('categoria')->where('ativo', true)->orderBy('nome')->get(),
             'modelosOs' => $os->status->aceitaItens() && auth()->user()->can('os.editar')

@@ -276,14 +276,19 @@
                                 @endforeach
                             </select>
                         </label>
-                        <label class="campo mb-3 max-w-md" data-so-peca hidden><span>Do estoque</span>
+                        <div class="mb-3 max-w-xl" data-so-peca hidden>
+                        <label class="campo mb-2"><span>Buscar no estoque</span>
+                            <input type="search" class="input" data-estoque-busca placeholder="Nome da peça, carro (ex.: Onix) ou código" autocomplete="off">
+                        </label>
+                        <label class="campo"><span>Do estoque <small class="text-suave" data-estoque-contagem></small></span>
                             <select name="produto_id" class="input" data-estoque>
                                 <option value="">Peça fora do estoque (escrever à mão)</option>
                                 @foreach ($produtos as $p)
-                                    <option value="{{ $p->id }}" data-preco="{{ Dinheiro::campo($p->preco_centavos) }}" data-nome="{{ $p->nome }}">{{ $p->nome }}{{ $p->aplicacao ? ' ('.\Illuminate\Support\Str::limit($p->aplicacao, 40).')' : '' }} · {{ Dinheiro::formatar($p->preco_centavos) }} · disponível {{ \App\Models\Produto::formatarQtd($p->disponivel()) }} {{ $p->unidade }}</option>
+                                    <option value="{{ $p->id }}" data-preco="{{ Dinheiro::campo($p->preco_centavos) }}" data-nome="{{ $p->nome }}" data-busca="{{ $p->nome }} {{ $p->aplicacao }} {{ $p->codigo }}">{{ $p->nome }}{{ $p->aplicacao ? ' ('.\Illuminate\Support\Str::limit($p->aplicacao, 40).')' : '' }} · {{ Dinheiro::formatar($p->preco_centavos) }} · disponível {{ \App\Models\Produto::formatarQtd(round((float) $p->estoque - (float) ($reservados[$p->id] ?? 0), 3)) }} {{ $p->unidade }}</option>
                                 @endforeach
                             </select>
                         </label>
+                        </div>
                         <div class="grid gap-3 sm:grid-cols-[1fr_80px_130px_auto] sm:items-end">
                             <label class="campo"><span>Descrição</span>
                                 <input name="descricao" value="{{ old('descricao') }}" class="input @error('descricao') input-erro @enderror" placeholder="Ex.: Pastilha de freio dianteira" maxlength="200">

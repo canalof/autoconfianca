@@ -166,4 +166,17 @@ class PularAprovacaoTest extends TestCase
         $outro = $this->novaEmpresa('B');
         $this->actingAs($outro)->put("/os/{$os->id}/itens/{$item->id}", ['descricao' => 'x', 'quantidade' => '1', 'valor' => '1', 'tipo' => 'servico'])->assertNotFound();
     }
+
+    public function test_os_busca_peca_por_aplicacao_e_mostra_disponivel(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        $os = $this->osComItem($dono);
+        Tenant::com($dono->empresa_id, fn () => Produto::create(['nome' => 'FILTRO AR', 'aplicacao' => 'Onix 1.0', 'codigo' => '555', 'unidade' => 'UN', 'preco_centavos' => 3240])->forceFill(['estoque' => 5])->save());
+
+        $this->actingAs($dono)->get("/os/{$os->id}")->assertOk()
+            ->assertSee('Buscar no estoque')
+            ->assertSee('data-busca="FILTRO AR Onix 1.0 555"', false)
+            ->assertSee('FILTRO AR (Onix 1.0)')
+            ->assertSee('disponível 5 UN');
+    }
 }
