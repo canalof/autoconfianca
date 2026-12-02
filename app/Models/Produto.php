@@ -148,6 +148,16 @@ class Produto extends Model
         return self::formatarQtd($this->estoque).' '.$this->unidade;
     }
 
+    protected static function booted(): void
+    {
+        // Produto sem código (tela, nota de compra, planilha) recebe o próximo número.
+        static::creating(function (Produto $p) {
+            if (trim((string) $p->codigo) === '') {
+                $p->codigo = self::proximoCodigo();
+            }
+        });
+    }
+
     /** Próximo código numérico livre (o maior código só com números + 1). */
     public static function proximoCodigo(): string
     {

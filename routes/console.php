@@ -574,3 +574,21 @@ Artisan::command('autoconfianca:separar-aplicacao {arquivo : Estoque_Completo_*.
 
     return 0;
 })->purpose('Separa a aplicação do nome nos produtos já importados do Oficina Inteligente');
+
+Artisan::command('autoconfianca:gerar-codigos {--simular}', function () {
+    $empresa = Empresa::query()->orderBy('id')->first();
+    $n = Tenant::com($empresa->id, function () {
+        $sem = \App\Models\Produto::where(fn ($q) => $q->whereNull('codigo')->orWhere('codigo', ''))->orderBy('id')->get();
+        if (! $this->option('simular')) {
+            foreach ($sem as $p) {
+                $p->update(['codigo' => \App\Models\Produto::proximoCodigo()]);
+                $this->line($p->codigo.'  '.$p->nome);
+            }
+        }
+
+        return $sem->count();
+    });
+    $this->info(($this->option('simular') ? 'Produtos sem código: ' : 'Códigos gerados: ').$n);
+
+    return 0;
+})->purpose('Dá o próximo código interno aos produtos que estão sem código');

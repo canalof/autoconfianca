@@ -95,7 +95,7 @@ class PularAprovacaoTest extends TestCase
         Tenant::com($dono->empresa_id, fn () => Produto::create(['codigo' => '41', 'nome' => 'Antigo', 'unidade' => 'UN']));
         $this->actingAs($dono)->get('/produtos/create')->assertSee('Automático: 42');
 
-        $this->post('/produtos', ['nome' => 'Vela', 'fabricante_nome' => 'NGK', 'categoria_nome' => 'Ignição', 'unidade' => 'UN'])->assertSessionHasNoErrors();
+        $this->post('/produtos', ['nome' => 'Vela', 'codigo' => '', 'fabricante_nome' => 'NGK', 'categoria_nome' => 'Ignição', 'unidade' => 'UN'])->assertSessionHasNoErrors();
         $this->post('/produtos', ['nome' => 'Vela 2', 'fabricante_nome' => 'ngk ', 'categoria_nome' => '', 'unidade' => 'UN'])->assertSessionHasNoErrors();
 
         Tenant::usar($dono->empresa_id);
@@ -114,5 +114,20 @@ class PularAprovacaoTest extends TestCase
         $this->post('/produtos', ['nome' => 'Vela', 'fabricante_nome' => 'NGK', 'unidade' => 'UN'])->assertSessionHasNoErrors();
         Tenant::usar($outro->empresa_id);
         $this->assertNotSame($vela->fabricante_id, Produto::first()->fabricante_id);
+    }
+
+    public function test_comando_gera_codigo_para_produtos_sem_codigo(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        Tenant::com($dono->empresa_id, function () {
+            Produto::create(['codigo' => '7', 'nome' => 'Com código', 'unidade' => 'UN']);
+            $p = Produto::create(['nome' => 'Lâmpada', 'unidade' => 'UN']);
+            $this->assertSame('8', $p->codigo, 'Criado sem código já recebe o próximo.');
+            Produto::whereKey($p->id)->update(['codigo' => null]);
+        });
+
+        $this->artisan('autoconfianca:gerar-codigos')->assertSuccessful();
+
+        $this->assertSame('8', Tenant::com($dono->empresa_id, fn () => Produto::where('nome', 'Lâmpada')->value('codigo')));
     }
 }

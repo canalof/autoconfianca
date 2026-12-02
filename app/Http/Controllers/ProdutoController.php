@@ -62,7 +62,7 @@ class ProdutoController extends Controller
         // Produto e primeira movimentação formam uma operação atômica.
         // Uma exceção ao registrar saldo/custo não deixa produto parcial.
         $p = DB::transaction(function () use ($dados, $inicial) {
-            $produto = Produto::create($dados + ['codigo' => $dados['codigo'] ?? null ?: Produto::proximoCodigo()]);
+            $produto = Produto::create($dados);
             if ($inicial > 0) {
                 $produto->movimentar($inicial, 'entrada', 'manual', null, $dados['custo_centavos'], 'Estoque inicial');
             }
