@@ -13,6 +13,9 @@ class PlacaTest extends TestCase
         $this->assertSame('ABC1234', Placa::normalizar(' abc-1234 '));
         $this->assertSame('FTR4E21', Placa::normalizar('ftr 4e21'));
         $this->assertSame('', Placa::normalizar(null));
+        $this->assertSame('PSS0A65', Placa::normalizar('pssoa65'));
+        $this->assertSame('OBI1I21', Placa::normalizar('0B11I2I'));
+        $this->assertSame('ABC1D23', Placa::normalizar('ABC1D23'));
     }
 
     #[DataProvider('placas')]
@@ -29,7 +32,8 @@ class PlacaTest extends TestCase
             'com traço' => ['ABC-1234', true],
             'curta' => ['AB1234', false],
             'letra no fim' => ['ABC123D', false],
-            'número no início' => ['1BC1234', false],
+            'número no início' => ['9BC1234', false],
+            'letra O no lugar do zero' => ['PSSOA65', true],
             'vazia' => ['', false],
         ];
     }

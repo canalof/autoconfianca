@@ -174,6 +174,7 @@ class ProdutoController extends Controller
         return [
             'categorias' => \App\Models\Categoria::where('ativo', true)->orderBy('nome')->get(['id', 'nome']),
             'fabricantes' => \App\Models\Fabricante::where('ativo', true)->orderBy('nome')->get(['id', 'nome']),
+            'fornecedores' => \App\Models\Fornecedor::orderBy('nome')->get(['id', 'nome']),
         ];
     }
 
@@ -198,6 +199,7 @@ class ProdutoController extends Controller
         $dados = $request->validate([
             'nome' => ['required', 'string', 'max:150'],
             'aplicacao' => ['nullable', 'string', 'max:255'],
+            'fornecedor_id' => ['nullable', Rule::exists('fornecedores', 'id')->where('empresa_id', Tenant::id())],
             'codigo' => ['nullable', 'string', 'max:30', Rule::unique('produtos', 'codigo')->where('empresa_id', Tenant::id())->whereNull('deleted_at')->ignore($produto?->id)],
             'codigo_barras' => ['nullable', 'digits_between:8,14'],
             'referencia_fabricante' => ['nullable', 'string', 'max:40'],

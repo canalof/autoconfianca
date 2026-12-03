@@ -12,7 +12,23 @@ class Placa
 {
     public static function normalizar(?string $placa): string
     {
-        return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $placa));
+        $p = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $placa));
+        if (strlen($p) !== 7) {
+            return $p;
+        }
+        // Erro comum de digitação ou leitura da foto: letra O no lugar do zero e vice-versa.
+        // Nas posições que só aceitam número (4ª, 6ª e 7ª) troca letra parecida por número;
+        // nas que só aceitam letra (1ª a 3ª), número parecido por letra. A 5ª aceita os dois.
+        $paraNumero = ['O' => '0', 'Q' => '0', 'I' => '1'];
+        $paraLetra = ['0' => 'O', '1' => 'I'];
+        foreach ([0, 1, 2] as $i) {
+            $p[$i] = $paraLetra[$p[$i]] ?? $p[$i];
+        }
+        foreach ([3, 5, 6] as $i) {
+            $p[$i] = $paraNumero[$p[$i]] ?? $p[$i];
+        }
+
+        return $p;
     }
 
     public static function valida(?string $placa): bool

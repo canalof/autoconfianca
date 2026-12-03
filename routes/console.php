@@ -592,3 +592,27 @@ Artisan::command('autoconfianca:gerar-codigos {--simular}', function () {
 
     return 0;
 })->purpose('Dá o próximo código interno aos produtos que estão sem código');
+
+Artisan::command('autoconfianca:marcas-para-fabricantes {--simular}', function () {
+    // Produtos importados guardam a marca só como texto; passa para o cadastro de Fabricantes.
+    $empresa = Empresa::query()->orderBy('id')->first();
+    $r = Tenant::com($empresa->id, function () {
+        $produtos = \App\Models\Produto::withTrashed()->whereNull('fabricante_id')->whereNotNull('marca')->where('marca', '!=', '')->get(['id', 'marca']);
+        $marcas = $produtos->pluck('marca')->map(fn ($m) => trim($m))->unique(fn ($m) => mb_strtolower($m));
+        if (! $this->option('simular')) {
+            $ids = [];
+            foreach ($marcas as $m) {
+                $ids[mb_strtolower($m)] = \App\Models\Fabricante::whereRaw('LOWER(nome) = ?', [mb_strtolower($m)])->value('id')
+                    ?? \App\Models\Fabricante::create(['nome' => mb_substr($m, 0, 80), 'ativo' => true])->id;
+            }
+            foreach ($produtos->groupBy(fn ($p) => mb_strtolower(trim($p->marca))) as $chave => $grupo) {
+                \App\Models\Produto::withTrashed()->whereIn('id', $grupo->pluck('id'))->update(['fabricante_id' => $ids[$chave]]);
+            }
+        }
+
+        return [$produtos->count(), $marcas->count()];
+    });
+    $this->info(($this->option('simular') ? 'Seriam ligados: ' : 'Ligados: ')."{$r[0]} produto(s) a {$r[1]} fabricante(s).");
+
+    return 0;
+})->purpose('Liga a marca (texto) dos produtos importados ao cadastro de Fabricantes');

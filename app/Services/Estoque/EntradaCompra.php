@@ -126,6 +126,9 @@ class EntradaCompra
                     ])
                     : Produto::findOrFail((int) $escolha);
 
+                if (! $produto->fornecedor_id && $compra->fornecedor_id) {
+                    $produto->update(['fornecedor_id' => $compra->fornecedor_id]);
+                }
                 $produto->movimentar((float) $item->quantidade, 'entrada', 'compra', $compra->id, $item->custo_unitario_centavos, 'NF '.$compra->numero.' '.($compra->fornecedor?->nome ?? ''));
 
                 $atualizar = [];

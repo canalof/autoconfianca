@@ -14,7 +14,7 @@ class Produto extends Model
 {
     use Auditavel, PertenceAEmpresa, SoftDeletes;
 
-    protected $fillable = ['categoria_id', 'fabricante_id', 'codigo', 'codigo_barras', 'referencia_fabricante', 'grupo_equivalencia', 'nome', 'aplicacao', 'marca', 'unidade', 'ncm', 'localizacao', 'custo_centavos', 'ultimo_custo_centavos', 'preco_centavos', 'estoque_minimo', 'ativo'];
+    protected $fillable = ['categoria_id', 'fabricante_id', 'fornecedor_id', 'codigo', 'codigo_barras', 'referencia_fabricante', 'grupo_equivalencia', 'nome', 'aplicacao', 'marca', 'unidade', 'ncm', 'localizacao', 'custo_centavos', 'ultimo_custo_centavos', 'preco_centavos', 'estoque_minimo', 'ativo'];
 
     public const UNIDADES = ['UN' => 'Unidade', 'PC' => 'Peça', 'JG' => 'Jogo', 'PAR' => 'Par', 'KIT' => 'Kit', 'CX' => 'Caixa', 'L' => 'Litro', 'ML' => 'Mililitro', 'KG' => 'Quilo', 'G' => 'Grama', 'M' => 'Metro'];
 
@@ -44,6 +44,11 @@ class Produto extends Model
     public function fabricante(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Fabricante::class);
+    }
+
+    public function fornecedor(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Fornecedor::class);
     }
 
     public function marcaNome(): ?string

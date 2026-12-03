@@ -200,4 +200,29 @@ class PularAprovacaoTest extends TestCase
         $this->post("/os/{$os->id}/acao/entregar")->assertSessionHas('ok');
         $this->assertSame(StatusOs::Entregue, $this->recarregar($os)->status);
     }
+
+    public function test_fornecedor_no_produto_e_marca_importada_vira_fabricante(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        [$forn, $p] = Tenant::com($dono->empresa_id, fn () => [
+            \App\Models\Fornecedor::create(['nome' => 'AUTO PEÇAS ROCHA']),
+            Produto::create(['nome' => 'CABO DE VELA', 'marca' => 'NGK', 'unidade' => 'JG']),
+        ]);
+
+        $this->actingAs($dono)->get("/produtos/{$p->id}/edit")->assertSee('AUTO PEÇAS ROCHA')->assertSee('value="NGK"', false);
+        $this->put("/produtos/{$p->id}", ['nome' => 'CABO DE VELA', 'fornecedor_id' => $forn->id, 'unidade' => 'JG', 'fabricante_nome' => 'NGK'])->assertSessionHasNoErrors();
+        $this->get("/produtos/{$p->id}")->assertSee('Fornecedor: AUTO PEÇAS ROCHA');
+
+        // fornecedor de outra empresa é recusado
+        $outro = $this->novaEmpresa('B');
+        $fornB = Tenant::com($outro->empresa_id, fn () => \App\Models\Fornecedor::create(['nome' => 'OUTRO']));
+        $this->actingAs($dono)->put("/produtos/{$p->id}", ['nome' => 'CABO DE VELA', 'fornecedor_id' => $fornB->id, 'unidade' => 'JG'])->assertSessionHasErrors('fornecedor_id');
+
+        // comando liga marca de texto a fabricante
+        $q = Tenant::com($dono->empresa_id, fn () => Produto::create(['nome' => 'VELA', 'marca' => 'ngk', 'unidade' => 'UN']));
+        $this->artisan('autoconfianca:marcas-para-fabricantes')->assertSuccessful();
+        Tenant::usar($dono->empresa_id);
+        $this->assertSame('NGK', $q->fresh()->fabricante->nome);
+        $this->assertSame(1, \App\Models\Fabricante::where('nome', 'like', 'ngk')->count());
+    }
 }

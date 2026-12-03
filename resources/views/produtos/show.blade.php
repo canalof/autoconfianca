@@ -4,7 +4,7 @@
         <div>
             <h1>{{ $produto->nome }}</h1>
             @if ($produto->aplicacao)<p class="text-[15px]"><span class="text-suave">Aplicação:</span> <strong>{{ $produto->aplicacao }}</strong></p>@endif
-            <p class="text-suave">{{ collect([$produto->marcaNome(), $produto->categoria?->nome, $produto->codigo ? 'Cód. '.$produto->codigo : null, $produto->referencia_fabricante ? 'Ref. '.$produto->referencia_fabricante : null, $produto->codigo_barras, $produto->ncm ? 'NCM '.$produto->ncm : 'Sem NCM'])->filter()->join(' · ') }}</p>
+            <p class="text-suave">{{ collect([$produto->marcaNome(), $produto->categoria?->nome, $produto->codigo ? 'Cód. '.$produto->codigo : null, $produto->referencia_fabricante ? 'Ref. '.$produto->referencia_fabricante : null, $produto->fornecedor ? 'Fornecedor: '.$produto->fornecedor->nome : null, $produto->codigo_barras, $produto->ncm ? 'NCM '.$produto->ncm : 'Sem NCM'])->filter()->join(' · ') }}</p>
         </div>
         <div class="flex gap-2">
             @can('auditoria.ver')<a href="{{ route('historico', ['produto', $produto->id]) }}" class="btn">Ver histórico</a>@endcan
