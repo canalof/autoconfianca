@@ -1,4 +1,5 @@
 import { createWorker, PSM } from 'tesseract.js';
+import { corrigirPlaca } from './placa-corrigir';
 
 export async function prepararImagem(arquivo) {
     const url = URL.createObjectURL(arquivo);
@@ -20,7 +21,13 @@ export async function prepararImagem(arquivo) {
 export function placasNoTexto(texto) {
     const placas = texto.toUpperCase().split(/\r?\n/).flatMap((linha) => {
         const compacta = linha.replace(/[^A-Z0-9]/g, '');
-        return compacta.match(/[A-Z]{3}\d[A-Z0-9]\d{2}/g) ?? [];
+        // Testa cada trecho de 7 caracteres já com O/0 e I/1 corrigidos (a leitura da foto confunde).
+        const achadas = [];
+        for (let i = 0; i + 7 <= compacta.length; i++) {
+            const p = corrigirPlaca(compacta.slice(i, i + 7));
+            if (/^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(p)) achadas.push(p);
+        }
+        return achadas;
     });
     return [...new Set(placas)];
 }

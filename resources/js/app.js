@@ -1,3 +1,4 @@
+import { corrigirPlaca } from './placa-corrigir';
 import QRCode from 'qrcode';
 
 const documentoCnh = document.querySelector('[data-documento-cnh]');
@@ -126,7 +127,7 @@ document.addEventListener('input', (e) => {
     if (el.matches('[data-mascara=documento]')) el.value = mascaraDocumento(el.value);
     if (el.matches('[data-mascara=telefone]')) el.value = mascaraTelefone(el.value);
     if (el.matches('[data-mascara=cep]')) el.value = soDigitos(el.value).slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2');
-    if (el.matches('[data-mascara=placa]')) el.value = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
+    if (el.matches('[data-mascara=placa]')) el.value = corrigirPlaca(el.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7));
     if (el.matches('[data-mascara=dinheiro]')) el.value = mascaraDinheiro(el.value);
     if (el.matches('[data-mascara=km]')) el.value = soDigitos(el.value).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 });
@@ -216,7 +217,8 @@ if (form) {
 
     form.addEventListener('submit', (e) => {
         e.preventDefault();
-        const p = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const p = corrigirPlaca(input.value);
+        input.value = p;
         if (!/^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(p)) { status.textContent = 'Placa inválida. Use ABC1234 ou ABC1D23.'; input.focus(); return; }
         buscar(p);
     });
