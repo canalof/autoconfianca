@@ -34,7 +34,7 @@ class RelatoriosOficinaTest extends TestCase
         $this->vendaEntregue($dono);
         $this->get('/relatorios')->assertOk()->assertSee('Fechamento diário');
 
-        foreach (['fechamento', 'os', 'pagamentos', 'grupos'] as $tipo) {
+        foreach (['fechamento', 'os', 'pagamentos', 'grupos', 'participacao'] as $tipo) {
             $this->get("/relatorios/{$tipo}")->assertOk()->assertSee('30,00');
             $csv = $this->get("/relatorios/{$tipo}?formato=excel")->assertOk()->streamedContent();
             $this->assertStringContainsString('30,00', $csv);
@@ -42,6 +42,21 @@ class RelatoriosOficinaTest extends TestCase
         $this->get('/relatorios/fechamento')->assertSee('Pix');
         $this->get('/relatorios/grupos')->assertSee('Sem grupo');
         $this->get('/relatorios/nada')->assertNotFound();
+        $this->get('/relatorios/participacao')->assertOk()->assertSee('Sem responsável');
+    }
+
+    public function test_participacao_calcula_comissao_pelo_percentual(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        $mec = $this->usuarioNaMesmaEmpresa($dono, \App\Support\Perfil::Mecanico);
+        $mec->forceFill(['comissao_percentual' => 10, 'name' => 'Mecânico Teste'])->save();
+        $this->actingAs($dono)->post('/os/balcao');
+        $os = Tenant::com($dono->empresa_id, fn () => OrdemServico::latest('id')->first());
+        $this->post("/os/{$os->id}/itens", ['tipo' => 'servico', 'descricao' => 'Mão de obra', 'quantidade' => '1', 'valor' => '100,00', 'mecanico_id' => $mec->id])->assertSessionHasNoErrors();
+        $this->post("/os/{$os->id}/acao/concluir");
+        $this->post("/os/{$os->id}/receber", ['pagamentos' => [['forma' => 'pix', 'valor' => '100,00']], 'entregar' => '1'])->assertSessionHasNoErrors();
+
+        $this->get('/relatorios/participacao')->assertOk()->assertSee('Mecânico Teste')->assertSee('10%')->assertSee('10,00');
     }
 
     public function test_relatorio_isolado_por_empresa_e_permissao(): void

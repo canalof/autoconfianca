@@ -7,6 +7,7 @@
             'os' => ['Lista de OS por data de abertura, entrega ou previsão. Pode filtrar só as abertas e por cliente.', $inicioMes, $hoje],
             'pagamentos' => ['OS entregues no período e como cada uma foi paga, com o total por forma de pagamento.', $inicioMes, $hoje],
             'grupos' => ['Peças vendidas por grupo e por marca, e serviços feitos, nas OS entregues no período.', $inicioMes, $hoje],
+            'participacao' => ['Quanto cada responsável fez em serviços e peças nas OS fechadas no período, com a comissão pelo percentual cadastrado no usuário.', $inicioMes, $hoje],
         ];
     @endphp
     <div class="mb-4">
@@ -16,7 +17,7 @@
     <div class="grid gap-4 md:grid-cols-2">
         @foreach (\App\Http\Controllers\RelatoriosOficinaController::TIPOS as $tipo => [$nome, $perm])
             @can($perm)
-                <form method="get" action="{{ route('relatorios.show', $tipo) }}" target="_blank" class="card space-y-3">
+                <form method="get" action="{{ route('relatorios.show', $tipo) }}" target="_blank" class="card card-corpo space-y-3">
                     <div>
                         <h2 class="font-semibold">{{ $nome }}</h2>
                         <p class="text-sm text-suave">{{ $lista[$tipo][0] }}</p>

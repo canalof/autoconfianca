@@ -5,7 +5,7 @@
             <h1>Comissões</h1>
             <p class="text-suave">Calculadas na entrega de cada carro, sobre os serviços. O percentual de cada pessoa fica em Usuários.</p>
         </div>
-        <form class="flex items-end gap-2"><x-campo nome="mes" rotulo="Mês" tipo="month" :valor="$mes->format('Y-m')" /><button class="btn">Ver</button></form>
+        <form class="flex items-end gap-2"><x-campo nome="mes" rotulo="Mês" tipo="month" :valor="$mes->format('Y-m')" /><button class="btn">Ver</button>@can('financeiro.ver')<a class="btn" target="_blank" href="{{ route('relatorios.show', ['participacao', 'de' => $mes->toDateString(), 'ate' => $mes->copy()->endOfMonth()->toDateString()]) }}">Imprimir por responsável</a>@endcan</form>
     </div>
     @forelse ($porPessoa as $userId => $lista)
         @php $pendente = $lista->whereNull('paga_em')->sum('valor_centavos'); @endphp

@@ -24,6 +24,7 @@ class RelatoriosOficinaController extends Controller
         'os' => ['Listagem de OS', 'os.ver'],
         'pagamentos' => ['OS por pagamento', 'financeiro.ver'],
         'grupos' => ['Vendas por grupo e marca', 'financeiro.ver'],
+        'participacao' => ['Participação por responsável', 'financeiro.ver'],
     ];
 
     public function index()
@@ -129,6 +130,41 @@ class RelatoriosOficinaController extends Controller
                 ['Peças por marca', ['Marca', 'Quantidade', 'Total'], $linhas($pecas->groupBy(fn ($i) => $i->produto?->marcaNome() ?? 'Sem marca')), null],
                 ['Serviços', ['Serviço', 'Quantidade', 'Total'], $linhas($itens->where('tipo', 'servico')->groupBy('descricao')), null],
             ],
+        ];
+    }
+
+    /** Quanto cada responsável fez nas OS fechadas (entregues) no período, com a comissão pelo percentual do usuário. */
+    private function participacao(Request $r, $de, $ate): array
+    {
+        $ordens = OrdemServico::with(['itens', 'mecanico'])->where('status', StatusOs::Entregue->value)->whereBetween('entregue_em', [$de, $ate])->get();
+        $pessoas = \App\Models\User::where('empresa_id', \App\Support\Tenant::id())->get(['id', 'name', 'comissao_percentual'])->keyBy('id');
+        $soma = [];
+        foreach ($ordens as $os) {
+            $sub = (int) $os->itens->where('situacao', 'aprovado')->sum('total_centavos');
+            $fator = $sub > 0 ? $os->total_centavos / $sub : 0; // desconto proporcional, como na comissão
+            foreach ($os->itens->where('situacao', 'aprovado') as $item) {
+                $quem = $item->mecanico_id ?: $os->mecanico_id ?: 0;
+                $soma[$quem] ??= ['os' => [], 'servico' => 0, 'peca' => 0];
+                $soma[$quem]['os'][$os->id] = true;
+                $soma[$quem][$item->tipo === 'servico' ? 'servico' : 'peca'] += (int) round($item->total_centavos * $fator);
+            }
+        }
+        $linhas = collect($soma)->map(function ($s, $id) use ($pessoas) {
+            $pct = (float) ($pessoas[$id]->comissao_percentual ?? 0);
+
+            return [
+                'nome' => $pessoas[$id]->name ?? 'Sem responsável',
+                'os' => count($s['os']), 'servico' => $s['servico'], 'peca' => $s['peca'],
+                'pct' => $pct, 'comissao' => (int) round($s['servico'] * $pct / 100),
+            ];
+        })->sortBy('nome')->values();
+        $pct = fn ($p) => $p > 0 ? rtrim(rtrim(number_format($p, 2, ',', ''), '0'), ',').'%' : '—';
+
+        return [
+            'resumo' => [['OS fechadas', (string) $ordens->count()], ['Serviços', Dinheiro::formatar((int) $linhas->sum('servico'))], ['Comissões', Dinheiro::formatar((int) $linhas->sum('comissao'))]],
+            'secoes' => [['', ['Responsável', 'OS', 'Serviços', 'Peças', '% comissão', 'Comissão'],
+                $linhas->map(fn ($l) => [$l['nome'], (string) $l['os'], Dinheiro::formatar($l['servico']), Dinheiro::formatar($l['peca']), $pct($l['pct']), Dinheiro::formatar($l['comissao'])])->all(),
+                ['Total', '', Dinheiro::formatar((int) $linhas->sum('servico')), Dinheiro::formatar((int) $linhas->sum('peca')), '', Dinheiro::formatar((int) $linhas->sum('comissao'))]]],
         ];
     }
 
