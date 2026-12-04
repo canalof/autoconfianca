@@ -19,6 +19,16 @@
                     <td class="text-right">
                         @if ($c->status === 'aberta')
                             @can('financeiro.editar')
+                                <details class="mb-1 text-left">
+                                    <summary class="cursor-pointer text-right text-sm text-marca underline">Alterar</summary>
+                                    <form method="post" action="{{ route('pagar.update', $c) }}" class="mt-2 grid gap-2 sm:grid-cols-[150px_120px_auto]">
+                                        @csrf @method('PUT')
+                                        <input type="date" name="vencimento" value="{{ $c->vencimento->format('Y-m-d') }}" class="input py-1 text-sm" aria-label="Vencimento" required>
+                                        <input name="valor" value="{{ Dinheiro::campo($c->valor_centavos) }}" data-mascara="dinheiro" inputmode="decimal" class="input py-1 text-right text-sm" aria-label="Valor" required>
+                                        <input type="hidden" name="documento" value="{{ $c->documento }}">
+                                        <button class="btn btn-sm">Salvar</button>
+                                    </form>
+                                </details>
                                 <form method="post" action="{{ route('pagar.pagar', $c) }}" class="flex justify-end gap-1">
                                     @csrf
                                     <select name="forma" class="input w-auto py-1 text-sm" aria-label="Forma">
@@ -49,7 +59,17 @@
                 <x-campo nome="valor" rotulo="Valor (R$)" mascara="dinheiro" inputmode="decimal" required class="sm:col-span-1" />
                 <x-campo nome="vencimento" rotulo="Vencimento" tipo="date" required class="sm:col-span-2" />
                 <x-campo nome="documento" rotulo="Nº do documento" class="sm:col-span-2" />
-                <x-campo nome="repetir" rotulo="Repetir por quantos meses" tipo="number" min="1" max="24" valor="1" ajuda="Para contas fixas (aluguel, internet)" class="sm:col-span-2" />
+                <x-campo nome="repetir" rotulo="Repetir por quantos meses" tipo="number" min="1" max="24" valor="1" ajuda="Conta fixa: o mesmo valor todo mês (aluguel, internet)" class="sm:col-span-2" />
+                <div class="sm:col-span-6 rounded border border-linha p-3" data-parcelar>
+                    <div class="flex flex-wrap items-end gap-3">
+                        <label class="campo w-32"><span>Parcelas</span><input type="number" min="1" max="48" value="1" class="input" data-parcelar-qtd></label>
+                        <label class="campo w-40"><span>A cada</span><select class="input" data-parcelar-intervalo><option value="30">30 dias</option><option value="mes">mês (mesmo dia)</option><option value="28">28 dias</option><option value="15">15 dias</option><option value="7">7 dias</option></select></label>
+                        <button type="button" class="btn" data-parcelar-gerar>Dividir em parcelas</button>
+                    </div>
+                    <p class="mt-1 text-xs text-suave">Boleto parcelado: o valor acima é o total. Divide, e você pode mudar a data e o valor de cada parcela antes de lançar.</p>
+                    <div class="mt-3 space-y-2" data-parcelar-lista></div>
+                    <p class="mt-2 text-sm" data-parcelar-soma></p>
+                </div>
                 <div class="flex items-end sm:col-span-2"><button class="btn-primario">Lançar</button></div>
             </form>
         </section>

@@ -485,3 +485,55 @@ document.querySelectorAll('[data-balanco]').forEach((form) => {
         setTimeout(() => tr.classList.remove('bg-[#fff7df]'), 1200);
     });
 });
+
+// Contas a pagar: dividir boleto em parcelas editáveis.
+document.querySelectorAll('[data-parcelar]').forEach((caixa) => {
+    const form = caixa.closest('form');
+    const lista = caixa.querySelector('[data-parcelar-lista]');
+    const soma = caixa.querySelector('[data-parcelar-soma]');
+    const qtd = caixa.querySelector('[data-parcelar-qtd]');
+    const intervalo = caixa.querySelector('[data-parcelar-intervalo]');
+    const totalEl = form.querySelector('[name=valor]');
+    const vencEl = form.querySelector('[name=vencimento]');
+    const repetir = form.querySelector('[name=repetir]');
+    const cent = (v) => parseInt(soDigitos(v) || '0', 10);
+    const reais = (c) => mascaraDinheiro(String(c));
+    const somar = () => {
+        const linhas = lista.querySelectorAll('[data-parcela-valor]');
+        if (!linhas.length) { soma.textContent = ''; return; }
+        const s = [...linhas].reduce((t, i) => t + cent(i.value), 0);
+        const dif = s - cent(totalEl.value);
+        soma.innerHTML = `Soma das parcelas: <strong>R$ ${reais(s)}</strong>` + (dif === 0 ? ' · confere com o total.' : ` · <span class="text-erro font-semibold">diferença de R$ ${reais(Math.abs(dif))} ${dif > 0 ? 'a mais' : 'a menos'} que o total</span>`);
+    };
+    const gerar = () => {
+        const n = Math.max(1, Math.min(48, parseInt(qtd.value || '1', 10)));
+        const total = cent(totalEl.value);
+        lista.replaceChildren();
+        if (repetir) repetir.disabled = n > 1;
+        if (n === 1) { somar(); return; }
+        if (!total) { soma.textContent = 'Informe o valor total antes de dividir.'; return; }
+        const base = Math.floor(total / n);
+        const inicio = vencEl.value ? new Date(vencEl.value + 'T12:00:00') : new Date();
+        for (let i = 0; i < n; i++) {
+            const d = new Date(inicio);
+            if (intervalo.value === 'mes') d.setMonth(d.getMonth() + i);
+            else d.setDate(d.getDate() + i * parseInt(intervalo.value, 10));
+            const valor = base + (i === 0 ? total - base * n : 0);
+            const linha = document.createElement('div');
+            linha.className = 'grid grid-cols-[50px_160px_140px] items-center gap-2';
+            linha.innerHTML = `<span class="text-sm text-suave">${i + 1}/${n}</span>
+                <input type="date" class="input py-1.5" name="parcelas[${i}][vencimento]" value="${d.toISOString().slice(0, 10)}" required aria-label="Vencimento da parcela ${i + 1}">
+                <input class="input py-1.5 text-right" name="parcelas[${i}][valor]" value="${reais(valor)}" data-mascara="dinheiro" data-parcela-valor inputmode="decimal" required aria-label="Valor da parcela ${i + 1}">`;
+            lista.append(linha);
+        }
+        somar();
+    };
+    caixa.querySelector('[data-parcelar-gerar]').addEventListener('click', gerar);
+    lista.addEventListener('input', somar);
+    totalEl.addEventListener('input', somar);
+    form.addEventListener('submit', (e) => {
+        const linhas = lista.querySelectorAll('[data-parcela-valor]');
+        if (linhas.length && [...linhas].reduce((t, i) => t + cent(i.value), 0) !== cent(totalEl.value)
+            && !confirm('A soma das parcelas é diferente do valor total. Lançar assim mesmo?')) e.preventDefault();
+    });
+});

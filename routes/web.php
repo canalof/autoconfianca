@@ -241,6 +241,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/financeiro/receber/{conta}/cancelar', [ContaReceberController::class, 'cancelar'])->name('receber.cancelar');
     Route::get('/financeiro/pagar', [ContaPagarController::class, 'index'])->name('pagar.index');
     Route::post('/financeiro/pagar', [ContaPagarController::class, 'store'])->name('pagar.store');
+    Route::put('/financeiro/pagar/{conta}', [ContaPagarController::class, 'update'])->name('pagar.update');
     Route::post('/financeiro/pagar/{conta}/pagar', [ContaPagarController::class, 'pagar'])->name('pagar.pagar');
     Route::post('/financeiro/pagar/{conta}/cancelar', [ContaPagarController::class, 'cancelar'])->name('pagar.cancelar');
     Route::get('/financeiro/comissoes', [ComissaoController::class, 'index'])->name('comissoes.index');

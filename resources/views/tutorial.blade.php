@@ -121,6 +121,7 @@
             <h2>Locação: carro reserva e aluguel</h2>
             <ol class="mt-2 list-decimal space-y-2 pl-5">
                 <li>Ligue o módulo em <strong>Ajustes › Empresa e módulos › Módulos</strong>. Desligado, nada de Locação aparece no sistema.</li>
+                <li><strong>Boleto parcelado:</strong> em <strong>Financeiro → Contas a pagar → Lançar despesa</strong>, informe o valor total e o primeiro vencimento, escolha o número de <strong>Parcelas</strong> e clique em <strong>Dividir em parcelas</strong>. Confira a data e o valor de cada parcela (dá para mudar) e clique em <strong>Lançar</strong>. Depois, se um boleto mudar de data ou de valor, use <strong>Alterar</strong> na linha da parcela em aberto.</li>
                 <li>Oficina e Locadora ficam separadas: no alto do menu, use os botões <strong>Oficina</strong> e <strong>Locadora</strong> para trocar de área. Caixa, contas a receber e contas a pagar mostram só a área em que você está.</li>
                 <li>Em <strong>Locação → Reservas e frota</strong>, cadastre os carros da frota.</li>
                 <li><strong>Carro reserva</strong>: para o cliente que deixou o carro na oficina. Escolha a OS (ou clique em <strong>Carro reserva</strong> dentro da OS). Pode ser carro da frota ou de locadora parceira, cobrado ou cortesia.</li>

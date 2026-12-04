@@ -38,6 +38,9 @@ class ContaPagarController extends Controller
     public function store(Request $request)
     {
         $this->authorize('financeiro.editar');
+        if (is_array($request->input('parcelas')) && count($request->input('parcelas')) > 0) {
+            return $this->storeParcelado($request);
+        }
         $request->merge(['valor_centavos' => Dinheiro::paraCentavos($request->input('valor'))]);
         $dados = $request->validate([
             'fornecedor_id' => ['nullable', Rule::exists('fornecedores', 'id')->where('empresa_id', Tenant::id())->whereNull('deleted_at')],
@@ -63,6 +66,65 @@ class ContaPagarController extends Controller
         }, 3);
 
         return back()->with('ok', $vezes > 1 ? "{$vezes} contas lançadas." : 'Conta lançada.');
+    }
+
+    /** Boleto parcelado: cada parcela com vencimento e valor que a pessoa conferiu/alterou na tela. */
+    private function storeParcelado(Request $request)
+    {
+        $parcelas = collect($request->input('parcelas'))->values()->map(fn ($p) => [
+            'vencimento' => $p['vencimento'] ?? null,
+            'valor_centavos' => Dinheiro::paraCentavos($p['valor'] ?? null),
+        ])->all();
+        $request->merge(['parcelas_ok' => $parcelas]);
+        $dados = $request->validate([
+            'fornecedor_id' => ['nullable', Rule::exists('fornecedores', 'id')->where('empresa_id', Tenant::id())->whereNull('deleted_at')],
+            'categoria' => ['required', Rule::in(ContaPagar::CATEGORIAS)],
+            'descricao' => ['required', 'string', 'max:200'],
+            'documento' => ['nullable', 'string', 'max:40'],
+            'parcelas_ok' => ['required', 'array', 'min:1', 'max:48'],
+            'parcelas_ok.*.vencimento' => ['required', 'date'],
+            'parcelas_ok.*.valor_centavos' => ['integer', 'min:1'],
+        ], ['parcelas_ok.*.valor_centavos.min' => 'Informe o valor de todas as parcelas.', 'parcelas_ok.*.vencimento.required' => 'Informe o vencimento de todas as parcelas.']);
+
+        $n = count($dados['parcelas_ok']);
+        $base = collect($dados)->only(['fornecedor_id', 'categoria', 'descricao', 'documento'])->all();
+        DB::transaction(function () use ($dados, $base, $n) {
+            foreach ($dados['parcelas_ok'] as $i => $p) {
+                ContaPagar::create(array_merge($base, [
+                    'valor_centavos' => $p['valor_centavos'],
+                    'vencimento' => Carbon::parse($p['vencimento']),
+                    'descricao' => $base['descricao'].($n > 1 ? ' ('.($i + 1).'/'.$n.')' : ''),
+                ]));
+            }
+        }, 3);
+
+        return back()->with('ok', $n > 1 ? "{$n} parcelas lançadas." : 'Conta lançada.');
+    }
+
+    /** Alterar vencimento ou valor de uma parcela ainda em aberto (boleto prorrogado, juros, desconto). */
+    public function update(Request $request, ContaPagar $conta)
+    {
+        $this->authorize('financeiro.editar');
+        $request->merge(['valor_centavos' => Dinheiro::paraCentavos($request->input('valor'))]);
+        $dados = $request->validate([
+            'vencimento' => ['required', 'date'],
+            'valor_centavos' => ['integer', 'min:1'],
+            'documento' => ['nullable', 'string', 'max:40'],
+        ], ['valor_centavos.min' => 'Informe o valor.']);
+        $ok = DB::transaction(function () use ($conta, $dados) {
+            $atual = ContaPagar::query()->whereKey($conta->getKey())->lockForUpdate()->firstOrFail();
+            if ($atual->status !== 'aberta') {
+                return false;
+            }
+            $atual->update($dados);
+
+            return true;
+        }, 3);
+        if (! $ok) {
+            return back()->with('erro', 'Só dá para alterar conta em aberto.');
+        }
+
+        return back()->with('ok', 'Parcela alterada.');
     }
 
     public function pagar(Request $request, ContaPagar $conta, Financeiro $financeiro)
