@@ -23,7 +23,8 @@ class RelatorioController extends Controller
         $entregues = OrdemServico::where('status', StatusOs::Entregue->value)->whereBetween('entregue_em', [$ini, $fim]);
         $idsOs = (clone $entregues)->pluck('id');
 
-        $recebido = ContaReceber::where('status', 'recebida')->whereBetween('recebido_em', [$ini, $fim]);
+        // Desconto/garantia/uso interno fecham a OS mas não são dinheiro recebido.
+        $recebido = ContaReceber::where('status', 'recebida')->where('forma_recebida', '!=', 'abatimento')->whereBetween('recebido_em', [$ini, $fim]);
         $pago = ContaPagar::where('status', 'paga')->whereBetween('pago_em', [$ini, $fim]);
 
         $topServicos = OrdemServicoItem::whereIn('ordem_servico_id', $idsOs)->where('situacao', 'aprovado')->where('tipo', 'servico')

@@ -26,6 +26,7 @@
     ];
     $ajustes = [
         ['empresa.edit', 'Empresa e módulos', 'M4 21V5l8-2 8 2v16M9 21v-4h6v4M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01', 'empresa.configurar', null],
+        ['formas.index', 'Formas de pagamento', 'M3 7h18v12H3zM3 11h18M7 15h4', 'empresa.configurar', null],
         ['usuarios.index', 'Usuários', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 0 0 0-6M21 20c0-2-1.5-4-4-4.7', 'usuarios.gerenciar', null],
         ['cnh.integracoes.index', 'Integrações de CNH', 'M8 12h8M10 8l2-2a4 4 0 0 1 6 6l-2 2M14 16l-2 2a4 4 0 0 1-6-6l2-2', 'empresa.configurar', 'condutores'],
         ...(\App\Services\SoftMax\Mensalidade::podeVer(auth()->user()) ? [['mensalidade.index', 'Mensalidade do sistema', 'M3 7h18v12H3zM3 11h18M7 15h3M16 15h2', 'empresa.configurar', null]] : []),

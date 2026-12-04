@@ -22,9 +22,11 @@ class HistoricoController extends Controller
         'conta-receber' => [\App\Models\ContaReceber::class, 'ContaReceber', 'receber.index'],
         'carro-frota' => [\App\Models\MobilidadeFrota::class, 'MobilidadeFrota', 'locadora.frota.edit'],
         'contrato' => [\App\Models\MobilidadeReserva::class, 'MobilidadeReserva', 'locacao.contrato'],
+        'forma-pagamento' => [\App\Models\FormaPagamento::class, 'FormaPagamento', 'formas.index'],
     ];
 
     public const ROTULOS = [
+        'dias_para_receber' => 'Dias para receber', 'parcelas_mensais' => 'Parcelas mês a mês', 'ordem' => 'Ordem',
         'nome' => 'Nome', 'name' => 'Nome', 'cpf_cnpj' => 'CPF/CNPJ', 'tipo_pessoa' => 'Tipo', 'ie' => 'Inscrição estadual', 'telefone' => 'Telefone',
         'whatsapp' => 'WhatsApp', 'aceita_whatsapp' => 'Aceita WhatsApp', 'email' => 'E-mail', 'cep' => 'CEP', 'logradouro' => 'Rua', 'numero' => 'Número',
         'complemento' => 'Complemento', 'bairro' => 'Bairro', 'cidade' => 'Cidade', 'uf' => 'UF', 'nascimento' => 'Nascimento', 'observacoes' => 'Observações',

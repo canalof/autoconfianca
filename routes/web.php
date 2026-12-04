@@ -273,6 +273,9 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('can:empresa.configurar')->group(function () {
         Route::get('/empresa', [EmpresaController::class, 'edit'])->name('empresa.edit');
+        Route::get('/formas-pagamento', [\App\Http\Controllers\FormaPagamentoController::class, 'index'])->name('formas.index');
+        Route::post('/formas-pagamento', [\App\Http\Controllers\FormaPagamentoController::class, 'store'])->name('formas.store');
+        Route::put('/formas-pagamento/{forma}', [\App\Http\Controllers\FormaPagamentoController::class, 'update'])->name('formas.update');
         Route::put('/empresa', [EmpresaController::class, 'update'])->name('empresa.update');
     });
 

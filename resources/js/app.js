@@ -351,7 +351,9 @@ if (pag) {
         let soma = 0;
         linhas.forEach((l) => {
             if (!l.hidden) soma += centavos(l.querySelector('[data-valor]').value);
-            const f = l.querySelector('[data-forma]').value;
+            const sel = l.querySelector('[data-forma]');
+            // Forma cadastrada pela oficina: o comportamento vem do tipo (data-tipo).
+            const f = sel.selectedOptions[0]?.dataset.tipo || sel.value;
             l.querySelector('[data-parcelas]').hidden = !['credito', 'boleto', 'prazo'].includes(f);
             const venc = l.querySelector('[data-vencimento]');
             venc.hidden = !['boleto', 'prazo', 'aberto'].includes(f);

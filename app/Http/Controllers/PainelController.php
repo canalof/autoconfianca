@@ -73,7 +73,7 @@ class PainelController extends Controller
             'peca' => (int) $g->where('tipo', 'peca')->sum('total'),
         ])->sortByDesc(fn ($r) => $r['servico'] + $r['peca'])->values();
 
-        $recebidoDia = \App\Models\ContaReceber::where('status', 'recebida')->where('recebido_em', '>=', $inicioMes)->get(['recebido_em', 'valor_centavos'])
+        $recebidoDia = \App\Models\ContaReceber::where('status', 'recebida')->where('forma_recebida', '!=', 'abatimento')->where('recebido_em', '>=', $inicioMes)->get(['recebido_em', 'valor_centavos'])
             ->groupBy(fn ($c) => (int) $c->recebido_em->format('j'))->map->sum('valor_centavos');
         $pagoDia = \App\Models\ContaPagar::where('status', 'paga')->where('pago_em', '>=', $inicioMes)->get(['pago_em', 'valor_centavos'])
             ->groupBy(fn ($c) => (int) $c->pago_em->format('j'))->map->sum('valor_centavos');

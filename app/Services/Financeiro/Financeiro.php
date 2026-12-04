@@ -18,6 +18,7 @@ class Financeiro
     public const FORMAS = [
         'dinheiro' => 'Dinheiro', 'pix' => 'Pix', 'debito' => 'Cartão de débito', 'credito' => 'Cartão de crédito',
         'boleto' => 'Boleto', 'prazo' => 'A prazo (fiado)', 'aberto' => 'Pagamento em aberto', 'transferencia' => 'Transferência',
+        'abatimento' => 'Desconto / garantia (sem entrada)',
     ];
 
     /** Formas que entram na hora (as demais viram conta a receber). */
@@ -84,11 +85,40 @@ class Financeiro
             $desc = 'OS '.$os->numeroFormatado().' · '.$os->veiculo->placaFormatada();
             foreach ($linhas as $l) {
                 $forma = $l['forma'];
+                $fp = $l['forma_pagamento_id'] ?? null;
+                $dias = (int) ($l['dias_para_receber'] ?? 0);
+                // Desconto, garantia, uso interno: fecha a conta da OS sem entrada de dinheiro.
+                if ($forma === 'abatimento') {
+                    ContaReceber::create([
+                        'cliente_id' => $os->cliente_id, 'ordem_servico_id' => $os->id, 'descricao' => $desc,
+                        'valor_centavos' => $l['valor'], 'vencimento' => today(), 'forma' => 'abatimento', 'forma_pagamento_id' => $fp,
+                        'status' => 'recebida', 'recebido_em' => now(), 'forma_recebida' => 'abatimento',
+                    ]);
+
+                    continue;
+                }
+                // Cartão que a maquininha paga depois (ex.: D+1): vira conta a receber da operadora.
+                if (in_array($forma, ['debito', 'credito'], true) && $dias > 0) {
+                    $n = $forma === 'credito' ? max(1, min(24, (int) ($l['parcelas'] ?? 1))) : 1;
+                    $base = intdiv($l['valor'], $n);
+                    for ($i = 0; $i < $n; $i++) {
+                        $venc = today()->addDays($dias);
+                        ContaReceber::create([
+                            'cliente_id' => $os->cliente_id, 'ordem_servico_id' => $os->id, 'descricao' => $desc,
+                            'parcela' => $n > 1 ? ($i + 1).'/'.$n : null,
+                            'valor_centavos' => $i === $n - 1 ? $l['valor'] - $base * ($n - 1) : $base,
+                            'vencimento' => ! empty($l['parcelas_mensais']) ? $venc->addMonthsNoOverflow($i) : $venc,
+                            'forma' => $forma, 'forma_pagamento_id' => $fp,
+                        ]);
+                    }
+
+                    continue;
+                }
                 if (in_array($forma, self::IMEDIATAS, true)) {
                     $conta = ContaReceber::create([
                         'cliente_id' => $os->cliente_id, 'ordem_servico_id' => $os->id, 'descricao' => $desc,
                         'parcela' => $forma === 'credito' && ($l['parcelas'] ?? 1) > 1 ? $l['parcelas'].'x no cartão' : null,
-                        'valor_centavos' => $l['valor'], 'vencimento' => today(), 'forma' => $forma,
+                        'valor_centavos' => $l['valor'], 'vencimento' => today(), 'forma' => $forma, 'forma_pagamento_id' => $fp,
                         'status' => 'recebida', 'recebido_em' => now(), 'forma_recebida' => $forma,
                     ]);
                     $this->lancarNoCaixa($caixa, 'recebimento', $forma, $l['valor'], $desc, contaReceber: $conta->id);
@@ -104,13 +134,13 @@ class Financeiro
                         'cliente_id' => $os->cliente_id, 'ordem_servico_id' => $os->id, 'descricao' => $desc,
                         'parcela' => $n > 1 ? ($i + 1).'/'.$n : null,
                         'valor_centavos' => $i === $n - 1 ? $l['valor'] - $base * ($n - 1) : $base,
-                        'vencimento' => $primeiro->copy()->addMonthsNoOverflow($i), 'forma' => $forma,
+                        'vencimento' => $primeiro->copy()->addMonthsNoOverflow($i), 'forma' => $forma, 'forma_pagamento_id' => $fp,
                     ]);
                 }
             }
             $os->recebido_em = now();
             $os->save();
-            $os->registrar('Pagamento registrado: '.collect($linhas)->map(fn ($l) => self::FORMAS[$l['forma']].' '.Dinheiro::formatar($l['valor']))->join(', '));
+            $os->registrar('Pagamento registrado: '.collect($linhas)->map(fn ($l) => ($l['nome'] ?? self::FORMAS[$l['forma']]).' '.Dinheiro::formatar($l['valor']))->join(', '));
         });
     }
 

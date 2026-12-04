@@ -93,9 +93,8 @@
         @if ($pagamentos->isNotEmpty())
             <section class="mt-4">
                 <h2 class="mb-1 text-sm font-semibold uppercase tracking-wide text-suave">Forma de pagamento</h2>
-                @foreach ($pagamentos->groupBy('forma') as $forma => $grupo)
+                @foreach ($pagamentos->groupBy(fn ($c) => $c->nomeForma()) as $nomeForma => $grupo)
                     @php
-                        $nomeForma = \App\Services\Financeiro\Financeiro::FORMAS[$forma] ?? ucfirst((string) $forma);
                         $parcelado = $grupo->count() > 1;
                     @endphp
                     <div>

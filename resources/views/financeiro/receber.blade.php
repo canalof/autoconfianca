@@ -17,7 +17,7 @@
                     <td @class(['whitespace-nowrap', 'font-semibold text-erro' => $c->vencida()])>{{ $c->vencimento->format('d/m/Y') }}@if($c->recebido_em)<div class="text-xs text-ok">recebido {{ $c->recebido_em->format('d/m') }}</div>@endif</td>
                     <td>
                         <div class="font-medium">{{ $c->cliente?->nome ?? 'Sem cliente' }}</div>
-                        <div class="text-sm text-suave">{{ $c->descricao }}{{ $c->parcela ? ' · '.$c->parcela : '' }} · {{ Financeiro::FORMAS[$c->forma_recebida ?? $c->forma] ?? '' }}</div>
+                        <div class="text-sm text-suave">{{ $c->descricao }}{{ $c->parcela ? ' · '.$c->parcela : '' }} · {{ $c->nomeForma() }}</div>
                     </td>
                     <td class="whitespace-nowrap text-right font-semibold">{{ Dinheiro::formatar($c->valor_centavos) }}</td>
                     <td class="text-right">

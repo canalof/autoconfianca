@@ -17,12 +17,23 @@ class RecebimentoController extends Controller
         $this->authorize('caixa.operar');
         $linhas = [];
         foreach ((array) $request->input('pagamentos', []) as $p) {
-            $linhas[] = [
-                'forma' => (string) ($p['forma'] ?? ''),
+            $forma = (string) ($p['forma'] ?? '');
+            $linha = [
+                'forma' => $forma,
                 'valor' => Dinheiro::paraCentavos($p['valor'] ?? ''),
                 'parcelas' => (int) ($p['parcelas'] ?? 1),
                 'vencimento' => $p['vencimento'] ?? null,
             ];
+            // Forma cadastrada pela oficina ("f:12"): o tipo decide como o sistema trata.
+            if (str_starts_with($forma, 'f:')) {
+                $fp = \App\Models\FormaPagamento::where('ativo', true)->find((int) substr($forma, 2));
+                if (! $fp) {
+                    return back()->with('erro', 'Forma de pagamento inválida.')->withInput();
+                }
+                $linha = array_merge($linha, ['forma' => $fp->tipo, 'forma_pagamento_id' => $fp->id, 'nome' => $fp->nome,
+                    'dias_para_receber' => $fp->dias_para_receber, 'parcelas_mensais' => $fp->parcelas_mensais]);
+            }
+            $linhas[] = $linha;
         }
 
         try {

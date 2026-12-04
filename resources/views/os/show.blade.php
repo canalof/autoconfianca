@@ -338,11 +338,16 @@
 
             {{-- Pagamento --}}
             @if ($mostrarPagamento)
-                @php $formas = \App\Services\Financeiro\Financeiro::FORMAS; @endphp
+                @php
+                    $formas = \App\Services\Financeiro\Financeiro::FORMAS;
+                    // Formas cadastradas pela oficina (como no sistema antigo); sem cadastro, usa as padrão.
+                    $cadastradas = \App\Models\FormaPagamento::ativas();
+                    $padraoForma = $cadastradas->firstWhere('tipo', 'pix') ?? $cadastradas->first();
+                @endphp
                 <section class="card border-2 border-asfalto" id="pagamento">
                     <div class="border-b border-linha px-5 py-4">
                         <h2>{{ $simples && $aberta ? 'Fechar O.S. · ' : '' }}Receber {{ $os->totalFormatado() }}</h2>
-                        <p class="text-sm text-suave">Pode dividir em até 3 formas. Boleto e "a prazo" viram contas a receber.@unless($caixaAberto) <strong>O caixa está fechado:</strong> dinheiro só depois de abrir.@endunless</p>
+                        <p class="text-sm text-suave">Pode dividir em até 3 formas (ex.: parte no PIX e o resto em Desconto). Boleto, a prazo e pagamento em aberto viram contas a receber.@unless($caixaAberto) <strong>O caixa está fechado:</strong> dinheiro só depois de abrir.@endunless</p>
                     </div>
                     <form method="post" action="{{ route('os.receber', $os) }}" class="space-y-3 px-5 py-4" data-pagamento="{{ $os->total_centavos }}">
                         @csrf
@@ -350,7 +355,11 @@
                             <div class="grid items-end gap-2 sm:grid-cols-[1.3fr_1fr_90px_1.2fr]" data-linha @if($i > 0 && ! old('pagamentos.'.$i.'.valor')) hidden @endif>
                                 <label class="campo"><span>Forma</span>
                                     <select name="pagamentos[{{ $i }}][forma]" class="input" data-forma>
-                                        @foreach ($formas as $v => $r)@continue($v === 'transferencia')<option value="{{ $v }}" @selected(old('pagamentos.'.$i.'.forma', $i === 0 ? 'pix' : 'dinheiro') === $v)>{{ $r }}</option>@endforeach
+                                        @if ($cadastradas->isNotEmpty())
+                                            @foreach ($cadastradas as $fp)<option value="f:{{ $fp->id }}" data-tipo="{{ $fp->tipo }}" @selected(old('pagamentos.'.$i.'.forma', $i === 0 ? 'f:'.$padraoForma->id : '') === 'f:'.$fp->id)>{{ $fp->nome }}</option>@endforeach
+                                        @else
+                                            @foreach ($formas as $v => $r)@continue($v === 'transferencia')<option value="{{ $v }}" @selected(old('pagamentos.'.$i.'.forma', $i === 0 ? 'pix' : 'dinheiro') === $v)>{{ $r }}</option>@endforeach
+                                        @endif
                                     </select>
                                 </label>
                                 <label class="campo"><span>Valor</span><input name="pagamentos[{{ $i }}][valor]" class="input text-right" data-mascara="dinheiro" inputmode="decimal" value="{{ old('pagamentos.'.$i.'.valor', $i === 0 ? Dinheiro::campo($os->total_centavos) : '') }}" data-valor></label>
@@ -374,7 +383,7 @@
                     <ul class="space-y-1 text-[15px]">
                         @foreach ($os->contasReceber as $cr)
                             <li class="flex flex-wrap justify-between gap-3">
-                                <span>{{ \App\Services\Financeiro\Financeiro::FORMAS[$cr->forma] ?? $cr->forma }}{{ $cr->parcela ? ' · '.$cr->parcela : '' }}</span>
+                                <span>{{ $cr->nomeForma() }}{{ $cr->parcela ? ' · '.$cr->parcela : '' }}</span>
                                 <span>{{ Dinheiro::formatar($cr->valor_centavos) }} · @if($cr->status === 'recebida')<span class="text-ok">recebido</span>@else<span @class(['text-erro' => $cr->vencida(), 'text-sinal-escuro' => ! $cr->vencida()])>vence {{ $cr->vencimento->format('d/m/Y') }}</span>@endif</span>
                             </li>
                         @endforeach
