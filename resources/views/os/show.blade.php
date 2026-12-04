@@ -38,6 +38,7 @@
                         @can('locacao.ver')<a href="{{ route('locacao.index', ['os' => $os->id]) }}">Carro reserva</a>@endcan
                         @can('clientes.editar')@if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}#portal-cliente">Portal do cliente</a>@endif @endcan
                         @can('auditoria.ver')<a href="{{ route('historico', ['os', $os->id]) }}">Ver alterações</a>@endcan
+                        @can('os.cancelar')<a href="#excluir-os" class="text-erro" onclick="document.querySelector('[data-aba-botao=historico]')?.click(); document.getElementById('excluir-os').open = true;">Excluir</a>@endcan
                     </div>
                 </details>
                 @if ($podeEditar && $st->noPatio())<a href="{{ route('os.edit', $os) }}" class="btn btn-sm">Editar OS</a>@endif
@@ -687,6 +688,17 @@
                     </form>
                 </details>
             @endif
+            @can('os.cancelar')
+                <details class="card card-corpo" data-aba="historico" id="excluir-os">
+                    <summary class="cursor-pointer text-[15px] font-semibold text-erro">Excluir {{ $os->balcao ? 'venda balcão' : 'OS' }} (lançada por engano ou teste)</summary>
+                    <form method="post" action="{{ route('os.acao', [$os, 'excluir']) }}" class="mt-3 space-y-3" data-confirmar="Excluir {{ $os->balcao ? 'esta venda balcão' : 'esta OS' }}? As peças voltam ao estoque, os recebimentos são estornados e ela some das listas.">
+                        @csrf
+                        <p class="text-sm text-suave">As peças voltam ao estoque, os pagamentos são estornados (dinheiro precisa do caixa aberto) e ela sai das listas e dos relatórios. Fica registrada no histórico.</p>
+                        <label class="campo"><span>Motivo</span><input name="motivo" class="input" required minlength="5" maxlength="200" placeholder="Ex.: venda de teste"></label>
+                        <button class="btn-perigo btn-sm">Excluir</button>
+                    </form>
+                </details>
+            @endcan
         </div>
     </div>
     <div data-aba="historico" data-aba-grupo>@include('os._conversa')</div>

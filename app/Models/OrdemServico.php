@@ -533,6 +533,47 @@ class OrdemServico extends Model
         $this->refresh();
     }
 
+    /**
+     * Exclui uma OS lançada por engano ou de teste (inclusive venda balcão já entregue):
+     * devolve as peças ao estoque, estorna os recebimentos (o caixa registra a saída),
+     * cancela as contas em aberto, retira comissões não pagas e tira a OS das listas.
+     * O número não é reaproveitado e tudo fica no histórico.
+     */
+    public function excluir(string $motivo): void
+    {
+        if (mb_strlen(trim($motivo)) < 5) {
+            throw new DomainException('Explique o motivo da exclusão.');
+        }
+        DB::transaction(function () use ($motivo) {
+            $atual = self::whereKey($this->getKey())->lockForUpdate()->firstOrFail();
+            if ($atual->notas()->whereIn('status', ['autorizada', 'processando'])->exists()) {
+                throw new DomainException('Esta OS tem nota fiscal emitida. Cancele a nota antes de excluir.');
+            }
+            if (Comissao::where('ordem_servico_id', $atual->id)->whereNotNull('paga_em')->exists()) {
+                throw new DomainException('A comissão desta OS já foi paga. Não dá para excluir.');
+            }
+            foreach ($atual->itens()->where('estoque_baixado', true)->with('produto')->get() as $item) {
+                if ($item->produto) {
+                    $item->produto->movimentar((float) $item->quantidade, 'entrada', 'os', $atual->id, $item->produto->custo_centavos, 'Exclusão da OS '.$atual->numeroFormatado());
+                }
+                $item->update(['estoque_baixado' => false]);
+            }
+            $fin = app(\App\Services\Financeiro\Financeiro::class);
+            foreach ($atual->contasReceber()->get() as $conta) {
+                if ($conta->status === 'recebida' && $conta->forma_recebida !== 'abatimento') {
+                    $fin->estornarRecebimento($conta, 'Exclusão da OS: '.$motivo);
+                } elseif (in_array($conta->status, ['aberta', 'recebida'], true)) {
+                    $conta->update(['status' => 'estornada']);
+                }
+            }
+            Comissao::where('ordem_servico_id', $atual->id)->whereNull('paga_em')->delete();
+            Lembrete::where('ordem_servico_id', $atual->id)->where('status', 'pendente')->update(['status' => 'descartado']);
+            $atual->registrar('OS excluída: '.mb_substr($motivo, 0, 200));
+            $atual->forceFill(['motivo_cancelamento' => mb_substr('Excluída: '.$motivo, 0, 255), 'token' => Str::random(40)])->save();
+            $atual->delete();
+        }, 3);
+    }
+
     // ---------- Apoio ----------
 
     public function numeroFormatado(): string

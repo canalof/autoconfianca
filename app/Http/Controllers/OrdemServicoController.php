@@ -246,7 +246,7 @@ class OrdemServicoController extends Controller
         $permissao = match ($acao) {
             'enviar', 'aprovar', 'aprovar-tudo', 'entregar', 'novo-link', 'gerar-os', 'situacao-orcamento' => 'os.editar',
             'ja-feito' => 'os.executar',
-            'reabrir' => 'os.cancelar',
+            'reabrir', 'excluir' => 'os.cancelar',
             'iniciar', 'concluir' => 'os.executar',
             'cancelar' => 'os.cancelar',
             default => abort(404),
@@ -322,6 +322,10 @@ class OrdemServicoController extends Controller
                     $os->registrar('Situação do orçamento: '.OrdemServico::SITUACOES_ORCAMENTO[$sit]);
 
                     return back()->with('ok', 'Situação do orçamento atualizada.');
+                case 'excluir':
+                    $os->excluir((string) $request->input('motivo'));
+
+                    return redirect()->route('os.index')->with('ok', ($os->balcao ? 'Venda balcão ' : 'OS ').$os->numeroFormatado().' excluída. Peças voltaram ao estoque e os recebimentos foram estornados.');
                 case 'cancelar':
                     $motivo = trim((string) $request->input('motivo'));
                     if ($motivo === '') {
