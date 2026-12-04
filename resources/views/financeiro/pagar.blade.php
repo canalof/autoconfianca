@@ -1,9 +1,6 @@
 @php use App\Support\Dinheiro; use App\Services\Financeiro\Financeiro; use App\Models\ContaPagar; @endphp
 <x-app titulo="Contas a pagar">
-    <div class="mb-5">
-        <h1>Contas a pagar</h1>
-        <p class="text-suave">Em aberto: <strong>{{ Dinheiro::formatar($totalAberto) }}</strong> · próximos 7 dias: <strong>{{ Dinheiro::formatar($totalSemana) }}</strong></p>
-    </div>
+    <x-titulo titulo="Contas a pagar" :sub="'Em aberto '.Dinheiro::formatar($totalAberto).' · próximos 7 dias '.Dinheiro::formatar($totalSemana)" icone="M12 21V3M7 16l5 5 5-5" cor="bg-[#fcecea] text-erro" />
     @include('financeiro._abas', ['abas' => ['abertas' => 'Em aberto', 'vencidas' => 'Vencidas', 'pagas' => 'Pagas']])
     <form class="filtros" role="search">
         <input type="hidden" name="filtro" value="{{ $filtro }}">
@@ -27,7 +24,7 @@
             <tbody>
             @forelse ($contas as $c)
                 <tr>
-                    <td @class(['whitespace-nowrap', 'font-semibold text-erro' => $c->vencida()])>{{ $c->vencimento->format('d/m/Y') }}@if($c->pago_em)<div class="text-xs text-ok">pago {{ $c->pago_em->format('d/m') }}</div>@endif</td>
+                    <td><x-vencimento :data="$c->vencimento" :quitada="$c->pago_em" /></td>
                     <td><div class="font-medium">{{ $c->descricao }}</div>@if($c->fornecedor)<div class="text-sm text-suave">{{ $c->fornecedor->nome }}{{ $c->documento ? ' · doc. '.$c->documento : '' }}</div>@endif</td>
                     <td class="hidden text-sm sm:table-cell">{{ $c->categoria }}</td>
                     <td class="whitespace-nowrap text-right font-semibold">{{ Dinheiro::formatar($c->valor_centavos) }}</td>

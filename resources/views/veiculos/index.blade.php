@@ -1,12 +1,11 @@
 <x-app titulo="Veículos">
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1>Veículos</h1>
-        @can('veiculos.editar')<a href="{{ route('exportar.cadastro', 'veiculos') }}" class="btn ml-auto">Exportar</a>@endcan
+    <x-titulo titulo="Veículos" icone="M5 16h14l-1.5-5.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5zM7 16v2M17 16v2M7.5 13h.01M16.5 13h.01">
         @can('veiculos.editar')
+            <a href="{{ route('exportar.cadastro', 'veiculos') }}" class="btn">Exportar</a>
             <a href="{{ route('recepcao') }}" class="btn">Buscar pela placa</a>
-            <a href="{{ route('veiculos.create') }}" class="btn-primario">Novo veículo</a>
+            <a href="{{ route('veiculos.create') }}" class="btn-primario">+ Novo veículo</a>
         @endcan
-    </div>
+    </x-titulo>
 
     <form class="card mb-4 flex flex-wrap gap-2 p-4" role="search">
         <label class="sr-only" for="busca">Buscar veículo</label>

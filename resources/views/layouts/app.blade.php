@@ -151,9 +151,9 @@
                 ->filter(fn ($itens) => $itens->isNotEmpty());
             $ajustesTopo = $visiveisTopo($menu['Ajustes'] ?? []);
         @endphp
-        <header class="sticky top-0 z-30 hidden h-12 items-center gap-1 bg-marca px-4 text-[15px] text-white shadow-sm lg:flex" data-menu-topo>
+        <header class="sticky top-0 z-30 hidden h-14 items-center gap-1 border-b-[3px] border-sinal bg-gradient-to-r from-asfalto via-marca-2 to-marca px-4 text-[15px] text-white shadow-md lg:flex" data-menu-topo>
             <a href="{{ route($areaAtual === 'locadora' ? 'locadora.painel' : 'painel') }}" class="mr-3 shrink-0" aria-label="{{ config('oficina.nome') }} — início">
-                <img src="/sistema/marca-branco.svg" width="132" height="38" alt="{{ config('oficina.nome') }}" class="h-8 w-auto">
+                <img src="/sistema/marca-branco.svg" width="132" height="38" alt="{{ config('oficina.nome') }}" class="h-9 w-auto">
             </a>
             @if ($inicioTopo)
                 <a href="{{ route($inicioTopo[0]) }}" @class(['rounded px-3 py-1.5 font-medium hover:bg-white/15', 'bg-white/20' => $ativoTopo($inicioTopo)])>Visão geral</a>

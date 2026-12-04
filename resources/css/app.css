@@ -23,7 +23,7 @@
     --color-asfalto: #0e1116;
     --color-asfalto-2: #191f27;
     --color-asfalto-3: #2b3441;
-    --color-fundo: #f6f4f1;
+    --color-fundo: #efece7;
     --color-linha: #e3ded6;
     --color-texto: #14171a;
     --color-suave: #5e6570;
@@ -55,7 +55,7 @@
     .btn-perigo { @apply text-erro hover:border-erro hover:text-erro; }
     .btn-sm { @apply px-3 py-1.5 text-sm; }
 
-    .card { @apply rounded-lg border border-linha bg-white; }
+    .card { @apply rounded-xl border border-linha bg-white shadow-[0_1px_2px_rgba(20,23,26,.05),0_2px_6px_rgba(20,23,26,.05)]; }
     .card-corpo { @apply p-5; }
 
     .campo { @apply block text-sm font-medium text-suave; }
@@ -69,7 +69,7 @@
     .tabela td { @apply border-b border-linha px-4 py-3 align-middle lg:px-3 lg:py-2; }
     .tabela tbody tr:nth-child(even) td { @apply lg:bg-[#fbfaf8]; }
     /* Quadro de filtros das listas (como "Filtros" do sistema antigo) */
-    .filtros { @apply mb-4 grid gap-3 rounded-lg border border-linha bg-white p-4 sm:grid-cols-2 lg:grid-cols-6; }
+    .filtros { @apply mb-4 grid gap-3 rounded-xl border border-linha bg-white p-4 shadow-[0_1px_2px_rgba(20,23,26,.05)] sm:grid-cols-2 lg:grid-cols-6; }
     .tabela tr:last-child td { @apply border-b-0; }
     .tabela tbody tr:hover td { @apply bg-[#fbf9f6]; }
 
@@ -83,6 +83,13 @@
     .placa-sm .placa-numero { @apply px-1.5 py-[3px] text-[15px]; }
     .placa-md .placa-faixa { @apply h-3.5 text-[8px]; }
     .placa-md .placa-numero { @apply py-1 text-2xl; }
+
+    /* Ícone em círculo colorido (indicadores, títulos de página) */
+    .icone-bola { @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full; }
+    .icone-bola svg { @apply h-5 w-5; }
+    .avatar { @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold; }
+    .acao-icone { @apply inline-flex h-8 w-8 items-center justify-center rounded-md border border-linha bg-white text-suave transition-colors hover:border-marca hover:text-marca; }
+    .acao-icone svg { @apply h-4 w-4; }
 
     /* Faixa fina da marca usada no topo de cartões de destaque */
     .marca-faixa { background: linear-gradient(90deg, var(--color-marca) 0 72%, var(--color-sinal) 72% 100%); }

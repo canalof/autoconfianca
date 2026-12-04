@@ -1,11 +1,6 @@
 @php use App\Support\Dinheiro; use App\Services\Financeiro\Financeiro; @endphp
 <x-app titulo="Contas a receber">
-    <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <h1>Contas a receber</h1>
-            <p class="text-suave">Em aberto: <strong>{{ Dinheiro::formatar($totalAberto) }}</strong>@if($totalVencido) · <span class="font-semibold text-erro">vencido: {{ Dinheiro::formatar($totalVencido) }}</span>@endif</p>
-        </div>
-    </div>
+    <x-titulo titulo="Contas a receber" :sub="'Em aberto '.Dinheiro::formatar($totalAberto).($totalVencido ? ' · vencido '.Dinheiro::formatar($totalVencido) : '')" icone="M12 3v18M17 8l-5-5-5 5" cor="bg-[#e6f4ec] text-ok" />
     @include('financeiro._abas', ['abas' => ['abertas' => 'Em aberto', 'vencidas' => 'Vencidas', 'recebidas' => 'Recebidas']])
     <form class="filtros" role="search">
         <input type="hidden" name="filtro" value="{{ $filtro }}">
@@ -28,7 +23,7 @@
             <tbody>
             @forelse ($contas as $c)
                 <tr>
-                    <td @class(['whitespace-nowrap', 'font-semibold text-erro' => $c->vencida()])>{{ $c->vencimento->format('d/m/Y') }}@if($c->recebido_em)<div class="text-xs text-ok">recebido {{ $c->recebido_em->format('d/m') }}</div>@endif</td>
+                    <td>@if ($c->status === 'estornada')<div class="whitespace-nowrap font-semibold">{{ $c->vencimento->format('d/m/Y') }}</div><span class="rotulo mt-0.5 border-linha text-suave">Estornada</span>@else<x-vencimento :data="$c->vencimento" :quitada="$c->recebido_em" rotulo-quitada="recebido" />@endif</td>
                     <td>
                         <div class="font-medium">{{ $c->cliente?->nome ?? 'Sem cliente' }}</div>
                         <div class="text-sm text-suave">{{ $c->descricao }}{{ $c->parcela ? ' · '.$c->parcela : '' }} · {{ $c->nomeForma() }}</div>

@@ -1,14 +1,11 @@
 @php use App\Support\StatusOs; use App\Support\Dinheiro; @endphp
 <x-app titulo="Ordens de serviço">
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1>Ordens de serviço</h1>
+    <x-titulo titulo="Ordens de serviço" :sub="$visao === 'patio' ? $colunas->flatten()->count().' no pátio agora' : null" icone="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 12h6M9 16h4">
         @can('os.editar')
-            <span class="flex gap-2">
-                <form method="post" action="{{ route('os.balcao') }}">@csrf<button class="btn">Venda balcão</button></form>
-                <a href="{{ route('recepcao') }}" class="btn-primario">Abrir OS pela placa</a>
-            </span>
+            <form method="post" action="{{ route('os.balcao') }}">@csrf<button class="btn">Venda balcão</button></form>
+            <a href="{{ route('recepcao') }}" class="btn-primario">+ Abrir OS pela placa</a>
         @endcan
-    </div>
+    </x-titulo>
 
     <nav class="mb-5 flex gap-1 border-b border-linha" aria-label="Visão">
         @foreach (['patio' => 'No pátio', 'todas' => 'Todas as OS'] as $chave => $rotulo)

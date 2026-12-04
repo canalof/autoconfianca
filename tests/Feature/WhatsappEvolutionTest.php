@@ -161,7 +161,7 @@ class WhatsappEvolutionTest extends TestCase
         $this->mensagemDoCliente('Não vou conseguir, preciso remarcar', id: 'IN2')->assertOk();
         $this->assertSame('pediu_remarcar', $this->em($dono, fn () => MensagemRecebida::latest('id')->first()->acao));
         $this->assertTrue(collect($this->enviados)->contains(fn ($e) => $e['number'] === '5519999990000' && str_contains($e['text'], 'quer remarcar')));
-        $this->actingAs($dono)->get('/')->assertSee('cliente quer remarcar pelo WhatsApp');
+        $this->actingAs($dono)->get('/')->assertSee('cliente quer remarcar')->assertSee('Pedido recebido pelo WhatsApp');
         $this->get('/whatsapp')->assertOk()->assertSee('Não vou conseguir')->assertSee('Quer remarcar');
     }
 

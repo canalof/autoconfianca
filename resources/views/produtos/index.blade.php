@@ -1,20 +1,14 @@
 @php use App\Support\Dinheiro; use App\Models\Produto; @endphp
 <x-app titulo="Produtos">
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1>Produtos e estoque</h1>
-            @can('estoque.editar')<p class="text-suave">Valor em estoque (pelo custo): {{ Dinheiro::formatar($valorEstoque) }}</p>@endcan
-        </div>
-        <div class="flex flex-wrap gap-2">
+    <x-titulo titulo="Produtos e estoque" :sub="number_format($produtos->total(), 0, ',', '.').' produtos'.(auth()->user()->can('estoque.editar') ? ' · valor em estoque (custo) '.Dinheiro::formatar($valorEstoque) : '')" icone="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8" cor="bg-[#fff3d6] text-[#a35d00]">
             <a href="{{ route('auxiliar.index', 'categorias') }}" class="btn">Categorias</a>
             <a href="{{ route('auxiliar.index', 'fabricantes') }}" class="btn">Fabricantes</a>
             @can('estoque.editar')<a href="{{ route('balancos.create') }}" class="btn">Balanço</a>@endcan
             @can('estoque.editar')<a href="{{ route('importar', 'produtos') }}" class="btn">Importar</a>@endcan
             @can('estoque.editar')<a href="{{ route('exportar.cadastro', 'produtos') }}" class="btn">Exportar</a>@endcan
             @can('compras.lancar')<a href="{{ route('compras.index') }}" class="btn">Entrada por XML</a>@endcan
-            @can('estoque.editar')<a href="{{ route('produtos.create') }}" class="btn-primario">Novo produto</a>@endcan
-        </div>
-    </div>
+            @can('estoque.editar')<a href="{{ route('produtos.create') }}" class="btn-primario">+ Novo produto</a>@endcan
+    </x-titulo>
 
     @if ($qtdMinimo && $filtro !== 'minimo')
         <a href="{{ route('produtos.index', ['filtro' => 'minimo']) }}" class="mb-4 flex items-center justify-between gap-3 rounded-md border border-[#f0d58a] bg-[#fff7df] px-4 py-3 text-[15px] hover:border-sinal">
@@ -52,9 +46,10 @@
                     <td><a href="{{ route('produtos.show', $p) }}" class="font-semibold hover:underline">{{ $p->nome }}</a>@if($p->aplicacao)<div class="text-xs"><span class="text-suave">Aplicação:</span> {{ $p->aplicacao }}</div>@endif<div class="text-xs text-suave lg:hidden">{{ collect([$p->marcaNome(), $p->referencia_fabricante ? 'ref. '.$p->referencia_fabricante : null])->filter()->join(' · ') }}</div></td>
                     <td class="hidden text-sm lg:table-cell">{{ $p->marcaNome() }}</td>
                     <td class="hidden sm:table-cell text-sm">{{ $p->localizacao }}</td>
-                    <td @class(['whitespace-nowrap text-right font-semibold', 'text-erro' => (float) $p->estoque < 0, 'text-sinal-escuro' => $p->noMinimo() && (float) $p->estoque >= 0])>{{ $p->estoqueFormatado() }}</td>
+                    @php $selo = (float) $p->estoque <= 0 ? 'border-[#ecc3bf] bg-[#fcecea] text-erro' : ($p->noMinimo() ? 'border-[#f0d58a] bg-[#fff3d6] text-[#a35d00]' : 'border-[#b7dcc6] bg-[#e6f4ec] text-ok'); @endphp
+                    <td class="whitespace-nowrap text-right"><span class="rotulo {{ $selo }}" title="{{ (float) $p->estoque <= 0 ? 'Sem estoque' : ($p->noMinimo() ? 'No mínimo' : 'Estoque ok') }}">{{ $p->estoqueFormatado() }}</span></td>
                     <td class="hidden whitespace-nowrap text-right text-suave sm:table-cell">{{ (float) $p->estoque_minimo ? Produto::formatarQtd($p->estoque_minimo) : '—' }}</td>
-                    <td class="whitespace-nowrap text-right">{{ Dinheiro::formatar($p->preco_centavos) }}</td>
+                    <td class="whitespace-nowrap text-right font-semibold">{{ Dinheiro::formatar($p->preco_centavos) }}</td>
                 </tr>
             @empty
                 <tr><td colspan="8" class="py-10 text-center text-suave">Nenhum produto. Cadastre manualmente ou importe o XML de uma nota de compra.</td></tr>

@@ -39,6 +39,7 @@ class PainelController extends Controller
             'whatsappEstado' => app(\App\Services\WhatsApp\WhatsApp::class)->disponivel(auth()->user()->empresa) ? auth()->user()->empresa->whatsapp_estado : null,
             'pedidosRemarcar' => \App\Models\MensagemRecebida::where('acao', 'pediu_remarcar')->whereNull('vista_em')->count(),
             'caixa' => \App\Models\Caixa::aberto(),
+            'aniversariosHoje' => Cliente::whereNotNull('nascimento')->whereMonth('nascimento', now()->month)->whereDay('nascimento', now()->day)->orderBy('nome')->limit(5)->get(['id', 'nome', 'whatsapp', 'telefone']),
             'atrasadas' => OrdemServico::with(['veiculo', 'cliente'])
                 ->whereIn('status', [StatusOs::Aprovada->value, StatusOs::EmServico->value, StatusOs::Orcamento->value, StatusOs::Aguardando->value])
                 ->whereNotNull('previsao_entrega')->where('previsao_entrega', '<', now())->orderBy('previsao_entrega')->limit(5)->get(),
@@ -78,8 +79,22 @@ class PainelController extends Controller
         $pagoDia = \App\Models\ContaPagar::where('status', 'paga')->where('pago_em', '>=', $inicioMes)->get(['pago_em', 'valor_centavos'])
             ->groupBy(fn ($c) => (int) $c->pago_em->format('j'))->map->sum('valor_centavos');
 
+        // Mesmo pedaço do mês passado (dia 1 até o dia de hoje), para comparar sem distorcer.
+        $antes = [$inicioMes->copy()->subMonthNoOverflow(), $inicioMes->copy()->subMonthNoOverflow()->addDays(now()->day - 1)->endOfDay()];
+        $entreguesAntes = OrdemServico::where('status', StatusOs::Entregue->value)->whereBetween('entregue_em', $antes);
+        $osAntes = (clone $entreguesAntes)->count();
+        $fatAntes = (int) (clone $entreguesAntes)->sum('total_centavos');
+        $seisMeses = OrdemServico::where('status', StatusOs::Entregue->value)->where('entregue_em', '>=', $inicioMes->copy()->subMonthsNoOverflow(5))->get(['entregue_em', 'total_centavos'])
+            ->groupBy(fn ($o) => $o->entregue_em->format('Y-m'))->map->sum('total_centavos');
+        $meses = collect(range(5, 0))->mapWithKeys(fn ($i) => [$inicioMes->copy()->subMonthsNoOverflow($i)->format('Y-m') => 0])
+            ->map(fn ($v, $k) => (int) ($seisMeses[$k] ?? 0));
+
         return [
             'mes' => [
+                'osAntes' => $osAntes,
+                'faturamentoAntes' => $fatAntes,
+                'ticketAntes' => $osAntes ? intdiv($fatAntes, $osAntes) : 0,
+                'meses' => $meses,
                 'os' => $qtdOs,
                 'faturamento' => $faturamento,
                 'ticket' => $qtdOs ? intdiv($faturamento, $qtdOs) : 0,

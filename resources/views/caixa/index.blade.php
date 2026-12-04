@@ -1,6 +1,6 @@
 @php use App\Support\Dinheiro; use App\Services\Financeiro\Financeiro; @endphp
 <x-app titulo="Caixa">
-    <h1 class="mb-5">Caixa</h1>
+    <x-titulo titulo="Caixa" icone="M3 7h18v12H3zM3 11h18M7 15h3" cor="bg-[#e6f4ec] text-ok" />
 
     @if (! $caixa)
         <section class="card card-corpo mb-6 max-w-lg">
