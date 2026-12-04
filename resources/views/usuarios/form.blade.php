@@ -14,7 +14,10 @@
                     @endforeach
                 </select>
             </label>
-            <x-campo nome="comissao_percentual" rotulo="Comissão sobre serviços (%)" tipo="number" step="0.5" min="0" max="100" :valor="$usuario->comissao_percentual ? rtrim(rtrim((string) $usuario->comissao_percentual, '0'), '.') : ''" ajuda="Calculada na entrega do carro, sobre os serviços em que a pessoa é o mecânico." />
+            @php $pctTxt = fn ($v) => $v ? rtrim(rtrim((string) $v, '0'), '.') : ''; @endphp
+            <x-campo nome="comissao_percentual" rotulo="Comissão sobre serviços (%)" tipo="number" step="0.5" min="0" max="100" :valor="$pctTxt($usuario->comissao_percentual)" ajuda="Sobre os serviços em que a pessoa é o mecânico." />
+            <x-campo nome="comissao_pecas_percentual" rotulo="Comissão sobre peças (%)" tipo="number" step="0.5" min="0" max="100" :valor="$pctTxt($usuario->comissao_pecas_percentual)" ajuda="Sobre as peças das OS em que a pessoa é o mecânico." />
+            <x-campo nome="comissao_consultor_percentual" rotulo="Comissão de consultor (%)" tipo="number" step="0.5" min="0" max="100" :valor="$pctTxt($usuario->comissao_consultor_percentual)" ajuda="Sobre o total das OS que a pessoa atendeu (consultor)." />
             @if ($lojas->count() > 1)
                 <label class="campo"><span>Loja</span>
                     <select name="loja_id" class="input"><option value="">Todas</option>

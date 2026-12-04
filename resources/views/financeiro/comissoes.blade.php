@@ -3,7 +3,7 @@
     <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1>Comissões</h1>
-            <p class="text-suave">Calculadas na entrega de cada carro, sobre os serviços. O percentual de cada pessoa fica em Usuários.</p>
+            <p class="text-suave">Calculadas na entrega de cada carro: serviços e peças para o mecânico, total da OS para o consultor. Os percentuais de cada pessoa ficam em Usuários.</p>
         </div>
         <form class="flex items-end gap-2"><x-campo nome="mes" rotulo="Mês" tipo="month" :valor="$mes->format('Y-m')" /><button class="btn">Ver</button>@can('financeiro.ver')<a class="btn" target="_blank" href="{{ route('relatorios.show', ['participacao', 'de' => $mes->toDateString(), 'ate' => $mes->copy()->endOfMonth()->toDateString()]) }}">Imprimir por responsável</a>@endcan</form>
     </div>
@@ -22,11 +22,12 @@
                 @endif
             </div>
             <table class="tabela">
-                <thead><tr><th>OS</th><th class="text-right">Serviços</th><th class="text-right">%</th><th class="text-right">Comissão</th></tr></thead>
+                <thead><tr><th>OS</th><th>Tipo</th><th class="text-right">Base</th><th class="text-right">%</th><th class="text-right">Comissão</th></tr></thead>
                 <tbody>
                 @foreach ($lista as $c)
                     <tr>
                         <td><a href="{{ route('os.show', $c->ordem_servico_id) }}" class="hover:underline">{{ $c->ordemServico->numeroFormatado() }} · {{ $c->ordemServico->veiculo->placaFormatada() }}</a></td>
+                        <td class="text-suave">{{ \App\Models\Comissao::PAPEIS[$c->papel] ?? $c->papel }}</td>
                         <td class="text-right">{{ Dinheiro::formatar($c->base_centavos) }}</td>
                         <td class="text-right">{{ rtrim(rtrim((string) $c->percentual, '0'), '.') }}%</td>
                         <td class="text-right font-semibold">{{ Dinheiro::formatar($c->valor_centavos) }}</td>

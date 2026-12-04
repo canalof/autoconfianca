@@ -7,7 +7,7 @@
             'os' => ['Lista de OS por data de abertura, entrega ou previsão. Pode filtrar só as abertas e por cliente.', $inicioMes, $hoje],
             'pagamentos' => ['OS entregues no período e como cada uma foi paga, com o total por forma de pagamento.', $inicioMes, $hoje],
             'grupos' => ['Peças vendidas por grupo e por marca, e serviços feitos, nas OS entregues no período.', $inicioMes, $hoje],
-            'participacao' => ['Quanto cada responsável fez em serviços e peças nas OS fechadas no período, com a comissão pelo percentual cadastrado no usuário.', $inicioMes, $hoje],
+            'participacao' => ['Quanto cada pessoa fez nas OS fechadas no período, como mecânico (serviços e peças) e como consultor, com a comissão pelos percentuais do usuário.', $inicioMes, $hoje],
         ];
     @endphp
     <div class="mb-4">

@@ -111,27 +111,36 @@ class AoEntregar
         }
         $fator = $os->total_centavos / $sub; // aplica o desconto proporcionalmente
 
-        $porMecanico = [];
+        // Mecânico: % sobre os serviços e % sobre as peças dos itens dele (ou da OS).
+        // Consultor (quem atendeu): % sobre o total da OS.
+        $bases = []; // [userId][papel] => base
         foreach ($os->itens as $item) {
-            if ($item->situacao !== 'aprovado' || $item->tipo !== 'servico') {
+            if ($item->situacao !== 'aprovado') {
                 continue;
             }
             $quem = $item->mecanico_id ?: $os->mecanico_id;
             if ($quem) {
-                $porMecanico[$quem] = ($porMecanico[$quem] ?? 0) + (int) round($item->total_centavos * $fator);
+                $papel = $item->tipo === 'servico' ? 'servicos' : 'pecas';
+                $bases[$quem][$papel] = ($bases[$quem][$papel] ?? 0) + (int) round($item->total_centavos * $fator);
             }
         }
+        if ($os->consultor_id && $os->total_centavos > 0) {
+            $bases[$os->consultor_id]['consultor'] = (int) $os->total_centavos;
+        }
 
-        foreach ($porMecanico as $userId => $base) {
+        $campo = ['servicos' => 'comissao_percentual', 'pecas' => 'comissao_pecas_percentual', 'consultor' => 'comissao_consultor_percentual'];
+        foreach ($bases as $userId => $porPapel) {
             $u = User::where('empresa_id', $os->empresa_id)->find($userId);
-            $pct = (float) ($u?->comissao_percentual ?? 0);
-            if ($pct <= 0 || $base <= 0) {
-                continue;
+            foreach ($porPapel as $papel => $base) {
+                $pct = (float) ($u?->{$campo[$papel]} ?? 0);
+                if ($pct <= 0 || $base <= 0) {
+                    continue;
+                }
+                Comissao::updateOrCreate(
+                    ['ordem_servico_id' => $os->id, 'user_id' => $userId, 'papel' => $papel],
+                    ['base_centavos' => $base, 'percentual' => $pct, 'valor_centavos' => (int) round($base * $pct / 100), 'competencia' => today()->startOfMonth()],
+                );
             }
-            Comissao::updateOrCreate(
-                ['ordem_servico_id' => $os->id, 'user_id' => $userId],
-                ['base_centavos' => $base, 'percentual' => $pct, 'valor_centavos' => (int) round($base * $pct / 100), 'competencia' => today()->startOfMonth()],
-            );
         }
     }
 

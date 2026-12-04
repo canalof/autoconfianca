@@ -66,11 +66,15 @@ class UsuarioController extends Controller
             'telefone' => ['nullable', 'string', 'max:20'],
             'perfil' => ['required', Rule::enum(Perfil::class)],
             'comissao_percentual' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'comissao_pecas_percentual' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'comissao_consultor_percentual' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'loja_id' => ['nullable', Rule::exists('lojas', 'id')->where('empresa_id', Tenant::id())],
             'password' => [$u ? 'nullable' : 'required', Password::defaults()],
         ], ['email.unique' => 'Este e-mail já é usado por outro usuário.'], ['name' => 'nome', 'password' => 'senha']);
         $dados['ativo'] = $request->boolean('ativo');
-        $dados['comissao_percentual'] = (float) ($dados['comissao_percentual'] ?? 0);
+        foreach (['comissao_percentual', 'comissao_pecas_percentual', 'comissao_consultor_percentual'] as $k) {
+            $dados[$k] = (float) ($dados[$k] ?? 0);
+        }
 
         return $dados;
     }

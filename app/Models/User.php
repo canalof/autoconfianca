@@ -17,7 +17,7 @@ class User extends Authenticatable
 {
     use Auditavel, Notifiable;
 
-    protected $fillable = ['empresa_id', 'loja_id', 'name', 'email', 'telefone', 'perfil', 'comissao_percentual', 'ativo', 'password'];
+    protected $fillable = ['empresa_id', 'loja_id', 'name', 'email', 'telefone', 'perfil', 'comissao_percentual', 'comissao_pecas_percentual', 'comissao_consultor_percentual', 'ativo', 'password'];
 
     protected $hidden = ['dois_fatores_segredo', 'dois_fatores_recuperacao', 'password', 'remember_token'];
 
@@ -30,6 +30,8 @@ class User extends Authenticatable
             'perfil' => Perfil::class,
             'ativo' => 'boolean',
             'comissao_percentual' => 'decimal:2',
+            'comissao_pecas_percentual' => 'decimal:2',
+            'comissao_consultor_percentual' => 'decimal:2',
             'admin_plataforma' => 'boolean',
             'dois_fatores_segredo' => 'encrypted',
             'dois_fatores_recuperacao' => 'encrypted:array',

@@ -12,7 +12,9 @@ class Comissao extends Model
 
     protected $table = 'comissoes';
 
-    protected $fillable = ['user_id', 'ordem_servico_id', 'base_centavos', 'percentual', 'valor_centavos', 'competencia', 'paga_em'];
+    public const PAPEIS = ['servicos' => 'Serviços (mecânico)', 'pecas' => 'Peças (mecânico)', 'consultor' => 'Consultor (atendimento)'];
+
+    protected $fillable = ['user_id', 'papel', 'ordem_servico_id', 'base_centavos', 'percentual', 'valor_centavos', 'competencia', 'paga_em'];
 
     protected function casts(): array
     {

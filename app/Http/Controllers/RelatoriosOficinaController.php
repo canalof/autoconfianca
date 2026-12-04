@@ -24,7 +24,7 @@ class RelatoriosOficinaController extends Controller
         'os' => ['Listagem de OS', 'os.ver'],
         'pagamentos' => ['OS por pagamento', 'financeiro.ver'],
         'grupos' => ['Vendas por grupo e marca', 'financeiro.ver'],
-        'participacao' => ['Participação por responsável', 'financeiro.ver'],
+        'participacao' => ['Participação e comissões', 'financeiro.ver'],
     ];
 
     public function index()
@@ -133,38 +133,44 @@ class RelatoriosOficinaController extends Controller
         ];
     }
 
-    /** Quanto cada responsável fez nas OS fechadas (entregues) no período, com a comissão pelo percentual do usuário. */
+    /** Quanto cada pessoa fez nas OS fechadas (entregues) no período, como mecânico e como consultor, com a comissão pelos percentuais do usuário. */
     private function participacao(Request $r, $de, $ate): array
     {
-        $ordens = OrdemServico::with(['itens', 'mecanico'])->where('status', StatusOs::Entregue->value)->whereBetween('entregue_em', [$de, $ate])->get();
-        $pessoas = \App\Models\User::where('empresa_id', \App\Support\Tenant::id())->get(['id', 'name', 'comissao_percentual'])->keyBy('id');
+        $ordens = OrdemServico::with(['itens'])->where('status', StatusOs::Entregue->value)->whereBetween('entregue_em', [$de, $ate])->get();
+        $pessoas = \App\Models\User::where('empresa_id', \App\Support\Tenant::id())->get(['id', 'name', 'comissao_percentual', 'comissao_pecas_percentual', 'comissao_consultor_percentual'])->keyBy('id');
         $soma = [];
+        $nova = fn () => ['os' => [], 'servico' => 0, 'peca' => 0, 'atendidas' => 0, 'qtdAtendidas' => 0];
         foreach ($ordens as $os) {
             $sub = (int) $os->itens->where('situacao', 'aprovado')->sum('total_centavos');
             $fator = $sub > 0 ? $os->total_centavos / $sub : 0; // desconto proporcional, como na comissão
             foreach ($os->itens->where('situacao', 'aprovado') as $item) {
                 $quem = $item->mecanico_id ?: $os->mecanico_id ?: 0;
-                $soma[$quem] ??= ['os' => [], 'servico' => 0, 'peca' => 0];
+                $soma[$quem] ??= $nova();
                 $soma[$quem]['os'][$os->id] = true;
                 $soma[$quem][$item->tipo === 'servico' ? 'servico' : 'peca'] += (int) round($item->total_centavos * $fator);
             }
+            if ($os->consultor_id) {
+                $soma[$os->consultor_id] ??= $nova();
+                $soma[$os->consultor_id]['atendidas'] += (int) $os->total_centavos;
+                $soma[$os->consultor_id]['qtdAtendidas']++;
+            }
         }
         $linhas = collect($soma)->map(function ($s, $id) use ($pessoas) {
-            $pct = (float) ($pessoas[$id]->comissao_percentual ?? 0);
+            $p = $pessoas[$id] ?? null;
+            $com = (int) round($s['servico'] * (float) ($p->comissao_percentual ?? 0) / 100)
+                + (int) round($s['peca'] * (float) ($p->comissao_pecas_percentual ?? 0) / 100)
+                + (int) round($s['atendidas'] * (float) ($p->comissao_consultor_percentual ?? 0) / 100);
 
-            return [
-                'nome' => $pessoas[$id]->name ?? 'Sem responsável',
-                'os' => count($s['os']), 'servico' => $s['servico'], 'peca' => $s['peca'],
-                'pct' => $pct, 'comissao' => (int) round($s['servico'] * $pct / 100),
-            ];
+            return ['nome' => $p->name ?? 'Sem responsável', 'os' => count($s['os']), 'servico' => $s['servico'], 'peca' => $s['peca'],
+                'atendidas' => $s['atendidas'], 'qtdAtendidas' => $s['qtdAtendidas'], 'comissao' => $com,
+                'pcts' => $p ? collect(['serv.' => $p->comissao_percentual, 'peças' => $p->comissao_pecas_percentual, 'cons.' => $p->comissao_consultor_percentual])->filter(fn ($v) => (float) $v > 0)->map(fn ($v, $k) => $k.' '.rtrim(rtrim(number_format((float) $v, 2, ',', ''), '0'), ',').'%')->join(' · ') : ''];
         })->sortBy('nome')->values();
-        $pct = fn ($p) => $p > 0 ? rtrim(rtrim(number_format($p, 2, ',', ''), '0'), ',').'%' : '—';
 
         return [
             'resumo' => [['OS fechadas', (string) $ordens->count()], ['Serviços', Dinheiro::formatar((int) $linhas->sum('servico'))], ['Comissões', Dinheiro::formatar((int) $linhas->sum('comissao'))]],
-            'secoes' => [['', ['Responsável', 'OS', 'Serviços', 'Peças', '% comissão', 'Comissão'],
-                $linhas->map(fn ($l) => [$l['nome'], (string) $l['os'], Dinheiro::formatar($l['servico']), Dinheiro::formatar($l['peca']), $pct($l['pct']), Dinheiro::formatar($l['comissao'])])->all(),
-                ['Total', '', Dinheiro::formatar((int) $linhas->sum('servico')), Dinheiro::formatar((int) $linhas->sum('peca')), '', Dinheiro::formatar((int) $linhas->sum('comissao'))]]],
+            'secoes' => [['', ['Pessoa', 'OS (mecânico)', 'Serviços', 'Peças', 'Atendeu (consultor)', '% de comissão', 'Comissão'],
+                $linhas->map(fn ($l) => [$l['nome'], (string) $l['os'], Dinheiro::formatar($l['servico']), Dinheiro::formatar($l['peca']), $l['qtdAtendidas'] ? $l['qtdAtendidas'].' OS · '.Dinheiro::formatar($l['atendidas']) : '—', $l['pcts'] ?: '—', Dinheiro::formatar($l['comissao'])])->all(),
+                ['Total', '', Dinheiro::formatar((int) $linhas->sum('servico')), Dinheiro::formatar((int) $linhas->sum('peca')), '', '', Dinheiro::formatar((int) $linhas->sum('comissao'))]]],
         ];
     }
 

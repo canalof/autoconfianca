@@ -56,7 +56,7 @@ class RelatoriosOficinaTest extends TestCase
         $this->post("/os/{$os->id}/acao/concluir");
         $this->post("/os/{$os->id}/receber", ['pagamentos' => [['forma' => 'pix', 'valor' => '100,00']], 'entregar' => '1'])->assertSessionHasNoErrors();
 
-        $this->get('/relatorios/participacao')->assertOk()->assertSee('Mecânico Teste')->assertSee('10%')->assertSee('10,00');
+        $this->get('/relatorios/participacao')->assertOk()->assertSee('Mecânico Teste')->assertSee('serv. 10%')->assertSee('10,00');
     }
 
     public function test_relatorio_isolado_por_empresa_e_permissao(): void

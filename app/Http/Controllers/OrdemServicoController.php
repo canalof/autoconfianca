@@ -99,6 +99,7 @@ class OrdemServicoController extends Controller
             'aberta' => $aberta,
             'mecanicos' => $this->mecanicos(),
             'clientes' => $this->clientes(),
+            'equipe' => $this->equipe(),
         ]);
     }
 
@@ -172,7 +173,7 @@ class OrdemServicoController extends Controller
         abort_unless($os->status->noPatio(), 403, 'OS encerrada não pode ser alterada.');
         $os->load(['veiculo.cliente', 'cliente']);
 
-        return view('os.form', ['os' => $os, 'veiculo' => $os->veiculo, 'aberta' => null, 'mecanicos' => $this->mecanicos(), 'clientes' => $this->clientes()]);
+        return view('os.form', ['os' => $os, 'veiculo' => $os->veiculo, 'aberta' => null, 'mecanicos' => $this->mecanicos(), 'clientes' => $this->clientes(), 'equipe' => $this->equipe()]);
     }
 
     public function update(Request $request, OrdemServico $os)
@@ -371,6 +372,12 @@ class OrdemServicoController extends Controller
         return \App\Models\Cliente::orderBy('nome')->get(['id', 'nome']);
     }
 
+    /** Quem pode ser o consultor (atendeu o cliente). */
+    private function equipe()
+    {
+        return User::daEmpresaAtual()->where('ativo', true)->orderBy('name')->get(['id', 'name']);
+    }
+
     private function mecanicos()
     {
         return User::daEmpresaAtual()->where('ativo', true)
@@ -386,6 +393,7 @@ class OrdemServicoController extends Controller
         $regras = [
             'cliente_id' => ['nullable', Rule::exists('clientes', 'id')->where('empresa_id', Tenant::id())->whereNull('deleted_at')],
             'mecanico_id' => ['nullable', Rule::exists('users', 'id')->where('empresa_id', Tenant::id())],
+            'consultor_id' => ['sometimes', 'nullable', Rule::exists('users', 'id')->where('empresa_id', Tenant::id())],
             'km_entrada' => ['nullable', 'integer', 'min:0', 'max:5000000'],
             'combustivel' => ['nullable', 'integer', 'between:0,4'],
             'defeito_relatado' => ['nullable', 'string', 'max:5000'],
@@ -431,7 +439,7 @@ class OrdemServicoController extends Controller
             // O padrão é somente para uma OS nova: em uma edição parcial,
             // ausência do campo não deve sobrescrever a garantia existente.
             $dados['garantia_dias'] ??= 90;
-            $dados['consultor_id'] = auth()->id();
+            $dados['consultor_id'] ??= auth()->id();
         }
 
         return $dados;
