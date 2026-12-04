@@ -31,10 +31,13 @@
                 @php
                     // OS simples: só duas colunas, "Em aberto" e "Fechada".
                     $grupos = \App\Support\ModoOs::simples()
-                        ? [[StatusOs::EmServico, StatusOs::emAberto()], [StatusOs::Pronta, [StatusOs::Pronta]]]
+                        ? array_values(array_filter([
+                            $colunas->has(StatusOs::Orcamento->value) || $colunas->has(StatusOs::Aguardando->value) ? [StatusOs::Orcamento, StatusOs::orcamentos()] : null,
+                            [StatusOs::EmServico, StatusOs::emAberto()], [StatusOs::Pronta, [StatusOs::Pronta]],
+                        ]))
                         : array_map(fn ($s) => [$s, [$s]], StatusOs::doPatio());
                 @endphp
-                <div @class(['grid gap-3', 'min-w-[900px] grid-cols-5' => count($grupos) > 2, 'grid-cols-1 sm:grid-cols-2' => count($grupos) === 2])>
+                <div @class(['grid gap-3', 'min-w-[900px] grid-cols-5' => count($grupos) > 2, 'grid-cols-1 sm:grid-cols-2' => count($grupos) === 2, 'grid-cols-1 sm:grid-cols-3' => count($grupos) === 3])>
                     @foreach ($grupos as [$st, $estados])
                         @php $lista = collect($estados)->flatMap(fn ($e) => $colunas->get($e->value, collect()))->sortByDesc('id')->values(); @endphp
                         <section class="flex flex-col rounded-lg bg-[#e8eaed] p-2" aria-label="{{ $st->rotulo() }}">
@@ -87,7 +90,7 @@
             <label class="campo"><span>Situação</span>
                 <select name="situacao" class="input">
                     <option value="">Todas</option>
-                    @foreach (['abertas' => 'Em aberto', 'fechadas' => 'Fechadas (aguardando retirada)', 'finalizadas' => 'Finalizadas (entregues)', 'canceladas' => 'Canceladas'] as $v => $r)<option value="{{ $v }}" @selected($f['situacao'] === $v)>{{ $r }}</option>@endforeach
+                    @foreach (['orcamentos' => 'Orçamentos', 'abertas' => 'Em aberto', 'fechadas' => 'Fechadas (aguardando retirada)', 'finalizadas' => 'Finalizadas (entregues)', 'canceladas' => 'Canceladas'] as $v => $r)<option value="{{ $v }}" @selected($f['situacao'] === $v)>{{ $r }}</option>@endforeach
                 </select>
             </label>
             <label class="campo"><span>De</span><input type="date" name="de" value="{{ $f['de']?->format('Y-m-d') }}" class="input"></label>

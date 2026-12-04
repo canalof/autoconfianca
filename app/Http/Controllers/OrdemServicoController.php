@@ -50,9 +50,10 @@ class OrdemServicoController extends Controller
             'ate' => $request->date('ate'),
             'origem' => in_array($request->query('origem'), OrdemServico::ORIGENS, true) ? $request->query('origem') : null,
             'responsavel' => (int) $request->query('responsavel') ?: null,
-            'situacao' => in_array($request->query('situacao'), ['abertas', 'fechadas', 'finalizadas', 'canceladas'], true) ? $request->query('situacao') : null,
+            'situacao' => in_array($request->query('situacao'), ['orcamentos', 'abertas', 'fechadas', 'finalizadas', 'canceladas'], true) ? $request->query('situacao') : null,
         ];
         $situacoes = [
+            'orcamentos' => array_map(fn ($s) => $s->value, StatusOs::orcamentos()),
             'abertas' => array_map(fn ($s) => $s->value, StatusOs::emAberto()),
             'fechadas' => [StatusOs::Pronta->value],
             'finalizadas' => [StatusOs::Entregue->value],
@@ -104,14 +105,14 @@ class OrdemServicoController extends Controller
     public function store(Request $request)
     {
         $this->authorize('os.editar');
-        $dados = $this->validar($request, true);
+        $dados = $this->validar($request, true) + ['orcamento' => $request->boolean('orcamento')];
         try {
             $os = OrdemServico::abrir($dados);
         } catch (DomainException $e) {
             return back()->withErrors(['cliente_id' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('os.show', $os)->with('ok', 'OS '.$os->numeroFormatado().' aberta. Agora adicione os serviços e peças do orçamento.');
+        return redirect()->route('os.show', $os)->with('ok', ($dados['orcamento'] ? 'Orçamento '.$os->numeroFormatado().' aberto' : 'OS '.$os->numeroFormatado().' aberta').'. Agora adicione os serviços e peças.');
     }
 
     /** Venda balcão: abre uma OS sem carro e já vai para lançar as peças. */
@@ -242,7 +243,7 @@ class OrdemServicoController extends Controller
     public function acao(Request $request, OrdemServico $os, string $acao)
     {
         $permissao = match ($acao) {
-            'enviar', 'aprovar', 'aprovar-tudo', 'entregar', 'novo-link' => 'os.editar',
+            'enviar', 'aprovar', 'aprovar-tudo', 'entregar', 'novo-link', 'gerar-os', 'situacao-orcamento' => 'os.editar',
             'ja-feito' => 'os.executar',
             'reabrir' => 'os.cancelar',
             'iniciar', 'concluir' => 'os.executar',
@@ -307,6 +308,19 @@ class OrdemServicoController extends Controller
                     $os->reabrir($motivo);
 
                     return back()->with('ok', 'OS reaberta. Peças devolvidas ao estoque e comissões não pagas retiradas.');
+                case 'gerar-os':
+                    $os->gerarOs();
+
+                    return back()->with('ok', 'Orçamento virou a O.S. '.$os->numeroFormatado().'. Pode começar o serviço.');
+                case 'situacao-orcamento':
+                    $sit = (string) $request->input('situacao');
+                    if (! isset(OrdemServico::SITUACOES_ORCAMENTO[$sit]) || ! in_array($os->status, StatusOs::orcamentos(), true)) {
+                        return back()->with('erro', 'Escolha uma situação válida para o orçamento.');
+                    }
+                    $os->update(['orcamento_situacao' => $sit]);
+                    $os->registrar('Situação do orçamento: '.OrdemServico::SITUACOES_ORCAMENTO[$sit]);
+
+                    return back()->with('ok', 'Situação do orçamento atualizada.');
                 case 'cancelar':
                     $motivo = trim((string) $request->input('motivo'));
                     if ($motivo === '') {

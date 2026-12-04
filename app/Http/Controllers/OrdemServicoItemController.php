@@ -71,7 +71,7 @@ class OrdemServicoItemController extends Controller
                     // OS simples: não há aprovação do cliente, o item já entra valendo.
                     'situacao' => \App\Support\ModoOs::simples() || $atual->balcao ? 'aprovado' : 'pendente',
                 ]);
-                if (\App\Support\ModoOs::simples() && in_array($atual->status, [\App\Support\StatusOs::Orcamento, \App\Support\StatusOs::Aguardando, \App\Support\StatusOs::Aprovada], true)) {
+                if (\App\Support\ModoOs::simples() && in_array($atual->status, [\App\Support\StatusOs::Aprovada], true)) {
                     $atual->forceFill(['status' => \App\Support\StatusOs::EmServico, 'iniciado_em' => $atual->iniciado_em ?? now()])->save();
                 }
                 $atual->recalcular();

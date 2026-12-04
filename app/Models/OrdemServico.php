@@ -25,7 +25,7 @@ class OrdemServico extends Model
     protected $fillable = [
         'veiculo_id', 'cliente_id', 'consultor_id', 'mecanico_id', 'km_entrada', 'combustivel',
         'defeito_relatado', 'diagnostico', 'observacoes', 'checklist', 'desconto_centavos',
-        'previsao_entrega', 'garantia_dias', 'origem', 'balcao',
+        'previsao_entrega', 'garantia_dias', 'origem', 'balcao', 'orcamento_situacao',
     ];
 
     /** "Pesquisa" do sistema antigo: de onde veio o cliente. */
@@ -204,6 +204,23 @@ class OrdemServico extends Model
         return $os;
     }
 
+    public const SITUACOES_ORCAMENTO = ['aguardando' => 'Aguardando cliente', 'enviado' => 'Enviado ao cliente', 'aprovado' => 'Aprovado', 'reprovado' => 'Não aprovado'];
+
+    /** Orçamento separado (modo simples) vira OS: passa a "em aberto" com os mesmos itens. */
+    public function gerarOs(): void
+    {
+        DB::transaction(function () {
+            $atual = static::whereKey($this->id)->lockForUpdate()->firstOrFail();
+            $atual->exigir(StatusOs::orcamentos(), 'Este orçamento já virou OS ou foi encerrado.');
+            $atual->itens()->where('situacao', 'pendente')->update(['situacao' => 'aprovado']);
+            $atual->orcamento_situacao = 'aprovado';
+            $atual->iniciado_em ??= now();
+            $atual->save();
+            $atual->mudar(StatusOs::EmServico, 'Orçamento virou O.S.');
+            $this->refresh();
+        });
+    }
+
     public static function abrir(array $dados): self
     {
         return DB::transaction(function () use ($dados) {
@@ -231,15 +248,18 @@ class OrdemServico extends Model
             $ultimo = static::withTrashed()->max('numero');
             $os = new static($dados);
             $os->numero = ((int) $ultimo) + 1;
-            $simples = \App\Support\ModoOs::simples();
+            // OS simples começa em aberto; "Abrir orçamento" começa como orçamento separado.
+            $simples = \App\Support\ModoOs::simples() && empty($dados['orcamento']);
             $os->status = $simples ? StatusOs::EmServico : StatusOs::Orcamento;
             if ($simples) {
                 $os->iniciado_em = now();
+            } elseif (! empty($dados['orcamento'])) {
+                $os->orcamento_situacao = 'aguardando';
             }
             $os->token = Str::random(40);
             $os->token_expira_em = now()->addDays(static::validadeDias());
             $os->save();
-            $os->registrar('OS aberta');
+            $os->registrar(empty($dados['orcamento']) ? 'OS aberta' : 'Orçamento aberto');
 
             if ($os->km_entrada && $os->veiculo && $os->km_entrada > (int) $os->veiculo->km_atual) {
                 $os->veiculo->update(['km_atual' => $os->km_entrada]);

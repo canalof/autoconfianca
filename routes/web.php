@@ -174,7 +174,7 @@ Route::middleware('auth')->group(function () {
 
     // Ordens de serviço
     Route::resource('os', OrdemServicoController::class)->parameters(['os' => 'os'])->except(['destroy']);
-    Route::post('/os/{os}/acao/{acao}', [OrdemServicoController::class, 'acao'])->whereIn('acao', ['enviar', 'aprovar', 'aprovar-tudo', 'ja-feito', 'iniciar', 'concluir', 'entregar', 'cancelar', 'novo-link', 'reabrir'])->name('os.acao');
+    Route::post('/os/{os}/acao/{acao}', [OrdemServicoController::class, 'acao'])->whereIn('acao', ['enviar', 'aprovar', 'aprovar-tudo', 'ja-feito', 'iniciar', 'concluir', 'entregar', 'cancelar', 'novo-link', 'reabrir', 'gerar-os', 'situacao-orcamento'])->name('os.acao');
     Route::put('/os/{os}/diagnostico', [OrdemServicoController::class, 'diagnostico'])->name('os.diagnostico');
     Route::put('/os/{os}/desconto', [OrdemServicoController::class, 'desconto'])->name('os.desconto');
     Route::get('/os/{os}/imprimir', [OrdemServicoController::class, 'imprimir'])->name('os.imprimir');

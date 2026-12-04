@@ -12,6 +12,7 @@
     $avarias = Checklist::avarias($os->checklist);
     $simples = \App\Support\ModoOs::simples();
     $aberta = in_array($st, StatusOs::emAberto(), true);
+    $orcSimples = $simples && in_array($st, StatusOs::orcamentos(), true);
     // Fechar O.S. = concluir + receber (+ entregar) num passo só, como no sistema antigo.
     $podeFechar = $simples && $aberta && $pendentes->isEmpty() && $os->itens->isNotEmpty();
     $mostrarPagamento = ($st === StatusOs::Pronta || ($podeFechar && in_array($st, [StatusOs::Aprovada, StatusOs::EmServico], true)))
@@ -22,7 +23,7 @@
     {{-- Cabeçalho em quadro de campos, como na OS do sistema antigo --}}
     <div id="resumo-os" class="card mb-4 scroll-mt-24 border-t-4 border-t-sinal">
         <div class="flex flex-wrap items-center gap-3 border-b border-linha px-4 py-3">
-            <h1 class="text-xl">{{ $os->balcao ? 'Venda balcão' : 'Ordem de serviço' }} {{ $os->numeroFormatado() }}</h1>
+            <h1 class="text-xl">{{ $os->balcao ? 'Venda balcão' : ($orcSimples ? 'Orçamento' : 'Ordem de serviço') }} {{ $os->numeroFormatado() }}</h1>
             <span class="rotulo {{ $st->cor() }}">{{ $st->rotulo() }}</span>
             <div class="ml-auto flex flex-wrap gap-1.5 [&>*]:btn-sm">
                 @if ($os->veiculo->exists)<a href="{{ route('veiculos.show', $os->veiculo) }}" class="btn btn-sm">Histórico placa</a>@endif
@@ -91,7 +92,9 @@
                 <div class="min-w-0 flex-1">
                     <div class="text-sm text-suave">Próximo passo</div>
                     <div class="text-lg font-semibold">
-                        @if ($simples && $aberta)
+                        @if ($orcSimples)
+                            {{ $os->itens->isEmpty() ? 'Montar o orçamento' : 'Orçamento: quando o cliente aprovar, clique em Gerar O.S.' }}
+                        @elseif ($simples && $aberta)
                             {{ $os->itens->isEmpty() ? 'Lançar as peças e os serviços' : 'OS em aberto: ao terminar, clique em Fechar O.S.' }}
                         @else
                         @switch($st)
@@ -111,6 +114,20 @@
                     @endif
                 </div>
                 <div class="flex flex-wrap gap-2">
+                    @if ($orcSimples && $podeEditar)
+                        @if ($os->itens->isNotEmpty())
+                            <form method="post" action="{{ route('os.acao', [$os, 'gerar-os']) }}" data-confirmar="Transformar este orçamento em O.S.? Os itens continuam iguais.">@csrf<button class="btn-primario">Gerar O.S.</button></form>
+                            @if ($whats)
+                                <form method="post" action="{{ route('os.acao', [$os, 'enviar']) }}" target="_blank">@csrf <input type="hidden" name="whatsapp" value="1"><button class="btn" data-recarregar>Enviar pelo WhatsApp</button></form>
+                            @endif
+                        @endif
+                        <form method="post" action="{{ route('os.acao', [$os, 'situacao-orcamento']) }}" class="flex items-center gap-1">
+                            @csrf
+                            <select name="situacao" class="input py-1.5" aria-label="Situação do orçamento" onchange="this.form.submit()">
+                                @foreach (\App\Models\OrdemServico::SITUACOES_ORCAMENTO as $v => $r)<option value="{{ $v }}" @selected(($os->orcamento_situacao ?? 'aguardando') === $v)>{{ $r }}</option>@endforeach
+                            </select>
+                        </form>
+                    @endif
                     @if ($mostrarPagamento && $aberta)
                         <a href="#pagamento" class="btn-primario">Fechar O.S.</a>
                     @elseif ($podeFechar && $os->total_centavos === 0 && $podeExecutar)

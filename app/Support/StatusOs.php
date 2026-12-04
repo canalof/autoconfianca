@@ -21,7 +21,9 @@ enum StatusOs: string
     {
         if (ModoOs::simples()) {
             return match ($this) {
-                self::Orcamento, self::Aguardando, self::Aprovada, self::EmServico => 'Em aberto',
+                self::Orcamento => 'Orçamento',
+                self::Aguardando => 'Orçamento enviado',
+                self::Aprovada, self::EmServico => 'Em aberto',
                 self::Pronta => 'Fechada (aguardando retirada)',
                 self::Entregue => 'Finalizada',
                 self::Cancelada => 'Cancelada',
@@ -65,10 +67,18 @@ enum StatusOs: string
         return in_array($this, [self::Orcamento, self::Aguardando, self::Aprovada, self::EmServico], true);
     }
 
-    /** Situações "em aberto" no modo simples. */
+    /** Situações "em aberto". No modo simples o orçamento fica separado (vira OS em "Gerar O.S."). */
     public static function emAberto(): array
     {
-        return [self::Orcamento, self::Aguardando, self::Aprovada, self::EmServico];
+        return ModoOs::simples()
+            ? [self::Aprovada, self::EmServico]
+            : [self::Orcamento, self::Aguardando, self::Aprovada, self::EmServico];
+    }
+
+    /** @return list<self> */
+    public static function orcamentos(): array
+    {
+        return [self::Orcamento, self::Aguardando];
     }
 
     /** @return list<self> */
