@@ -201,7 +201,11 @@ class OrdemServico extends Model
             $ultimo = static::withTrashed()->max('numero');
             $os = new static($dados);
             $os->numero = ((int) $ultimo) + 1;
-            $os->status = StatusOs::Orcamento;
+            $simples = \App\Support\ModoOs::simples();
+            $os->status = $simples ? StatusOs::EmServico : StatusOs::Orcamento;
+            if ($simples) {
+                $os->iniciado_em = now();
+            }
             $os->token = Str::random(40);
             $os->token_expira_em = now()->addDays(static::validadeDias());
             $os->save();

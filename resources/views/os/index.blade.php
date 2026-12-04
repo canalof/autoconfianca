@@ -23,9 +23,15 @@
             </div>
         @else
             <div class="-mx-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:px-0">
-                <div class="grid min-w-[900px] grid-cols-5 gap-3">
-                    @foreach (StatusOs::doPatio() as $st)
-                        @php $lista = $colunas->get($st->value, collect()); @endphp
+                @php
+                    // OS simples: só duas colunas, "Em aberto" e "Fechada".
+                    $grupos = \App\Support\ModoOs::simples()
+                        ? [[StatusOs::EmServico, StatusOs::emAberto()], [StatusOs::Pronta, [StatusOs::Pronta]]]
+                        : array_map(fn ($s) => [$s, [$s]], StatusOs::doPatio());
+                @endphp
+                <div @class(['grid gap-3', 'min-w-[900px] grid-cols-5' => count($grupos) > 2, 'grid-cols-1 sm:grid-cols-2' => count($grupos) === 2])>
+                    @foreach ($grupos as [$st, $estados])
+                        @php $lista = collect($estados)->flatMap(fn ($e) => $colunas->get($e->value, collect()))->sortByDesc('id')->values(); @endphp
                         <section class="flex flex-col rounded-lg bg-[#e8eaed] p-2" aria-label="{{ $st->rotulo() }}">
                             <h2 class="flex items-center justify-between px-2 py-1.5 text-[15px]">
                                 {{ $st->rotulo() }}

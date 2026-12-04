@@ -32,6 +32,11 @@ class RecebimentoController extends Controller
             $entregar = $request->boolean('entregar');
             DB::transaction(function () use ($os, $financeiro, $linhas, $entregar) {
                 $atual = OrdemServico::whereKey($os->id)->lockForUpdate()->firstOrFail();
+                // OS simples: "Fechar O.S." conclui e recebe de uma vez.
+                if (\App\Support\ModoOs::simples() && in_array($atual->status, [\App\Support\StatusOs::Aprovada, \App\Support\StatusOs::EmServico], true)) {
+                    $atual->concluir();
+                    $atual->refresh();
+                }
                 if ($atual->status !== \App\Support\StatusOs::Pronta) {
                     throw new DomainException('A OS precisa estar pronta para registrar o recebimento.');
                 }

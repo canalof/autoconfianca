@@ -62,6 +62,10 @@ class EmpresaController extends Controller
             $dados['fiscal_token'] = null;
         }
         $dados['estoque_negativo'] = $request->boolean('estoque_negativo');
+        if ($request->has('os_simples')) {
+            $dados['os_simples'] = $request->boolean('os_simples');
+            \App\Support\ModoOs::limpar();
+        }
         if ($request->boolean('modulos_enviados')) {
             $escolhidos = array_values(array_intersect(array_keys(Empresa::MODULOS), (array) $request->input('modulos', [])));
             $dados['modulo_locacao'] = in_array('locacao', $escolhidos, true);

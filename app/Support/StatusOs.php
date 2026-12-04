@@ -19,6 +19,15 @@ enum StatusOs: string
 
     public function rotulo(): string
     {
+        if (ModoOs::simples()) {
+            return match ($this) {
+                self::Orcamento, self::Aguardando, self::Aprovada, self::EmServico => 'Em aberto',
+                self::Pronta => 'Fechada (aguardando retirada)',
+                self::Entregue => 'Finalizada',
+                self::Cancelada => 'Cancelada',
+            };
+        }
+
         return match ($this) {
             self::Orcamento => 'Orçamento',
             self::Aguardando => 'Aguardando aprovação',
@@ -54,6 +63,12 @@ enum StatusOs: string
     public function aceitaItens(): bool
     {
         return in_array($this, [self::Orcamento, self::Aguardando, self::Aprovada, self::EmServico], true);
+    }
+
+    /** Situações "em aberto" no modo simples. */
+    public static function emAberto(): array
+    {
+        return [self::Orcamento, self::Aguardando, self::Aprovada, self::EmServico];
     }
 
     /** @return list<self> */

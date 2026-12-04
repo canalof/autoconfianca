@@ -10,6 +10,12 @@
     $podeExecutar = auth()->user()->can('os.executar');
     $whats = $os->cliente?->aceita_whatsapp ? $os->cliente->linkWhatsapp() : null;
     $avarias = Checklist::avarias($os->checklist);
+    $simples = \App\Support\ModoOs::simples();
+    $aberta = in_array($st, StatusOs::emAberto(), true);
+    // Fechar O.S. = concluir + receber (+ entregar) num passo só, como no sistema antigo.
+    $podeFechar = $simples && $aberta && $pendentes->isEmpty() && $os->itens->isNotEmpty();
+    $mostrarPagamento = ($st === StatusOs::Pronta || ($podeFechar && in_array($st, [StatusOs::Aprovada, StatusOs::EmServico], true)))
+        && ! $os->recebido_em && $os->total_centavos > 0 && auth()->user()->can('caixa.operar');
 @endphp
 <x-app :titulo="'OS '.$os->numeroFormatado()">
     {{-- Cabeçalho --}}
@@ -46,15 +52,25 @@
 
     <nav aria-label="Seções da ordem de serviço" class="sticky top-14 z-10 mb-4 flex gap-2 overflow-x-auto rounded-md border border-linha bg-white p-2 shadow-sm lg:top-0 [&>a]:shrink-0">
         <a class="btn btn-sm" href="#resumo-os">Resumo</a>
-        <a class="btn btn-sm" href="#itens">Orçamento</a>
+        <a class="btn btn-sm" href="#itens">{{ $simples ? 'Peças e serviços' : 'Orçamento' }}</a>
         <a class="btn btn-sm" href="#inspecao">Inspeção</a>
         <a class="btn btn-sm" href="#fotos">Fotos</a>
         <a class="btn btn-sm" href="#historico-os">Histórico</a>
-        @if ($st->noPatio())<a class="btn-sinal btn-sm" href="#proximo-passo">{{ $st === StatusOs::Pronta ? 'Retirada' : 'Próxima ação' }}</a>@endif
+        @if ($mostrarPagamento)<a class="btn-sinal btn-sm" href="#pagamento">{{ $simples && $aberta ? 'Fechar O.S.' : 'Receber' }}</a>@elseif ($st->noPatio())<a class="btn-sinal btn-sm" href="#proximo-passo">{{ $st === StatusOs::Pronta ? 'Retirada' : 'Próxima ação' }}</a>@endif
     </nav>
 
     {{-- Trilha de etapas --}}
-    @if ($st !== StatusOs::Cancelada)
+    @if ($st !== StatusOs::Cancelada && $simples)
+        @php $passo = $aberta ? 0 : ($st === StatusOs::Pronta ? 1 : 2); @endphp
+        <ol class="mb-6 grid grid-cols-3 gap-x-2 text-xs sm:text-sm" aria-label="Situação da OS">
+            @foreach (['Em aberto', 'Fechada', 'Finalizada (entregue)'] as $i => $nome)
+                <li class="min-w-0" @if($i === $passo) aria-current="step" @endif>
+                    <div @class(['h-1.5 rounded-full', 'bg-asfalto' => $i < $passo, 'bg-sinal' => $i === $passo, 'bg-linha' => $i > $passo])></div>
+                    <div @class(['mt-1.5', 'font-semibold text-texto' => $i === $passo, 'text-suave' => $i !== $passo])>{{ $nome }}</div>
+                </li>
+            @endforeach
+        </ol>
+    @elseif ($st !== StatusOs::Cancelada)
         <ol class="mb-6 grid grid-cols-3 gap-x-2 gap-y-3 text-xs sm:grid-cols-6 sm:text-sm" aria-label="Etapas da OS">
             @foreach ($etapas as $i => $e)
                 <li class="min-w-0" @if($i === $posicao) aria-current="step" @endif>
@@ -76,6 +92,9 @@
                 <div class="min-w-0 flex-1">
                     <div class="text-sm text-suave">Próximo passo</div>
                     <div class="text-lg font-semibold">
+                        @if ($simples && $aberta)
+                            {{ $os->itens->isEmpty() ? 'Lançar as peças e os serviços' : 'OS em aberto: ao terminar, clique em Fechar O.S.' }}
+                        @else
                         @switch($st)
                             @case(StatusOs::Orcamento) {{ $os->itens->isEmpty() ? 'Montar o orçamento' : 'Enviar o orçamento para o cliente aprovar' }} @break
                             @case(StatusOs::Aguardando) Esperando o cliente aprovar @break
@@ -83,6 +102,7 @@
                             @case(StatusOs::EmServico) {{ $pendentes->count() ? 'Itens adicionais esperando aprovação' : 'Terminar o serviço e marcar como pronto' }} @break
                             @case(StatusOs::Pronta) {{ $os->recebido_em || ! $os->total_centavos ? 'Entregar o carro ao cliente' : 'Receber o pagamento e entregar' }} @break
                         @endswitch
+                        @endif
                     </div>
                     @if ($st === StatusOs::Aguardando && $os->enviado_em)
                         <div class="text-sm text-suave">Enviado {{ $os->enviado_em->diffForHumans() }}</div>
@@ -92,6 +112,11 @@
                     @endif
                 </div>
                 <div class="flex flex-wrap gap-2">
+                    @if ($mostrarPagamento && $aberta)
+                        <a href="#pagamento" class="btn-primario">Fechar O.S.</a>
+                    @elseif ($podeFechar && $os->total_centavos === 0 && $podeExecutar)
+                        <form method="post" action="{{ route('os.acao', [$os, 'concluir']) }}">@csrf<button class="btn-primario">Fechar O.S.</button></form>
+                    @endif
                     @if ($podeEditar && $os->itens->isNotEmpty() && $pendentes->isNotEmpty() && in_array($st, [StatusOs::Orcamento, StatusOs::Aguardando, StatusOs::Aprovada, StatusOs::EmServico], true))
                         @if ($whats)
                             <form method="post" action="{{ route('os.acao', [$os, 'enviar']) }}" target="_blank">
@@ -110,11 +135,11 @@
                         <button type="button" class="btn" data-copiar="{{ $os->linkAprovacao() }}">Copiar link</button>
                         <form method="post" action="{{ route('os.acao', [$os, 'novo-link']) }}" data-confirmar="Gerar um link novo? O link enviado antes deixa de funcionar.">@csrf<button class="btn btn-sm text-suave" title="Desativa o link anterior">Novo link</button></form>
                     @endif
-                    @if ($st === StatusOs::Aprovada && $pendentes->isEmpty() && $podeExecutar)
+                    @if ($st === StatusOs::Aprovada && $pendentes->isEmpty() && $podeExecutar && ! $simples)
                         <form method="post" action="{{ route('os.acao', [$os, 'iniciar']) }}">@csrf<button class="btn-primario">Iniciar serviço</button></form>
                     @endif
-                    @if (in_array($st, [StatusOs::Aprovada, StatusOs::EmServico], true) && $pendentes->isEmpty() && $podeExecutar)
-                        <form method="post" action="{{ route('os.acao', [$os, 'concluir']) }}">@csrf<button @class(['btn-primario' => $st === StatusOs::EmServico, 'btn' => $st !== StatusOs::EmServico])>Marcar como pronto</button></form>
+                    @if (in_array($st, [StatusOs::Aprovada, StatusOs::EmServico], true) && $pendentes->isEmpty() && $podeExecutar && ! ($simples && $os->itens->isEmpty()))
+                        <form method="post" action="{{ route('os.acao', [$os, 'concluir']) }}">@csrf<button @class(['btn-primario' => $st === StatusOs::EmServico && ! $mostrarPagamento, 'btn' => $st !== StatusOs::EmServico || $mostrarPagamento])>{{ $simples ? 'Serviço terminado (receber depois)' : 'Marcar como pronto' }}</button></form>
                     @endif
                     @if ($st === StatusOs::Pronta && ! $os->recebido_em && $os->total_centavos > 0 && auth()->user()->can('caixa.operar'))
                         <a href="#pagamento" class="btn-primario">Receber e entregar</a>
@@ -312,11 +337,11 @@
             </section>
 
             {{-- Pagamento --}}
-            @if ($st === StatusOs::Pronta && ! $os->recebido_em && $os->total_centavos > 0 && auth()->user()->can('caixa.operar'))
+            @if ($mostrarPagamento)
                 @php $formas = \App\Services\Financeiro\Financeiro::FORMAS; @endphp
                 <section class="card border-2 border-asfalto" id="pagamento">
                     <div class="border-b border-linha px-5 py-4">
-                        <h2>Receber {{ $os->totalFormatado() }}</h2>
+                        <h2>{{ $simples && $aberta ? 'Fechar O.S. · ' : '' }}Receber {{ $os->totalFormatado() }}</h2>
                         <p class="text-sm text-suave">Pode dividir em até 3 formas. Boleto e "a prazo" viram contas a receber.@unless($caixaAberto) <strong>O caixa está fechado:</strong> dinheiro só depois de abrir.@endunless</p>
                     </div>
                     <form method="post" action="{{ route('os.receber', $os) }}" class="space-y-3 px-5 py-4" data-pagamento="{{ $os->total_centavos }}">
@@ -338,7 +363,7 @@
                             <span class="text-sm" data-restante></span>
                         </div>
                         <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" name="entregar" value="1" checked class="h-5 w-5 accent-asfalto"> Entregar o carro agora</label>
-                        <button class="btn-primario px-6 py-3 text-base">Registrar pagamento</button>
+                        <button class="btn-primario px-6 py-3 text-base">{{ $simples && $aberta ? 'Fechar O.S.' : 'Registrar pagamento' }}</button>
                     </form>
                 </section>
             @endif

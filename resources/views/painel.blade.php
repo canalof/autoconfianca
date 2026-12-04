@@ -49,17 +49,23 @@
     @endcan
 
     @can('os.ver')
-        @php $patio = \App\Support\StatusOs::doPatio(); @endphp
+        @php
+            $patio = \App\Support\StatusOs::doPatio();
+            if (\App\Support\ModoOs::simples()) {
+                $porStatus = collect(['em_servico' => collect(\App\Support\StatusOs::emAberto())->sum(fn ($e) => $porStatus[$e->value] ?? 0), 'pronta' => $porStatus['pronta'] ?? 0]);
+                $patio = [\App\Support\StatusOs::EmServico, \App\Support\StatusOs::Pronta];
+            }
+        @endphp
         <a href="{{ route('os.index') }}" class="card mb-4 block hover:border-asfalto-3">
             <div class="flex items-center justify-between border-b border-linha px-5 py-3">
                 <h2>No pátio agora</h2>
                 <span class="text-sm font-semibold text-asfalto-3">Ver quadro</span>
             </div>
-            <div class="grid grid-cols-2 gap-px bg-linha sm:grid-cols-5">
+            <div @class(['grid grid-cols-2 gap-px bg-linha', 'sm:grid-cols-5' => count($patio) > 2])>
                 @foreach ($patio as $st)
-                    <div @class(['bg-white px-3 py-3 sm:px-5', 'col-span-2 sm:col-span-1' => $loop->last])>
+                    <div @class(['bg-white px-3 py-3 sm:px-5', 'col-span-2 sm:col-span-1' => $loop->last && count($patio) > 2])>
                         <div @class(['text-3xl font-semibold', 'text-sinal-escuro' => $st === \App\Support\StatusOs::Aguardando && ($porStatus[$st->value] ?? 0) > 0, 'text-ok' => $st === \App\Support\StatusOs::Pronta && ($porStatus[$st->value] ?? 0) > 0])>{{ $porStatus[$st->value] ?? 0 }}</div>
-                        <div class="truncate text-xs text-suave sm:text-sm">{{ $st === \App\Support\StatusOs::Pronta ? 'Prontos' : $st->rotulo() }}</div>
+                        <div class="truncate text-xs text-suave sm:text-sm">{{ \App\Support\ModoOs::simples() ? ($st === \App\Support\StatusOs::Pronta ? 'Fechadas, aguardando retirada' : 'Em aberto') : ($st === \App\Support\StatusOs::Pronta ? 'Prontos' : $st->rotulo()) }}</div>
                     </div>
                 @endforeach
             </div>

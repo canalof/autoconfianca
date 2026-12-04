@@ -18,6 +18,12 @@ abstract class TestCase extends BaseTestCase
     }
 
     /** Cria empresa + loja + usuário com o perfil pedido. */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        \App\Support\ModoOs::limpar();
+    }
+
     protected function novaEmpresa(string $nome = 'Oficina Teste', Perfil $perfil = Perfil::Dono, ?string $email = null): User
     {
         // Nos testes a empresa nasce com os módulos opcionais ligados (exceto Locação);
