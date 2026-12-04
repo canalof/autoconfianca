@@ -99,7 +99,7 @@ class Produto extends Model
             }
             $dados = ['estoque' => $saldo];
 
-            if ($quantidade > 0 && $custoCentavos !== null && in_array($origem, ['compra', 'manual'], true)) {
+            if ($quantidade > 0 && $custoCentavos !== null && in_array($origem, ['compra', 'manual', 'pedido'], true)) {
                 $base = max(0, $anterior);
                 $dados['custo_centavos'] = $base > 0 && $atual->custo_centavos > 0
                     ? (int) round(($base * $atual->custo_centavos + $quantidade * $custoCentavos) / ($base + $quantidade))

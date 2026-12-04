@@ -33,6 +33,7 @@ class EstoqueMovimento extends Model
     {
         return match ($this->origem) {
             'compra' => 'Nota de compra',
+            'pedido' => 'Pedido de compra',
             'os' => 'OS',
             'ajuste' => 'Ajuste de inventário',
             'balanco' => 'Balanço de estoque',

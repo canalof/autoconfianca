@@ -225,6 +225,13 @@ Route::middleware('auth')->group(function () {
     Route::resource('produtos', ProdutoController::class);
     Route::post('/produtos/{produto}/movimentar', [ProdutoController::class, 'movimentar'])->name('produtos.movimentar');
     Route::resource('fornecedores', FornecedorController::class)->parameters(['fornecedores' => 'fornecedor'])->except(['show', 'destroy']);
+    Route::get('/estoque/analise', [\App\Http\Controllers\PedidoCompraController::class, 'analise'])->name('estoque.analise');
+    Route::get('/pedidos-compra', [\App\Http\Controllers\PedidoCompraController::class, 'index'])->name('pedidos-compra.index');
+    Route::post('/pedidos-compra', [\App\Http\Controllers\PedidoCompraController::class, 'store'])->name('pedidos-compra.store');
+    Route::get('/pedidos-compra/{pedido}', [\App\Http\Controllers\PedidoCompraController::class, 'show'])->name('pedidos-compra.show');
+    Route::get('/pedidos-compra/{pedido}/imprimir', [\App\Http\Controllers\PedidoCompraController::class, 'imprimir'])->name('pedidos-compra.imprimir');
+    Route::put('/pedidos-compra/{pedido}', [\App\Http\Controllers\PedidoCompraController::class, 'update'])->name('pedidos-compra.update');
+    Route::post('/pedidos-compra/{pedido}/{acao}', [\App\Http\Controllers\PedidoCompraController::class, 'acao'])->whereIn('acao', ['enviado', 'cancelar', 'receber'])->name('pedidos-compra.acao');
     Route::resource('compras', CompraController::class)->only(['index', 'store', 'show', 'destroy']);
     Route::post('/compras/{compra}/lancar', [CompraController::class, 'lancar'])->name('compras.lancar');
     Route::get('/compras/{compra}/xml', [CompraController::class, 'xml'])->name('compras.xml');
