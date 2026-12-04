@@ -35,6 +35,7 @@
             <h2>Agenda e lembretes</h2>
             <ol class="mt-3 list-decimal space-y-2 pl-5">
                 <li>Em <strong>Agenda</strong>, clique em <strong>+ Agendar</strong> no dia desejado. Selecione um cliente ou escreva o nome de quem ainda não tem cadastro. Informe serviço, data, hora e duração.</li>
+                <li>Embaixo de cada dia aparecem também as <strong>entregas previstas</strong> das OS abertas (azul), as <strong>revisões preventivas</strong> que vencem no dia (amarelo, clique para agendar) e os <strong>aniversários</strong> dos clientes (vermelho, com botão de Parabéns pelo WhatsApp).</li>
                 <li>Use <strong>Confirmou</strong> quando o cliente confirmar, <strong>Chegou</strong> ao receber o veículo e <strong>Não veio</strong> para registrar a falta. Se o veículo já estiver vinculado, use <strong>Chegou: abrir OS</strong> para abrir a ordem.</li>
                 <li>Em <strong>Catálogo de serviços</strong>, informe o prazo de revisão nos serviços que precisam de retorno. Ao entregar o veículo, o AutoConfiança gera o lembrete para os serviços aplicáveis.</li>
                 <li>Em <strong>Lembretes de revisão</strong> ficam as trocas de óleo e revisões que estão vencendo. Com o WhatsApp automático ligado, o sistema avisa o cliente sozinho (veja o próximo tópico). Use <strong>Agendar</strong> para marcar o retorno quando o cliente pedir. Sem o WhatsApp automático, clique em <strong>Abrir WhatsApp</strong>, envie a mensagem pronta e depois clique em <strong>Confirmar envio</strong>.</li>

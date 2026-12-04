@@ -36,6 +36,7 @@ class AgendaController extends Controller
             'dias' => collect(range(0, 5))->map(fn ($i) => $inicio->copy()->addDays($i)),
             'porDia' => Agendamento::with(['veiculo', 'cliente'])->whereBetween('inicio', [$inicio, $fim])->orderBy('inicio')->get()
                 ->groupBy(fn ($a) => $a->inicio->toDateString()),
+            'extras' => $this->extrasDaSemana($inicio, $fim),
             'novo' => $this->novo($request),
             'solicitacoes' => AgendaSolicitacao::with(['veiculo', 'cliente'])->where('status', 'pendente')->oldest('id')->paginate(15, ['*'], 'pedidos')->withQueryString(),
             'clientes' => Cliente::orderBy('nome')->get(['id', 'nome', 'whatsapp', 'telefone']),
@@ -145,6 +146,34 @@ class AgendaController extends Controller
         }
 
         return $a;
+    }
+
+    /**
+     * O que aparece na agenda além dos agendamentos (como no sistema antigo):
+     * previsões de entrega das OS abertas, revisões preventivas e aniversários.
+     */
+    private function extrasDaSemana(Carbon $inicio, Carbon $fim): array
+    {
+        $dias = collect(range(0, 5))->map(fn ($i) => $inicio->copy()->addDays($i));
+        $entregas = OrdemServico::with(['veiculo', 'cliente'])
+            ->whereIn('status', array_map(fn ($s) => $s->value, \App\Support\StatusOs::emAberto()))
+            ->whereBetween('previsao_entrega', [$inicio, $fim])->orderBy('previsao_entrega')->get()
+            ->groupBy(fn ($o) => $o->previsao_entrega->toDateString());
+        $revisoes = Lembrete::with(['veiculo', 'cliente'])->where('status', 'pendente')
+            ->whereBetween('data_prevista', [$inicio->toDateString(), $fim->format('Y-m-d 23:59:59')])->orderBy('data_prevista')->get()
+            ->groupBy(fn ($l) => $l->data_prevista->toDateString());
+        $aniversarios = Cliente::whereNotNull('nascimento')
+            ->where(function ($q) use ($dias) {
+                foreach ($dias as $d) {
+                    $q->orWhere(fn ($w) => $w->whereMonth('nascimento', $d->month)->whereDay('nascimento', $d->day));
+                }
+            })->orderBy('nome')->get(['id', 'nome', 'nascimento', 'whatsapp', 'telefone']);
+
+        return $dias->mapWithKeys(fn ($d) => [$d->toDateString() => [
+            'entregas' => $entregas->get($d->toDateString(), collect()),
+            'revisoes' => $revisoes->get($d->toDateString(), collect()),
+            'aniversarios' => $aniversarios->filter(fn ($c) => $c->nascimento->format('m-d') === $d->format('m-d'))->values(),
+        ]])->all();
     }
 
     public function store(Request $request)

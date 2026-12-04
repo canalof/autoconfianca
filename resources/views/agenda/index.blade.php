@@ -135,6 +135,28 @@
                             <p class="rounded-md border border-dashed border-linha bg-white px-2 py-3 text-center text-xs text-suave">Sem agendamentos</p>
                         @endforelse
                     </div>
+                    @php $ex = $extras[$dia->toDateString()] ?? ['entregas' => collect(), 'revisoes' => collect(), 'aniversarios' => collect()]; @endphp
+                    @if ($ex['entregas']->isNotEmpty() || $ex['revisoes']->isNotEmpty() || $ex['aniversarios']->isNotEmpty())
+                        <div class="mt-2 space-y-1 text-xs">
+                            @foreach ($ex['entregas'] as $o)
+                                <a href="{{ route('os.show', $o) }}" class="block truncate rounded border-l-4 border-marca bg-white px-2 py-1 hover:underline" title="Previsão de entrega">
+                                    <strong>Entrega {{ $o->previsao_entrega->format('H:i') }}</strong> · OS {{ $o->numeroFormatado() }} {{ $o->veiculo->placaFormatada() }} {{ $o->cliente?->nome }}
+                                </a>
+                            @endforeach
+                            @foreach ($ex['revisoes'] as $l)
+                                <a href="{{ route('agenda.index', ['semana' => $inicio->toDateString(), 'dia' => $dia->toDateString(), 'lembrete' => $l->id]) }}#form-agenda" class="block truncate rounded border-l-4 border-amber-500 bg-white px-2 py-1 hover:underline" title="Revisão preventiva: clique para agendar">
+                                    <strong>Revisão</strong> · {{ $l->veiculo?->placaFormatada() }} {{ $l->cliente?->nome }} · {{ $l->descricao }}
+                                </a>
+                            @endforeach
+                            @foreach ($ex['aniversarios'] as $c)
+                                @php $fone = preg_replace('/\D/', '', (string) ($c->whatsapp ?: $c->telefone)); $fone = strlen($fone) < 10 ? null : (strlen($fone) <= 11 ? '55'.$fone : $fone); @endphp
+                                <div class="flex items-center justify-between gap-1 rounded border-l-4 border-sinal bg-white px-2 py-1">
+                                    <a href="{{ route('clientes.show', $c) }}" class="truncate hover:underline"><strong>Aniversário</strong> · {{ $c->nome }}</a>
+                                    @if ($fone)<a href="https://wa.me/{{ $fone }}?text={{ rawurlencode('Olá, '.explode(' ', trim($c->nome))[0].'! A equipe da '.auth()->user()->empresa->nome_fantasia.' deseja um feliz aniversário!') }}" target="_blank" rel="noopener" class="shrink-0 text-marca hover:underline">Parabéns</a>@endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                     @can('agenda.editar')
                         @if (! $dia->isPast() || $dia->isToday())
                             <a href="{{ route('agenda.index', ['semana' => $inicio->toDateString(), 'dia' => $dia->toDateString()]) }}#form-agenda" class="btn btn-sm mt-2 w-full" aria-label="Agendar para {{ $dia->format('d/m') }}">+ Agendar</a>
