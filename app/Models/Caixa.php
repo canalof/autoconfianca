@@ -43,8 +43,8 @@ class Caixa extends Model
     /** @return array<string,int> total por forma (só entradas de recebimento) */
     public function recebidoPorForma(): array
     {
-        $entra = $this->movimentos()->where('tipo', 'recebimento')->selectRaw('forma, sum(valor_centavos) as total')->groupBy('forma')->pluck('total', 'forma');
-        $sai = $this->movimentos()->where('tipo', 'estorno')->selectRaw('forma, sum(valor_centavos) as total')->groupBy('forma')->pluck('total', 'forma');
+        $entra = $this->movimentos()->reorder()->where('tipo', 'recebimento')->selectRaw('forma, sum(valor_centavos) as total')->groupBy('forma')->pluck('total', 'forma');
+        $sai = $this->movimentos()->reorder()->where('tipo', 'estorno')->selectRaw('forma, sum(valor_centavos) as total')->groupBy('forma')->pluck('total', 'forma');
 
         return self::saldoLiquidoPorForma($entra->all(), $sai->all());
     }
