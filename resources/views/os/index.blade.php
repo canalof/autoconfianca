@@ -19,9 +19,10 @@
 
     @if ($visao === 'patio')
         @if ($colunas->flatten()->isEmpty())
-            <div class="card px-5 py-14 text-center">
-                <p class="text-lg font-semibold">Nenhum carro no pátio agora.</p>
-                <p class="mt-1 text-suave">Quando um carro chegar, digite a placa na Recepção e abra a OS.</p>
+            <div class="card">
+                <x-vazio titulo="Nenhum carro no pátio agora" texto="Quando um carro chegar, digite a placa na Recepção e abra a OS." icone="M5 16h14l-1.5-5.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5zM7 16v2M17 16v2M7.5 13h.01M16.5 13h.01">
+                    @can('os.editar')<a href="{{ route('recepcao') }}" class="btn-primario">Receber um carro</a>@endcan
+                </x-vazio>
             </div>
         @else
             <div class="-mx-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:px-0">
@@ -38,19 +39,35 @@
                     @foreach ($grupos as [$st, $estados])
                         @php $lista = collect($estados)->flatMap(fn ($e) => $colunas->get($e->value, collect()))->sortByDesc('id')->values(); @endphp
                         <section class="flex flex-col rounded-lg bg-[#e8eaed] p-2" aria-label="{{ $st->rotulo() }}">
+                            @php
+                                $corCol = match ($st) {
+                                    StatusOs::Pronta => ['bg-ok', 'border-l-ok'],
+                                    StatusOs::Orcamento, StatusOs::Aguardando => ['bg-[#e0a100]', 'border-l-[#e0a100]'],
+                                    StatusOs::Aprovada => ['bg-[#6b3fc4]', 'border-l-[#6b3fc4]'],
+                                    default => ['bg-marca', 'border-l-marca'],
+                                };
+                            @endphp
                             <h2 class="flex items-center justify-between px-2 py-1.5 text-[15px]">
-                                {{ $st->rotulo() }}
+                                <span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full {{ $corCol[0] }}"></span>{{ $st->rotulo() }}</span>
                                 <span class="rounded-full bg-white px-2 text-sm font-semibold text-suave">{{ $lista->count() }}</span>
                             </h2>
-                            <div class="mt-1 space-y-2">
+                            <div @class(['mt-1 grid gap-2', 'xl:grid-cols-2' => count($grupos) <= 3])>
                                 @foreach ($lista as $os)
-                                    <div class="rounded-md border border-linha bg-white p-3 hover:border-asfalto-3">
+                                    @php
+                                        $diasPatio = (int) $os->created_at->copy()->startOfDay()->diffInDays(today());
+                                        $corPatio = $diasPatio >= 7 ? 'bg-[#fcecea] text-erro' : ($diasPatio >= 3 ? 'bg-[#fff3d6] text-[#a35d00]' : 'bg-[#f1efeb] text-suave');
+                                    @endphp
+                                    <div class="rounded-lg border border-l-4 border-linha {{ $corCol[1] }} bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                                     <a href="{{ route('os.show', $os) }}" class="block">
                                         <div class="flex items-center justify-between gap-2">
                                             <x-placa :placa="$os->veiculo->placa" />
-                                            <span class="text-sm text-suave">#{{ $os->numero }}</span>
+                                            <span class="text-sm font-semibold text-suave">#{{ $os->numero }}</span>
                                         </div>
-                                        <div class="mt-2 truncate font-semibold">{{ $os->veiculo->descricao() ?: 'Modelo não informado' }}</div>
+                                        <div class="mt-2 flex items-center gap-1.5">
+                                            @if ($os->veiculo->marca)<span class="rounded bg-asfalto px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{{ \Illuminate\Support\Str::limit($os->veiculo->marca, 10, '') }}</span>@endif
+                                            <span class="truncate font-semibold">{{ $os->veiculo->exists ? ($os->veiculo->modelo ?: $os->veiculo->descricao() ?: 'Modelo não informado') : 'Venda balcão' }}</span>
+                                        </div>
+                                        <div class="mt-1"><span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold {{ $corPatio }}"><svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>{{ $diasPatio === 0 ? 'Entrou hoje' : ($diasPatio === 1 ? 'Há 1 dia' : 'Há '.$diasPatio.' dias') }}</span></div>
                                         <div class="truncate text-sm text-suave">{{ $os->cliente?->nome ?? 'Sem cliente' }}</div>
                                         <div class="mt-2 flex items-center justify-between text-sm">
                                             <span class="font-semibold">{{ Dinheiro::formatar($os->total_centavos) }}</span>

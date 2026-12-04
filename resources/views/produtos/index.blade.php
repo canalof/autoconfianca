@@ -52,7 +52,7 @@
                     <td class="whitespace-nowrap text-right font-semibold">{{ Dinheiro::formatar($p->preco_centavos) }}</td>
                 </tr>
             @empty
-                <tr><td colspan="8" class="py-10 text-center text-suave">Nenhum produto. Cadastre manualmente ou importe o XML de uma nota de compra.</td></tr>
+                <tr><td colspan="8">@if ($temFiltro)<x-vazio titulo="Nenhum produto com esses filtros" texto="Tente outra palavra, código ou o nome do carro."><a href="{{ route('produtos.index') }}" class="btn">Limpar filtros</a></x-vazio>@else<x-vazio titulo="Nenhum produto ainda" texto="Cadastre manualmente ou importe o XML de uma nota de compra." icone="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8">@can('estoque.editar')<a href="{{ route('produtos.create') }}" class="btn-primario">Cadastrar produto</a>@endcan</x-vazio>@endif</td></tr>
             @endforelse
             </tbody>
         </table>

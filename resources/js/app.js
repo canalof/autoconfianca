@@ -580,3 +580,15 @@ if (abasOs) {
         if (aba) { mostrar(aba, false); requestAnimationFrame(() => alvo.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
     });
 }
+
+// Aviso de sucesso no canto: some depois de 6s (pausa com o mouse em cima) e fecha no X.
+document.querySelectorAll('[data-toast]').forEach((t) => {
+    const fechar = () => { t.style.opacity = '0'; t.style.transform = 'translateY(-8px)'; setTimeout(() => t.remove(), 300); };
+    t.querySelector('[data-toast-fechar]')?.addEventListener('click', fechar);
+    const barra = t.querySelector('[data-toast-barra]');
+    if (!t.hasAttribute('data-toast-sumir')) { barra?.remove(); return; }
+    let resta = 6000, inicio = Date.now(), timer = setTimeout(fechar, resta);
+    if (barra) { barra.style.transition = `transform ${resta}ms linear`; requestAnimationFrame(() => { barra.style.transform = 'scaleX(0)'; }); }
+    t.addEventListener('mouseenter', () => { clearTimeout(timer); resta -= Date.now() - inicio; if (barra) { const s = getComputedStyle(barra).transform; barra.style.transition = 'none'; barra.style.transform = s; } });
+    t.addEventListener('mouseleave', () => { inicio = Date.now(); timer = setTimeout(fechar, resta); if (barra) { barra.style.transition = `transform ${resta}ms linear`; barra.style.transform = 'scaleX(0)'; } });
+});

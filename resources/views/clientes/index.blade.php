@@ -47,8 +47,12 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="py-10 text-center text-suave">
-                    @if ($busca) Nenhum cliente encontrado para “{{ $busca }}”. @else Nenhum cliente cadastrado ainda. @endif
+                <tr><td colspan="6">
+                    @if ($busca)
+                        <x-vazio :titulo="'Nenhum cliente encontrado para “'.$busca.'”'" texto="Confira a grafia ou busque pelo telefone ou CPF."><a href="{{ route('clientes.index') }}" class="btn">Limpar busca</a></x-vazio>
+                    @else
+                        <x-vazio titulo="Nenhum cliente ainda" texto="Cadastre o primeiro cliente ou importe a lista do sistema antigo." icone="M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21c0-4 4-6 8-6s8 2 8 6">@can('clientes.editar')<a href="{{ route('clientes.create') }}" class="btn-primario">Cadastrar o primeiro</a>@endcan</x-vazio>
+                    @endif
                 </td></tr>
             @endforelse
             </tbody>

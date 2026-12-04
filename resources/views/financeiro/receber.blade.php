@@ -59,7 +59,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="4" class="py-10 text-center text-suave">Nada por aqui.</td></tr>
+                <tr><td colspan="4"><x-vazio titulo="Nada por aqui" texto="Nenhuma conta a receber nesta lista." icone="M20 6L9 17l-5-5" /></td></tr>
             @endforelse
             </tbody>
         </table>

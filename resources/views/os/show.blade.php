@@ -43,19 +43,47 @@
                 @if ($podeEditar && $st->noPatio())<a href="{{ route('os.edit', $os) }}" class="btn btn-sm">Editar OS</a>@endif
             </div>
         </div>
-        <dl class="grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-[15px] sm:grid-cols-4 lg:grid-cols-6 [&_dt]:text-xs [&_dt]:text-suave [&_dd]:font-medium">
-            <div><dt>Placa</dt><dd><x-placa :placa="$os->veiculo->placa" /></dd></div>
-            <div><dt>Veículo</dt><dd>@if ($os->veiculo->exists)<a href="{{ route('veiculos.show', $os->veiculo) }}" class="hover:underline">{{ $os->veiculo->descricao() ?: 'Não informado' }}</a>@else Venda balcão (sem carro) @endif</dd></div>
-            <div><dt>Hodômetro</dt><dd>{{ $os->km_entrada ? number_format($os->km_entrada, 0, ',', '.') : '—' }}</dd></div>
-            <div><dt>Ano</dt><dd>{{ $os->veiculo->ano_modelo ?: ($os->veiculo->ano_fabricacao ?: '—') }}</dd></div>
-            <div class="col-span-2"><dt>Cliente</dt><dd>@if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}" class="hover:underline">{{ $os->cliente->nome }}</a>@if ($os->cliente->documentoFormatado()) <span class="font-normal text-suave">· {{ $os->cliente->documentoFormatado() }}</span>@endif @else — @endif</dd></div>
-            <div><dt>Responsável</dt><dd>{{ $os->mecanico?->name ?? 'A definir' }}</dd></div>
-            <div><dt>Como conheceu</dt><dd>{{ $os->origem ?? '—' }}</dd></div>
-            <div><dt>Início</dt><dd>{{ $os->created_at->format('d/m/Y H:i') }}</dd></div>
-            <div><dt>Previsão</dt><dd>{{ $os->previsao_entrega?->format('d/m/Y H:i') ?? 'A definir' }}</dd></div>
-            <div><dt>Telefone</dt><dd>{{ $os->cliente ? (\App\Support\Telefone::formatar($os->cliente->whatsapp ?: $os->cliente->telefone) ?: '—') : '—' }}</dd></div>
-            <div><dt>Total</dt><dd class="text-lg">{{ $os->totalFormatado() }}</dd></div>
-        </dl>
+        @php
+            $icOs = [
+                'carro' => 'M5 16h14l-1.5-5.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5zM7 16v2M17 16v2',
+                'km' => 'M12 14l4-4M3.3 17a9 9 0 1 1 17.4 0',
+                'ano' => 'M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
+                'cliente' => 'M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21c0-4 4-6 8-6s8 2 8 6',
+                'chave' => 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z',
+                'origem' => 'M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z',
+                'inicio' => 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+                'previsao' => 'M20 6L9 17l-5-5',
+                'fone' => 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z',
+            ];
+            $campo = fn ($ic) => '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'.$icOs[$ic].'"/></svg>';
+            $atrasada = $os->previsao_entrega && $os->previsao_entrega->isPast() && $st->noPatio() && $st !== StatusOs::Pronta;
+            $pecasOs = (int) $os->itens->where('tipo', 'peca')->where('situacao', '<>', 'recusado')->sum('total_centavos');
+            $servicosOs = (int) $os->itens->where('tipo', 'servico')->where('situacao', '<>', 'recusado')->sum('total_centavos');
+        @endphp
+        <div class="flex flex-col lg:flex-row">
+            <div class="flex shrink-0 items-center gap-4 border-b border-linha px-4 py-3 lg:border-b-0 lg:border-r">
+                <x-placa :placa="$os->veiculo->placa" tamanho="md" />
+                <div class="min-w-0">
+                    <div class="text-lg font-semibold leading-tight">@if ($os->veiculo->exists)<a href="{{ route('veiculos.show', $os->veiculo) }}" class="hover:underline">{{ $os->veiculo->descricao() ?: 'Modelo não informado' }}</a>@else Venda balcão @endif</div>
+                    <div class="text-sm text-suave">{{ $os->veiculo->exists ? 'Ano '.($os->veiculo->ano_modelo ?: ($os->veiculo->ano_fabricacao ?: '—')).' · '.($os->km_entrada ? number_format($os->km_entrada, 0, ',', '.').' km' : 'km não informado') : 'Sem carro na oficina' }}</div>
+                </div>
+            </div>
+            <dl class="grid flex-1 grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-[15px] sm:grid-cols-3 [&_dt]:flex [&_dt]:items-center [&_dt]:gap-1 [&_dt]:text-xs [&_dt]:text-suave [&_dd]:font-medium">
+                <div class="col-span-2 sm:col-span-1"><dt>{!! $campo('cliente') !!} Cliente</dt><dd class="truncate">@if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}" class="hover:underline">{{ $os->cliente->nome }}</a>@else — @endif</dd></div>
+                <div><dt>{!! $campo('fone') !!} Telefone</dt><dd>{{ $os->cliente ? (\App\Support\Telefone::formatar($os->cliente->whatsapp ?: $os->cliente->telefone) ?: '—') : '—' }}</dd></div>
+                <div><dt>{!! $campo('chave') !!} Responsável</dt><dd class="truncate">{{ $os->mecanico?->name ?? 'A definir' }}</dd></div>
+                <div><dt>{!! $campo('inicio') !!} Início</dt><dd>{{ $os->created_at->format('d/m/Y H:i') }} <span class="text-xs font-normal text-suave">({{ $os->created_at->diffForHumans(null, true) }})</span></dd></div>
+                <div><dt>{!! $campo('previsao') !!} Previsão</dt><dd @class(['text-erro' => $atrasada])>{{ $os->previsao_entrega?->format('d/m/Y H:i') ?? 'A definir' }}@if ($atrasada) <span class="rotulo ml-1 border-[#ecc3bf] bg-[#fcecea] text-erro">atrasada</span>@endif</dd></div>
+                <div><dt>{!! $campo('origem') !!} Como conheceu</dt><dd>{{ $os->origem ?? '—' }}</dd></div>
+                @if ($os->cliente?->documentoFormatado())<div class="col-span-2 sm:col-span-3"><dt>CPF/CNPJ</dt><dd class="font-normal text-suave">{{ $os->cliente->documentoFormatado() }}</dd></div>@endif
+            </dl>
+            <div class="flex min-w-[220px] flex-col justify-center gap-1 rounded-b-xl bg-gradient-to-br from-marca-2 to-marca px-5 py-4 text-white lg:rounded-r-xl lg:rounded-bl-none">
+                <div class="text-xs uppercase tracking-wide text-white/75">Total da OS</div>
+                <div class="text-3xl font-bold">{{ $os->totalFormatado() }}</div>
+                <div class="text-sm text-white/80">Peças {{ Dinheiro::formatar($pecasOs) }} · Serviços {{ Dinheiro::formatar($servicosOs) }}</div>
+                @if ($os->recebido_em)<span class="mt-1 w-fit rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold">Pago em {{ $os->recebido_em->format('d/m') }}</span>@endif
+            </div>
+        </div>
     </div>
 
 
@@ -210,7 +238,12 @@
                                     @if ($pendentes->isNotEmpty() && $podeEditar)
                                         <td>@if ($item->situacao === 'pendente')<input type="checkbox" name="itens[]" value="{{ $item->id }}" form="form-aprovar" class="h-5 w-5 accent-asfalto" checked aria-label="Aprovar {{ $item->descricao }}">@endif</td>
                                     @endif
-                                    <td>
+                                    <td @class(['border-l-4', 'border-l-[#e0a100]' => $item->tipo === 'peca', 'border-l-marca' => $item->tipo !== 'peca'])>
+                                        <div class="flex items-start gap-2.5">
+                                        <span @class(['mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md', 'bg-[#fff3d6] text-[#a35d00]' => $item->tipo === 'peca', 'bg-marca-claro text-marca' => $item->tipo !== 'peca']) title="{{ $item->tipo === 'peca' ? 'Peça' : 'Serviço' }}">
+                                            @if ($item->tipo === 'peca')<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg>@else<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>@endif
+                                        </span>
+                                        <div class="min-w-0 flex-1">
                                         <div @class(['font-medium', 'line-through' => $item->situacao === 'recusado'])>{{ $item->descricao }}</div>
                                         @if ($podeEditar && $st->aceitaItens() && $item->situacao !== 'recusado')
                                             <details class="mt-1">
@@ -230,6 +263,9 @@
                                         <div class="text-xs text-suave">
                                             {{ $item->tipo === 'peca' ? 'Peça' : 'Serviço' }}
                                             · @if($item->situacao === 'aprovado')<span class="text-ok">aprovado</span>@elseif($item->situacao === 'recusado')<span class="text-erro">recusado pelo cliente</span>@else<span class="text-sinal-escuro">aguardando aprovação</span>@endif
+                                            @if ($item->mecanico_id && $item->mecanico) · {{ $item->mecanico->name }}@endif
+                                        </div>
+                                        </div>
                                         </div>
                                     </td>
                                     <td class="text-right">{{ $item->quantidadeFormatada() }}</td>
