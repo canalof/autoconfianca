@@ -72,24 +72,36 @@
             </div>
         @endif
     @else
-        <form class="mb-4 flex flex-wrap gap-2" role="search">
+        @php $temFiltro = $busca || $status || collect($f)->filter()->isNotEmpty(); @endphp
+        <form class="card card-corpo mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6" role="search">
             <input type="hidden" name="visao" value="todas">
-            <label class="sr-only" for="busca">Buscar OS</label>
-            <input id="busca" name="busca" value="{{ $busca }}" class="input max-w-xs" placeholder="Número, placa ou cliente">
-            <label class="sr-only" for="status">Situação</label>
-            <select id="status" name="status" class="input w-auto">
-                <option value="">Todas as situações</option>
-                @foreach (StatusOs::cases() as $s)
-                    <option value="{{ $s->value }}" @selected($status === $s)>{{ $s->rotulo() }}</option>
-                @endforeach
-            </select>
-            <button class="btn">Buscar</button>
-            @if ($busca || $status)<a href="{{ route('os.index', ['visao' => 'todas']) }}" class="btn">Limpar</a>@endif
+            <label class="campo lg:col-span-2"><span>Nº, placa ou cliente</span><input name="busca" value="{{ $busca }}" class="input" placeholder="Ex.: 2258, BWW0B92, Maria"></label>
+            <label class="campo"><span>CPF/CNPJ</span><input name="documento" value="{{ $f['documento'] }}" class="input" inputmode="numeric"></label>
+            <label class="campo"><span>Veículo</span><input name="veiculo" value="{{ $f['veiculo'] }}" class="input" placeholder="Ex.: Onix"></label>
+            <label class="campo"><span>Chassi</span><input name="chassi" value="{{ $f['chassi'] }}" class="input"></label>
+            <label class="campo"><span>Situação</span>
+                <select name="situacao" class="input">
+                    <option value="">Todas</option>
+                    @foreach (['abertas' => 'Em aberto', 'fechadas' => 'Fechadas (aguardando retirada)', 'finalizadas' => 'Finalizadas (entregues)', 'canceladas' => 'Canceladas'] as $v => $r)<option value="{{ $v }}" @selected($f['situacao'] === $v)>{{ $r }}</option>@endforeach
+                </select>
+            </label>
+            <label class="campo"><span>De</span><input type="date" name="de" value="{{ $f['de']?->format('Y-m-d') }}" class="input"></label>
+            <label class="campo"><span>Até</span><input type="date" name="ate" value="{{ $f['ate']?->format('Y-m-d') }}" class="input"></label>
+            <label class="campo"><span>Responsável</span>
+                <select name="responsavel" class="input"><option value="">Todos</option>@foreach ($mecanicos as $m)<option value="{{ $m->id }}" @selected($f['responsavel'] === $m->id)>{{ $m->name }}</option>@endforeach</select>
+            </label>
+            <label class="campo"><span>Como conheceu</span>
+                <select name="origem" class="input"><option value="">Todas</option>@foreach (\App\Models\OrdemServico::ORIGENS as $o)<option @selected($f['origem'] === $o)>{{ $o }}</option>@endforeach</select>
+            </label>
+            <div class="flex items-end gap-2 lg:col-span-2">
+                <button class="btn-primario">Buscar</button>
+                @if ($temFiltro)<a href="{{ route('os.index', ['visao' => 'todas']) }}" class="btn">Limpar</a>@endif
+            </div>
         </form>
 
         <div class="card overflow-x-auto">
             <table class="tabela">
-                <thead><tr><th>OS</th><th>Placa</th><th class="hidden md:table-cell">Veículo</th><th>Cliente</th><th>Situação</th><th class="hidden sm:table-cell">Aberta em</th><th class="text-right">Total</th></tr></thead>
+                <thead><tr><th>OS</th><th class="hidden sm:table-cell">Data</th><th>Placa</th><th class="hidden md:table-cell">Veículo</th><th>Cliente</th><th class="hidden lg:table-cell">Responsável</th><th>Situação</th><th class="text-right">Total</th></tr></thead>
                 <tbody>
                 @forelse ($ordens as $os)
                     <tr>
@@ -104,15 +116,16 @@
                                 @endcan
                             @endif
                         </td>
+                        <td class="hidden whitespace-nowrap text-sm sm:table-cell">{{ $os->created_at->format('d/m/y') }}<div class="text-suave">{{ $os->created_at->format('H:i') }}{{ $os->entregue_em ? ' – '.$os->entregue_em->format('H:i') : '' }}</div></td>
                         <td><x-placa :placa="$os->veiculo->placa" /></td>
                         <td class="hidden md:table-cell">{{ $os->veiculo->descricao() }}</td>
-                        <td>{{ $os->cliente?->nome ?? '—' }}</td>
+                        <td>{{ $os->cliente?->nome ?? '—' }}@if($os->origem)<div class="text-xs text-suave">{{ $os->origem }}</div>@endif</td>
+                        <td class="hidden text-sm lg:table-cell">{{ $os->mecanico?->name ?? '—' }}</td>
                         <td><span class="rotulo {{ $os->status->cor() }}">{{ $os->status->rotulo() }}</span></td>
-                        <td class="hidden whitespace-nowrap sm:table-cell">{{ $os->created_at->format('d/m/Y') }}</td>
                         <td class="whitespace-nowrap text-right font-semibold">{{ Dinheiro::formatar($os->total_centavos) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="py-10 text-center text-suave">Nenhuma OS encontrada.</td></tr>
+                    <tr><td colspan="8" class="py-10 text-center text-suave">Nenhuma OS encontrada.</td></tr>
                 @endforelse
                 </tbody>
             </table>

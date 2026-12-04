@@ -30,10 +30,18 @@
                 <a href="{{ route('veiculos.show', $os->veiculo) }}" class="hover:underline">{{ $os->veiculo->descricao() ?: 'Modelo não informado' }}</a>
                 @if ($os->cliente) · <a href="{{ route('clientes.show', $os->cliente) }}" class="hover:underline">{{ $os->cliente->nome }}</a>@endif
             </p>
-            <p class="mt-2 text-sm"><span class="text-suave">Previsão de entrega</span> <strong>{{ $os->previsao_entrega?->format('d/m/Y H:i') ?? 'A definir' }}</strong></p>
+            <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                <span><span class="text-suave">Aberta</span> <strong>{{ $os->created_at->format('d/m/Y H:i') }}</strong></span>
+                <span><span class="text-suave">Previsão</span> <strong>{{ $os->previsao_entrega?->format('d/m/Y H:i') ?? 'A definir' }}</strong></span>
+                <span><span class="text-suave">Km</span> <strong>{{ $os->km_entrada ? number_format($os->km_entrada, 0, ',', '.') : '—' }}</strong></span>
+                <span><span class="text-suave">Responsável</span> <strong>{{ $os->mecanico?->name ?? 'A definir' }}</strong></span>
+                @if ($os->origem)<span><span class="text-suave">Origem</span> <strong>{{ $os->origem }}</strong></span>@endif
+            </p>
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('os.imprimir', $os) }}" target="_blank" class="btn">Imprimir</a>
+            <a href="{{ route('veiculos.show', $os->veiculo) }}" class="btn">Histórico da placa</a>
+            @if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}" class="btn">Histórico do cliente</a>@endif
             <a href="#conversa-interna" class="btn">Conversa interna</a>
             @can('mobilidade.ver')
                 <a href="{{ route('mobilidade.index', ['os' => $os->id]) }}" class="btn">Retirada</a>
@@ -236,6 +244,9 @@
                             @endif
                         </div>
                         <dl class="min-w-[220px] space-y-1 text-[15px]">
+                            @php $tPecas = $os->totalPorTipo('peca'); $tServ = $os->totalPorTipo('servico'); $tBase = max(1, $tPecas + $tServ); @endphp
+                            <div class="flex justify-between gap-6 text-sm"><dt class="text-suave">Peças</dt><dd>{{ Dinheiro::formatar($tPecas) }} <span class="text-suave">({{ number_format($tPecas / $tBase * 100, 0) }}%)</span></dd></div>
+                            <div class="flex justify-between gap-6 text-sm"><dt class="text-suave">Serviços</dt><dd>{{ Dinheiro::formatar($tServ) }} <span class="text-suave">({{ number_format($tServ / $tBase * 100, 0) }}%)</span></dd></div>
                             <div class="flex justify-between gap-6"><dt class="text-suave">Subtotal</dt><dd>{{ Dinheiro::formatar($os->subtotal()) }}</dd></div>
                             @if ($os->desconto_centavos || ($podeEditar && $st->noPatio()))
                                 <div class="flex items-center justify-between gap-6">
@@ -285,7 +296,7 @@
                                     </label>
                                 @endforeach
                             </div>
-                            @if ($st !== StatusOs::Orcamento && $st !== StatusOs::Aguardando)
+                            @if (! $simples && $st !== StatusOs::Orcamento && $st !== StatusOs::Aguardando)
                                 <span class="text-xs text-suave">Itens novos precisam de aprovação do cliente</span>
                             @endif
                         </div>
@@ -314,7 +325,7 @@
                             </select>
                         </label>
                         </div>
-                        <div class="grid gap-3 sm:grid-cols-[1fr_80px_130px_auto] sm:items-end">
+                        <div class="grid gap-3 sm:grid-cols-[1fr_80px_130px_160px_auto] sm:items-end">
                             <label class="campo"><span>Descrição</span>
                                 <input name="descricao" value="{{ old('descricao') }}" class="input @error('descricao') input-erro @enderror" placeholder="Ex.: Pastilha de freio dianteira" maxlength="200">
                             </label>
@@ -323,6 +334,9 @@
                             </label>
                             <label class="campo"><span>Valor unitário</span>
                                 <input name="valor" value="{{ old('valor') }}" class="input text-right @error('valor') input-erro @enderror" data-mascara="dinheiro" inputmode="decimal" placeholder="0,00">
+                            </label>
+                            <label class="campo"><span>Executor</span>
+                                <select name="mecanico_id" class="input"><option value="">Responsável da OS</option>@foreach($mecanicos as $m)<option value="{{ $m->id }}" @selected((int) old('mecanico_id') === $m->id)>{{ $m->name }}</option>@endforeach</select>
                             </label>
                             <button class="btn-primario">Adicionar</button>
                         </div>

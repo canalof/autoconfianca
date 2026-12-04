@@ -41,14 +41,41 @@ class OrdemServicoController extends Controller
 
         $status = StatusOs::tryFrom((string) $request->query('status'));
         $busca = $request->query('busca');
+        // Filtros como na busca de OS do sistema antigo.
+        $f = [
+            'documento' => preg_replace('/[^0-9A-Za-z]/', '', (string) $request->query('documento')),
+            'veiculo' => trim((string) $request->query('veiculo')),
+            'chassi' => strtoupper(trim((string) $request->query('chassi'))),
+            'de' => $request->date('de'),
+            'ate' => $request->date('ate'),
+            'origem' => in_array($request->query('origem'), OrdemServico::ORIGENS, true) ? $request->query('origem') : null,
+            'responsavel' => (int) $request->query('responsavel') ?: null,
+            'situacao' => in_array($request->query('situacao'), ['abertas', 'fechadas', 'finalizadas', 'canceladas'], true) ? $request->query('situacao') : null,
+        ];
+        $situacoes = [
+            'abertas' => array_map(fn ($s) => $s->value, StatusOs::emAberto()),
+            'fechadas' => [StatusOs::Pronta->value],
+            'finalizadas' => [StatusOs::Entregue->value],
+            'canceladas' => [StatusOs::Cancelada->value],
+        ];
 
         return view('os.index', [
             'visao' => $visao,
             'busca' => $busca,
             'status' => $status,
-            'ordens' => $ordens
+            'f' => $f,
+            'mecanicos' => $this->mecanicos(),
+            'ordens' => $ordens->with('mecanico')
                 ->busca($busca)
                 ->when($status, fn ($q) => $q->where('status', $status->value))
+                ->when($f['situacao'], fn ($q) => $q->whereIn('status', $situacoes[$f['situacao']]))
+                ->when($f['documento'], fn ($q) => $q->whereHas('cliente', fn ($c) => $c->where('cpf_cnpj', 'like', '%'.$f['documento'].'%')))
+                ->when($f['veiculo'], fn ($q) => $q->whereHas('veiculo', fn ($v) => $v->where('modelo', 'like', '%'.$f['veiculo'].'%')->orWhere('marca', 'like', '%'.$f['veiculo'].'%')))
+                ->when($f['chassi'], fn ($q) => $q->whereHas('veiculo', fn ($v) => $v->where('chassi', 'like', '%'.$f['chassi'].'%')))
+                ->when($f['de'], fn ($q) => $q->where('created_at', '>=', $f['de']->startOfDay()))
+                ->when($f['ate'], fn ($q) => $q->where('created_at', '<=', $f['ate']->endOfDay()))
+                ->when($f['origem'], fn ($q) => $q->where('origem', $f['origem']))
+                ->when($f['responsavel'], fn ($q) => $q->where('mecanico_id', $f['responsavel']))
                 ->orderByDesc('numero')->paginate(25)->withQueryString(),
         ]);
     }
@@ -339,6 +366,7 @@ class OrdemServicoController extends Controller
             'observacoes' => ['nullable', 'string', 'max:5000'],
             'previsao_entrega' => ['nullable', 'date'],
             'garantia_dias' => ['nullable', 'integer', 'min:0', 'max:3650'],
+            'origem' => ['nullable', Rule::in(OrdemServico::ORIGENS)],
             'checklist' => ['nullable', 'array'],
         ];
         if ($nova) {

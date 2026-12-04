@@ -25,8 +25,16 @@ class OrdemServico extends Model
     protected $fillable = [
         'veiculo_id', 'cliente_id', 'consultor_id', 'mecanico_id', 'km_entrada', 'combustivel',
         'defeito_relatado', 'diagnostico', 'observacoes', 'checklist', 'desconto_centavos',
-        'previsao_entrega', 'garantia_dias',
+        'previsao_entrega', 'garantia_dias', 'origem',
     ];
+
+    /** "Pesquisa" do sistema antigo: de onde veio o cliente. */
+    public const ORIGENS = ['Já é cliente', 'Indicação', 'Passou em frente', 'Google', 'Instagram', 'Facebook', 'WhatsApp', 'Site', 'Compra coletiva', 'Outros'];
+
+    public function totalPorTipo(string $tipo): int
+    {
+        return (int) $this->itens->where('situacao', '!=', 'recusado')->where('tipo', $tipo)->sum('total_centavos');
+    }
 
     protected $hidden = ['token'];
 

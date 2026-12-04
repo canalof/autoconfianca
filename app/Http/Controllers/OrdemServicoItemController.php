@@ -40,6 +40,7 @@ class OrdemServicoItemController extends Controller
                 }
             }],
             'valor' => ['required', 'integer', 'min:0', 'max:99999999'],
+            'mecanico_id' => ['nullable', Rule::exists('users', 'id')->where('empresa_id', Tenant::id())],
         ], [
             'descricao.required_without_all' => 'Escreva o serviço ou a peça.',
         ], ['valor' => 'valor', 'quantidade' => 'quantidade']);
@@ -66,6 +67,7 @@ class OrdemServicoItemController extends Controller
                     'descricao' => $descricao,
                     'quantidade' => $dados['quantidade'],
                     'valor_unitario_centavos' => $valorInformado ? $dados['valor'] : ($servico?->preco_centavos ?? $produto?->preco_centavos ?? 0),
+                    'mecanico_id' => $dados['mecanico_id'] ?? null,
                     // OS simples: não há aprovação do cliente, o item já entra valendo.
                     'situacao' => \App\Support\ModoOs::simples() ? 'aprovado' : 'pendente',
                 ]);
