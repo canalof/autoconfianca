@@ -84,3 +84,7 @@
     /* Faixa fina da marca usada no topo de cartões de destaque */
     .marca-faixa { background: linear-gradient(90deg, var(--color-marca) 0 72%, var(--color-sinal) 72% 100%); }
 }
+
+/* Abas da OS (como no sistema antigo) */
+.aba-escondida { display: none !important; }
+[data-aba-botao][aria-current="page"] { background: #fff; color: var(--color-texto, #14181f); border-color: var(--color-linha, #dde1e6); border-bottom-color: #fff; box-shadow: inset 0 3px 0 var(--color-marca); }

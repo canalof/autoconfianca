@@ -19,53 +19,44 @@
 @endphp
 <x-app :titulo="'OS '.$os->numeroFormatado()">
     {{-- Cabeçalho --}}
-    <div id="resumo-os" class="card card-corpo mb-4 flex scroll-mt-24 flex-wrap items-start gap-4 border-t-4 border-t-sinal">
-        <x-placa :placa="$os->veiculo->placa" tamanho="md" />
-        <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-3">
-                <h1>OS {{ $os->numeroFormatado() }}</h1>
-                <span class="rotulo {{ $st->cor() }}">{{ $st->rotulo() }}</span>
+    {{-- Cabeçalho em quadro de campos, como na OS do sistema antigo --}}
+    <div id="resumo-os" class="card mb-4 scroll-mt-24 border-t-4 border-t-sinal">
+        <div class="flex flex-wrap items-center gap-3 border-b border-linha px-4 py-3">
+            <h1 class="text-xl">Ordem de serviço {{ $os->numeroFormatado() }}</h1>
+            <span class="rotulo {{ $st->cor() }}">{{ $st->rotulo() }}</span>
+            <div class="ml-auto flex flex-wrap gap-1.5 [&>*]:btn-sm">
+                <a href="{{ route('veiculos.show', $os->veiculo) }}" class="btn btn-sm">Histórico placa</a>
+                @if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}" class="btn btn-sm">Histórico cliente</a>@endif
+                <a href="{{ route('os.imprimir', $os) }}" target="_blank" class="btn btn-sm">Imprimir O.S.</a>
+                @if ($whats)<a href="{{ $whats }}" target="_blank" rel="noopener" class="btn btn-sm">WhatsApp</a>@endif
+                <details class="relative">
+                    <summary class="btn btn-sm cursor-pointer list-none">Mais opções</summary>
+                    <div class="absolute right-0 z-20 mt-1 grid min-w-48 rounded-md border border-linha bg-white py-1 text-[15px] shadow-lg [&>a]:px-3 [&>a]:py-2 [&>a:hover]:bg-marca-claro">
+                        <a href="#conversa-interna">Conversa interna</a>
+                        @can('mobilidade.ver')<a href="{{ route('mobilidade.index', ['os' => $os->id]) }}">Retirada</a>@endcan
+                        @can('locacao.ver')<a href="{{ route('locacao.index', ['os' => $os->id]) }}">Carro reserva</a>@endcan
+                        @can('clientes.editar')@if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}#portal-cliente">Portal do cliente</a>@endif @endcan
+                        @can('auditoria.ver')<a href="{{ route('historico', ['os', $os->id]) }}">Ver alterações</a>@endcan
+                    </div>
+                </details>
+                @if ($podeEditar && $st->noPatio())<a href="{{ route('os.edit', $os) }}" class="btn btn-sm">Editar OS</a>@endif
             </div>
-            <p class="text-suave">
-                <a href="{{ route('veiculos.show', $os->veiculo) }}" class="hover:underline">{{ $os->veiculo->descricao() ?: 'Modelo não informado' }}</a>
-                @if ($os->cliente) · <a href="{{ route('clientes.show', $os->cliente) }}" class="hover:underline">{{ $os->cliente->nome }}</a>@endif
-            </p>
-            <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-                <span><span class="text-suave">Aberta</span> <strong>{{ $os->created_at->format('d/m/Y H:i') }}</strong></span>
-                <span><span class="text-suave">Previsão</span> <strong>{{ $os->previsao_entrega?->format('d/m/Y H:i') ?? 'A definir' }}</strong></span>
-                <span><span class="text-suave">Km</span> <strong>{{ $os->km_entrada ? number_format($os->km_entrada, 0, ',', '.') : '—' }}</strong></span>
-                <span><span class="text-suave">Responsável</span> <strong>{{ $os->mecanico?->name ?? 'A definir' }}</strong></span>
-                @if ($os->origem)<span><span class="text-suave">Origem</span> <strong>{{ $os->origem }}</strong></span>@endif
-            </p>
         </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ route('os.imprimir', $os) }}" target="_blank" class="btn">Imprimir</a>
-            <a href="{{ route('veiculos.show', $os->veiculo) }}" class="btn">Histórico da placa</a>
-            @if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}" class="btn">Histórico do cliente</a>@endif
-            <a href="#conversa-interna" class="btn">Conversa interna</a>
-            @can('mobilidade.ver')
-                <a href="{{ route('mobilidade.index', ['os' => $os->id]) }}" class="btn">Retirada</a>
-            @endcan
-            @can('locacao.ver')
-                <a href="{{ route('locacao.index', ['os' => $os->id]) }}" class="btn">Carro reserva</a>
-            @endcan
-            @can('clientes.editar')
-                @if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}#portal-cliente" class="btn">Portal do cliente</a>@endif
-            @endcan
-            @can('auditoria.ver')<a href="{{ route('historico', ['os', $os->id]) }}" class="btn">Ver histórico</a>@endcan
-            @if ($podeEditar && $st->noPatio())<a href="{{ route('os.edit', $os) }}" class="btn">Editar OS</a>@endif
-            @if ($podeEditar && $st->aceitaItens())<a href="#adicionar-item" class="btn-sinal">Adicionar peça ou serviço</a>@endif
-        </div>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-[15px] sm:grid-cols-4 lg:grid-cols-6 [&_dt]:text-xs [&_dt]:text-suave [&_dd]:font-medium">
+            <div><dt>Placa</dt><dd><x-placa :placa="$os->veiculo->placa" /></dd></div>
+            <div><dt>Veículo</dt><dd><a href="{{ route('veiculos.show', $os->veiculo) }}" class="hover:underline">{{ $os->veiculo->descricao() ?: 'Não informado' }}</a></dd></div>
+            <div><dt>Hodômetro</dt><dd>{{ $os->km_entrada ? number_format($os->km_entrada, 0, ',', '.') : '—' }}</dd></div>
+            <div><dt>Ano</dt><dd>{{ $os->veiculo->ano_modelo ?: ($os->veiculo->ano_fabricacao ?: '—') }}</dd></div>
+            <div class="col-span-2"><dt>Cliente</dt><dd>@if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}" class="hover:underline">{{ $os->cliente->nome }}</a>@if ($os->cliente->documentoFormatado()) <span class="font-normal text-suave">· {{ $os->cliente->documentoFormatado() }}</span>@endif @else — @endif</dd></div>
+            <div><dt>Responsável</dt><dd>{{ $os->mecanico?->name ?? 'A definir' }}</dd></div>
+            <div><dt>Como conheceu</dt><dd>{{ $os->origem ?? '—' }}</dd></div>
+            <div><dt>Início</dt><dd>{{ $os->created_at->format('d/m/Y H:i') }}</dd></div>
+            <div><dt>Previsão</dt><dd>{{ $os->previsao_entrega?->format('d/m/Y H:i') ?? 'A definir' }}</dd></div>
+            <div><dt>Telefone</dt><dd>{{ $os->cliente ? (\App\Support\Telefone::formatar($os->cliente->whatsapp ?: $os->cliente->telefone) ?: '—') : '—' }}</dd></div>
+            <div><dt>Total</dt><dd class="text-lg">{{ $os->totalFormatado() }}</dd></div>
+        </dl>
     </div>
 
-    <nav aria-label="Seções da ordem de serviço" class="sticky top-14 z-10 mb-4 flex gap-2 overflow-x-auto rounded-md border border-linha bg-white p-2 shadow-sm lg:top-0 [&>a]:shrink-0">
-        <a class="btn btn-sm" href="#resumo-os">Resumo</a>
-        <a class="btn btn-sm" href="#itens">{{ $simples ? 'Peças e serviços' : 'Orçamento' }}</a>
-        <a class="btn btn-sm" href="#inspecao">Inspeção</a>
-        <a class="btn btn-sm" href="#fotos">Fotos</a>
-        <a class="btn btn-sm" href="#historico-os">Histórico</a>
-        @if ($mostrarPagamento)<a class="btn-sinal btn-sm" href="#pagamento">{{ $simples && $aberta ? 'Fechar O.S.' : 'Receber' }}</a>@elseif ($st->noPatio())<a class="btn-sinal btn-sm" href="#proximo-passo">{{ $st === StatusOs::Pronta ? 'Retirada' : 'Próxima ação' }}</a>@endif
-    </nav>
 
     {{-- Trilha de etapas --}}
     @if ($st !== StatusOs::Cancelada && $simples)
@@ -168,10 +159,17 @@
         </section>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+    <nav aria-label="Abas da ordem de serviço" class="sticky top-14 z-10 mb-4 flex gap-1 overflow-x-auto border-b border-linha bg-fundo pt-1 lg:top-12 [&>*]:shrink-0" data-abas-barra>
+        @foreach (['pecas' => $simples ? 'Peças e serviços' : 'Orçamento', 'pagamentos' => 'Pagamentos', 'entrada' => 'Entrada e inspeção', 'fotos' => 'Fotos ('.$os->fotos->count().')', 'compras' => 'Compras e garantias', 'historico' => 'Histórico e mais'] as $aba => $nomeAba)
+            <a href="#aba-{{ $aba }}" data-aba-botao="{{ $aba }}" class="-mb-px rounded-t-md border border-transparent px-4 py-2 text-[15px] font-medium text-suave hover:text-texto aria-[current=page]:border-linha aria-[current=page]:border-b-white aria-[current=page]:bg-white aria-[current=page]:text-texto">{{ $nomeAba }}</a>
+        @endforeach
+    </nav>
+
+    {{-- Abas como no sistema antigo (o JS mostra uma por vez; sem JS aparece tudo). --}}
+    <div class="space-y-6" data-abas-os>
         <div class="min-w-0 space-y-6">
             {{-- Itens --}}
-            <section class="card scroll-mt-24" id="itens">
+            <section class="card scroll-mt-24" id="itens" data-aba="pecas">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-linha px-5 py-4">
                     <h2>Serviços e peças</h2>
                     @if ($pendentes->isNotEmpty() && $podeEditar)
@@ -358,7 +356,7 @@
                     $cadastradas = \App\Models\FormaPagamento::ativas();
                     $padraoForma = $cadastradas->firstWhere('tipo', 'pix') ?? $cadastradas->first();
                 @endphp
-                <section class="card border-2 border-asfalto" id="pagamento">
+                <section class="card border-2 border-asfalto" id="pagamento" data-aba="pagamentos">
                     <div class="border-b border-linha px-5 py-4">
                         <h2>{{ $simples && $aberta ? 'Fechar O.S. · ' : '' }}Receber {{ $os->totalFormatado() }}</h2>
                         <p class="text-sm text-suave">Pode dividir em até 3 formas (ex.: parte no PIX e o resto em Desconto). Boleto, a prazo e pagamento em aberto viram contas a receber.@unless($caixaAberto) <strong>O caixa está fechado:</strong> dinheiro só depois de abrir.@endunless</p>
@@ -392,7 +390,7 @@
             @endif
 
             @if ($os->contasReceber->isNotEmpty())
-                <section class="card card-corpo">
+                <section class="card card-corpo" data-aba="pagamentos">
                     <h2 class="mb-3">Pagamento</h2>
                     <ul class="space-y-1 text-[15px]">
                         @foreach ($os->contasReceber as $cr)
@@ -406,7 +404,7 @@
             @endif
 
             @if ($os->aceites->isNotEmpty())
-                <section class="card card-corpo">
+                <section class="card card-corpo" data-aba="pecas">
                     <h2 class="mb-1">Aprovações registradas</h2>
                     <p class="mb-3 text-sm text-suave">Cópia do que foi aprovado em cada momento, com data, origem e versão do orçamento.</p>
                     <ul class="space-y-3 text-[15px]">
@@ -434,7 +432,7 @@
                     $semCusto = $os->itens->where('situacao', 'aprovado')->where('tipo', 'peca')->contains(fn ($i) => ! $i->produto || ! $i->produto->custo_centavos);
                 @endphp
                 @if ($os->itens->where('situacao', 'aprovado')->isNotEmpty())
-                    <section class="card card-corpo">
+                    <section class="card card-corpo" data-aba="pecas">
                         <h2 class="mb-2">Margem desta OS</h2>
                         <dl class="grid grid-cols-3 gap-3 text-[15px]">
                             <div><dt class="text-sm text-suave">Total</dt><dd class="font-semibold">{{ $os->totalFormatado() }}</dd></div>
@@ -451,7 +449,7 @@
                 @php $temServ = $os->itens->where('situacao', 'aprovado')->where('tipo', 'servico')->isNotEmpty(); @endphp
                 @php $temPeca = $os->itens->where('situacao', 'aprovado')->where('tipo', 'peca')->isNotEmpty(); @endphp
                 @php $ativa = fn ($t) => $os->notas->where('tipo', $t)->whereIn('status', ['processando', 'autorizada'])->isNotEmpty(); @endphp
-                <section class="card" id="notas">
+                <section class="card" id="notas" data-aba="pagamentos">
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-linha px-5 py-4">
                         <h2>Notas fiscais</h2>
                         <div class="flex flex-wrap gap-2">
@@ -471,9 +469,9 @@
             @endif
 
             {{-- Fotos --}}
-            @include('os._form-inspecao')
+            <div data-aba="entrada">@include('os._form-inspecao')</div>
             @if ($consultasCnh->isNotEmpty())
-                <section class="card card-corpo">
+                <section class="card card-corpo" data-aba="entrada">
                     <h2>Consultas de CNH vinculadas à OS</h2>
                     <p class="text-sm text-suave">Evidências de homologação. Consulte os detalhes no cadastro do condutor.</p>
                     @foreach ($consultasCnh as $consulta)
@@ -481,10 +479,10 @@
                     @endforeach
                 </section>
             @endif
-            @include('os._laudo-form')
-            @include('os._operacao')
-            @include('os._garantias')
-            <section class="card scroll-mt-24" id="fotos">
+            <div data-aba="entrada">@include('os._laudo-form')</div>
+            <div data-aba="compras">@include('os._operacao')</div>
+            <div data-aba="compras">@include('os._garantias')</div>
+            <section class="card scroll-mt-24" id="fotos" data-aba="fotos">
                 <div class="flex items-center justify-between border-b border-linha px-5 py-4">
                     <h2>Fotos ({{ $os->fotos->count() }})</h2>
                     <span class="text-sm text-suave">O cliente vê as fotos no link do orçamento</span>
@@ -522,8 +520,8 @@
             </section>
         </div>
 
-        <aside class="min-w-0 space-y-6">
-            <section class="card card-corpo">
+        <div class="min-w-0 space-y-6">
+            <section class="card card-corpo" data-aba="entrada">
                 <h2 class="mb-3">Entrada</h2>
                 <dl class="space-y-2 text-[15px]">
                     <div class="flex justify-between gap-4"><dt class="text-suave">Aberta em</dt><dd>{{ $os->created_at->format('d/m/Y H:i') }}</dd></div>
@@ -555,7 +553,7 @@
                 @endif
             </section>
 
-            <section class="card card-corpo">
+            <section class="card card-corpo" data-aba="entrada">
                 <h2 class="mb-3">Diagnóstico</h2>
                 @if ($podeExecutar && $st->noPatio())
                     <form method="post" action="{{ route('os.diagnostico', $os) }}" class="space-y-3">
@@ -579,7 +577,7 @@
                 @endif
             </section>
 
-            <section class="card card-corpo">
+            <section class="card card-corpo" data-aba="historico">
                 <h2 id="historico-os" class="mb-3 scroll-mt-24">Histórico</h2>
                 <ol class="space-y-3 text-[15px]">
                     @foreach ($os->eventos as $ev)
@@ -592,7 +590,7 @@
             </section>
 
             @if ($outras->isNotEmpty())
-                <section class="card card-corpo">
+                <section class="card card-corpo" data-aba="historico">
                     <h2 class="mb-3">Outras OS deste carro</h2>
                     <ul class="space-y-2 text-[15px]">
                         @foreach ($outras as $o)
@@ -615,7 +613,7 @@
             @endif
 
             @if ($st === StatusOs::Entregue && auth()->user()->can('os.cancelar'))
-                <details class="card card-corpo">
+                <details class="card card-corpo" data-aba="historico">
                     <summary class="cursor-pointer text-[15px] font-semibold">Reabrir OS</summary>
                     <p class="mt-2 text-sm text-suave">Volta para "Pronta", devolve as peças ao estoque e retira comissões ainda não pagas. O pagamento continua registrado.</p>
                     <form method="post" action="{{ route('os.acao', [$os, 'reabrir']) }}" class="mt-3 space-y-3" data-confirmar="Reabrir esta OS?">
@@ -627,7 +625,7 @@
             @endif
 
             @if ($st->noPatio() && auth()->user()->can('os.cancelar'))
-                <details class="card card-corpo">
+                <details class="card card-corpo" data-aba="historico">
                     <summary class="cursor-pointer text-[15px] font-semibold text-erro">Cancelar OS</summary>
                     <form method="post" action="{{ route('os.acao', [$os, 'cancelar']) }}" class="mt-3 space-y-3" data-confirmar="Cancelar esta OS?">
                         @csrf
@@ -636,7 +634,7 @@
                     </form>
                 </details>
             @endif
-        </aside>
+        </div>
     </div>
-    @include('os._conversa')
+    <div data-aba="historico" data-aba-grupo>@include('os._conversa')</div>
 </x-app>

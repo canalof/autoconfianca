@@ -119,7 +119,7 @@ Artisan::command('torque:backup {--manter=30}', function () {
         $arquivo = $nome.'.sqlite';
     } else {
         $arquivo = $nome.'.sql.gz';
-        $cmd = sprintf('MYSQL_PWD=%s mysqldump --single-transaction --routines -h %s -P %s -u %s %s | gzip > %s',
+        $cmd = sprintf('MYSQL_PWD=%s mysqldump --single-transaction --routines --no-tablespaces -h %s -P %s -u %s %s | gzip > %s',
             escapeshellarg((string) $cfg['password']), escapeshellarg((string) $cfg['host']), escapeshellarg((string) $cfg['port']),
             escapeshellarg((string) $cfg['username']), escapeshellarg((string) $cfg['database']), escapeshellarg($arquivo));
         $saida = null;

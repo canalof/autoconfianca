@@ -539,3 +539,44 @@ document.querySelectorAll('[data-parcelar]').forEach((caixa) => {
             && !confirm('A soma das parcelas é diferente do valor total. Lançar assim mesmo?')) e.preventDefault();
     });
 });
+
+// OS: abas (Peças e serviços, Pagamentos, Entrada...). Uma aba por vez, como no sistema antigo.
+const abasOs = document.querySelector('[data-abas-barra]');
+if (abasOs) {
+    const blocos = [...document.querySelectorAll('[data-aba]')];
+    const botoes = [...abasOs.querySelectorAll('[data-aba-botao]')];
+    const existe = (aba) => blocos.some((b) => b.dataset.aba === aba);
+    botoes.forEach((b) => { if (!existe(b.dataset.abaBotao)) b.hidden = true; });
+    const mostrar = (aba, rolar) => {
+        blocos.forEach((b) => b.classList.toggle('aba-escondida', b.dataset.aba !== aba));
+        botoes.forEach((b) => { if (b.dataset.abaBotao === aba) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+        try { sessionStorage.setItem('aba-os', aba); } catch (e) { /* sem armazenamento */ }
+        if (rolar) abasOs.scrollIntoView({ block: 'start' });
+    };
+    // Abre a aba de quem foi pedido no endereço (#pagamento, #adicionar-item, #fotos...).
+    const pelaAncora = () => {
+        const h = location.hash.slice(1);
+        if (h.startsWith('aba-') && existe(h.slice(4))) return h.slice(4);
+        const alvo = h ? document.getElementById(h) : null;
+        return alvo?.closest('[data-aba]')?.dataset.aba;
+    };
+    let inicial = pelaAncora();
+    try { inicial ||= sessionStorage.getItem('aba-os-pagina') === location.pathname ? sessionStorage.getItem('aba-os') : null; sessionStorage.setItem('aba-os-pagina', location.pathname); } catch (e) { /* */ }
+    mostrar(inicial && existe(inicial) ? inicial : 'pecas', false);
+    if (location.hash && !location.hash.startsWith('#aba-')) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    abasOs.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-aba-botao]');
+        if (!b) return;
+        e.preventDefault();
+        mostrar(b.dataset.abaBotao, false);
+        history.replaceState(null, '', '#aba-' + b.dataset.abaBotao);
+    });
+    // Links internos (ex.: "Fechar O.S." → #pagamento) trocam de aba antes de rolar.
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('a[href^="#"]');
+        if (!a || a.closest('[data-abas-barra]')) return;
+        const alvo = document.getElementById(a.getAttribute('href').slice(1));
+        const aba = alvo?.closest('[data-aba]')?.dataset.aba;
+        if (aba) { mostrar(aba, false); requestAnimationFrame(() => alvo.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
+    });
+}

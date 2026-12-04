@@ -38,7 +38,7 @@ class OsFiltrosOrigemTest extends TestCase
         $this->post("/os/{$a->id}/itens", ['tipo' => 'servico', 'descricao' => 'Mão de obra', 'quantidade' => '1', 'valor' => '300,00', 'mecanico_id' => $mec->id]);
         $this->post("/os/{$a->id}/itens", ['tipo' => 'peca', 'descricao' => 'Filtro', 'quantidade' => '1', 'valor' => '100,00']);
         $this->assertSame($mec->id, Tenant::com($dono->empresa_id, fn () => $a->itens()->where('tipo', 'servico')->value('mecanico_id')));
-        $this->get("/os/{$a->id}")->assertSee('Origem')->assertSee('Indicação')->assertSee('(25%)')->assertSee('(75%)')->assertSee('Histórico da placa');
+        $this->get("/os/{$a->id}")->assertSee('Como conheceu')->assertSee('Indicação')->assertSee('(25%)')->assertSee('(75%)')->assertSee('Histórico placa');
 
         $lista = fn (array $q) => $this->get('/os?'.http_build_query(['visao' => 'todas'] + $q))->assertOk();
         $lista(['origem' => 'Indicação'])->assertSee('Maria Souza')->assertDontSee('João Lima');
