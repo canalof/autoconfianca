@@ -114,6 +114,18 @@ class OrdemServicoController extends Controller
         return redirect()->route('os.show', $os)->with('ok', 'OS '.$os->numeroFormatado().' aberta. Agora adicione os serviços e peças do orçamento.');
     }
 
+    /** Venda balcão: abre uma OS sem carro e já vai para lançar as peças. */
+    public function balcao(Request $request)
+    {
+        $this->authorize('os.editar');
+        $dados = $request->validate([
+            'cliente_id' => ['nullable', Rule::exists('clientes', 'id')->where('empresa_id', Tenant::id())->whereNull('deleted_at')],
+        ]);
+        $os = OrdemServico::abrir(['balcao' => true, 'cliente_id' => $dados['cliente_id'] ?? null, 'consultor_id' => auth()->id()]);
+
+        return redirect()->route('os.show', $os)->withFragment('adicionar-item')->with('ok', 'Venda balcão '.$os->numeroFormatado().' aberta. Lance as peças.');
+    }
+
     public function show(OrdemServico $os)
     {
         $this->authorize('os.ver');

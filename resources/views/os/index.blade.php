@@ -2,7 +2,12 @@
 <x-app titulo="Ordens de serviço">
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h1>Ordens de serviço</h1>
-        @can('os.editar')<a href="{{ route('recepcao') }}" class="btn-primario">Abrir OS pela placa</a>@endcan
+        @can('os.editar')
+            <span class="flex gap-2">
+                <form method="post" action="{{ route('os.balcao') }}">@csrf<button class="btn">Venda balcão</button></form>
+                <a href="{{ route('recepcao') }}" class="btn-primario">Abrir OS pela placa</a>
+            </span>
+        @endcan
     </div>
 
     <nav class="mb-5 flex gap-1 border-b border-linha" aria-label="Visão">

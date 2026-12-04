@@ -24,8 +24,11 @@
             <p id="status-placa" class="mt-3 min-h-6 text-[15px] text-[#d6dde3]" data-recepcao-status aria-live="polite"></p>
             @can('clientes.editar')
                 <div class="mt-4 border-t border-asfalto-3 pt-4">
-                    <a href="{{ route('clientes.create') }}" class="btn">Cadastrar novo cliente</a>
-                    <p class="mt-2 text-sm text-[#d6dde3]">A placa é informada depois, no cadastro do veículo.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <a href="{{ route('clientes.create') }}" class="btn">Cadastrar novo cliente</a>
+                        @can('os.editar')<form method="post" action="{{ route('os.balcao') }}">@csrf<button class="btn">Venda balcão (sem carro)</button></form>@endcan
+                    </div>
+                    <p class="mt-2 text-sm text-[#d6dde3]">A placa é informada depois, no cadastro do veículo. Venda balcão é para vender peça sem o carro na oficina.</p>
                 </div>
             @endcan
         </div>

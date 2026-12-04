@@ -113,7 +113,7 @@
 
         <div class="flex flex-wrap gap-3">
             <button class="btn-primario">{{ $editando ? 'Salvar alterações' : 'Abrir OS' }}</button>
-            <a href="{{ $editando ? route('os.show', $os) : route('veiculos.show', $veiculo) }}" class="btn">Voltar</a>
+            <a href="{{ $editando || ! $veiculo->exists ? route('os.show', $os) : route('veiculos.show', $veiculo) }}" class="btn">Voltar</a>
         </div>
     </form>
 </x-app>

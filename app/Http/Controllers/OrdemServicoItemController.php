@@ -69,7 +69,7 @@ class OrdemServicoItemController extends Controller
                     'valor_unitario_centavos' => $valorInformado ? $dados['valor'] : ($servico?->preco_centavos ?? $produto?->preco_centavos ?? 0),
                     'mecanico_id' => $dados['mecanico_id'] ?? null,
                     // OS simples: não há aprovação do cliente, o item já entra valendo.
-                    'situacao' => \App\Support\ModoOs::simples() ? 'aprovado' : 'pendente',
+                    'situacao' => \App\Support\ModoOs::simples() || $atual->balcao ? 'aprovado' : 'pendente',
                 ]);
                 if (\App\Support\ModoOs::simples() && in_array($atual->status, [\App\Support\StatusOs::Orcamento, \App\Support\StatusOs::Aguardando, \App\Support\StatusOs::Aprovada], true)) {
                     $atual->forceFill(['status' => \App\Support\StatusOs::EmServico, 'iniciado_em' => $atual->iniciado_em ?? now()])->save();
@@ -126,7 +126,7 @@ class OrdemServicoItemController extends Controller
                 $mudouValor = round((float) $dados['quantidade'], 3) !== round((float) $atualItem->quantidade, 3) || $dados['valor'] !== $atualItem->valor_unitario_centavos;
                 $mudouDescricao = $antes['desc'] !== $dados['descricao'];
                 // A aprovação refere-se a um serviço específico, não apenas ao preço.
-                $voltaAprovacao = ($mudouValor || $mudouDescricao) && $atualItem->situacao === 'aprovado' && ! \App\Support\ModoOs::simples();
+                $voltaAprovacao = ($mudouValor || $mudouDescricao) && $atualItem->situacao === 'aprovado' && ! \App\Support\ModoOs::simples() && ! $atual->balcao;
 
                 // Tipo errado (peça lançada como serviço) se corrige sem nova aprovação:
                 // não muda o que o cliente aprovou nem o valor. Peça do estoque continua peça.

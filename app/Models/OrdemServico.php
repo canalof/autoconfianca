@@ -25,7 +25,7 @@ class OrdemServico extends Model
     protected $fillable = [
         'veiculo_id', 'cliente_id', 'consultor_id', 'mecanico_id', 'km_entrada', 'combustivel',
         'defeito_relatado', 'diagnostico', 'observacoes', 'checklist', 'desconto_centavos',
-        'previsao_entrega', 'garantia_dias', 'origem',
+        'previsao_entrega', 'garantia_dias', 'origem', 'balcao',
     ];
 
     /** "Pesquisa" do sistema antigo: de onde veio o cliente. */
@@ -47,6 +47,7 @@ class OrdemServico extends Model
             'enviado_em' => 'datetime',
             'aprovado_em' => 'datetime',
             'iniciado_em' => 'datetime',
+            'balcao' => 'boolean',
             'concluido_em' => 'datetime',
             'entregue_em' => 'datetime',
             'cancelado_em' => 'datetime',
@@ -65,7 +66,8 @@ class OrdemServico extends Model
 
     public function veiculo(): BelongsTo
     {
-        return $this->belongsTo(Veiculo::class)->withTrashed();
+        // Venda balcão não tem carro: um veículo "vazio" evita erro nas telas.
+        return $this->belongsTo(Veiculo::class)->withTrashed()->withDefault(['placa' => '', 'modelo' => 'Venda balcão']);
     }
 
     public function cliente(): BelongsTo
@@ -185,6 +187,23 @@ class OrdemServico extends Model
     // ---------- Abertura ----------
 
     /** Abre uma OS com o próximo número da empresa. */
+    /** Venda balcão: sem veículo; o cliente é opcional. Chamado dentro da transação de abrir(). */
+    private static function abrirBalcao(array $dados): self
+    {
+        $os = new static(array_intersect_key($dados, array_flip(['cliente_id', 'consultor_id', 'mecanico_id', 'observacoes', 'origem'])));
+        $os->balcao = true;
+        $os->numero = ((int) static::withTrashed()->max('numero')) + 1;
+        $os->status = StatusOs::EmServico;
+        $os->iniciado_em = now();
+        $os->garantia_dias = $dados['garantia_dias'] ?? 90;
+        $os->token = Str::random(40);
+        $os->token_expira_em = now()->addDays(static::validadeDias());
+        $os->save();
+        $os->registrar('Venda balcão aberta');
+
+        return $os;
+    }
+
     public static function abrir(array $dados): self
     {
         return DB::transaction(function () use ($dados) {
@@ -193,6 +212,9 @@ class OrdemServico extends Model
             $empresaId = Tenant::id();
             if (! $empresaId || ! Empresa::whereKey($empresaId)->lockForUpdate()->exists()) {
                 throw new DomainException('Empresa não encontrada para abertura da OS.');
+            }
+            if (! empty($dados['balcao'])) {
+                return static::abrirBalcao($dados);
             }
             // A transferência de propriedade bloqueia a linha do veículo.
             // Usar o mesmo bloqueio impede abrir OS com o antigo proprietário

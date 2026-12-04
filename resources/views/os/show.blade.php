@@ -22,10 +22,10 @@
     {{-- Cabeçalho em quadro de campos, como na OS do sistema antigo --}}
     <div id="resumo-os" class="card mb-4 scroll-mt-24 border-t-4 border-t-sinal">
         <div class="flex flex-wrap items-center gap-3 border-b border-linha px-4 py-3">
-            <h1 class="text-xl">Ordem de serviço {{ $os->numeroFormatado() }}</h1>
+            <h1 class="text-xl">{{ $os->balcao ? 'Venda balcão' : 'Ordem de serviço' }} {{ $os->numeroFormatado() }}</h1>
             <span class="rotulo {{ $st->cor() }}">{{ $st->rotulo() }}</span>
             <div class="ml-auto flex flex-wrap gap-1.5 [&>*]:btn-sm">
-                <a href="{{ route('veiculos.show', $os->veiculo) }}" class="btn btn-sm">Histórico placa</a>
+                @if ($os->veiculo->exists)<a href="{{ route('veiculos.show', $os->veiculo) }}" class="btn btn-sm">Histórico placa</a>@endif
                 @if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}" class="btn btn-sm">Histórico cliente</a>@endif
                 <a href="{{ route('os.imprimir', $os) }}" target="_blank" class="btn btn-sm">Imprimir O.S.</a>
                 @if ($whats)<a href="{{ $whats }}" target="_blank" rel="noopener" class="btn btn-sm">WhatsApp</a>@endif
@@ -44,7 +44,7 @@
         </div>
         <dl class="grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-[15px] sm:grid-cols-4 lg:grid-cols-6 [&_dt]:text-xs [&_dt]:text-suave [&_dd]:font-medium">
             <div><dt>Placa</dt><dd><x-placa :placa="$os->veiculo->placa" /></dd></div>
-            <div><dt>Veículo</dt><dd><a href="{{ route('veiculos.show', $os->veiculo) }}" class="hover:underline">{{ $os->veiculo->descricao() ?: 'Não informado' }}</a></dd></div>
+            <div><dt>Veículo</dt><dd>@if ($os->veiculo->exists)<a href="{{ route('veiculos.show', $os->veiculo) }}" class="hover:underline">{{ $os->veiculo->descricao() ?: 'Não informado' }}</a>@else Venda balcão (sem carro) @endif</dd></div>
             <div><dt>Hodômetro</dt><dd>{{ $os->km_entrada ? number_format($os->km_entrada, 0, ',', '.') : '—' }}</dd></div>
             <div><dt>Ano</dt><dd>{{ $os->veiculo->ano_modelo ?: ($os->veiculo->ano_fabricacao ?: '—') }}</dd></div>
             <div class="col-span-2"><dt>Cliente</dt><dd>@if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}" class="hover:underline">{{ $os->cliente->nome }}</a>@if ($os->cliente->documentoFormatado()) <span class="font-normal text-suave">· {{ $os->cliente->documentoFormatado() }}</span>@endif @else — @endif</dd></div>
