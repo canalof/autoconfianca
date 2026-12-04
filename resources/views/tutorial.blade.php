@@ -97,6 +97,7 @@
         <li class="card card-corpo">
             <h2>3. Conclua, receba e entregue</h2>
             <p class="mt-2"><strong>Para finalizar uma OS:</strong> <strong>Marcar como pronto</strong> (ou <strong>Serviço já feito</strong>) → <strong>Receber e entregar</strong> (dinheiro, Pix, cartão, a prazo ou <strong>Pagamento em aberto</strong>, quando o cliente vai acertar depois: vira uma conta a receber em Financeiro) → <strong>Entregar carro</strong>. A OS só fica encerrada como <strong>Entregue</strong> depois do último passo.</p>
+            <p class="mt-2"><strong>Venda balcão:</strong> para vender peça sem o carro na oficina, clique em <strong>Venda balcão</strong> em Ordens de serviço (ou na Recepção). Lance as peças, clique em <strong>Serviço já feito</strong> e em <strong>Receber e entregar</strong>. O estoque baixa na entrega, igual a uma OS.</p>
             <p class="mt-2">Marque a OS como pronta quando terminar. Registre o pagamento ou a condição a prazo e confirme a entrega. Consulte o histórico na ficha do veículo quando ele voltar.</p>
             <p class="mt-2">Em <strong>Inspeção visual</strong> na OS, registre o componente, a situação e a explicação para o cliente. Você pode associar uma foto enviada na OS e um item do orçamento. Informe data ou quilometragem para trazer a recomendação ao histórico do veículo.</p>
             <p class="mt-2">Em <strong>Laudo de alinhamento e pneus</strong>, registre as medidas antes e depois, o sulco por roda e as recomendações. Marque <strong>Publicar no portal do cliente</strong> quando estiver pronto. Se adicionar itens a uma OS já aprovada, o link separa os itens novos dos já autorizados e mostra a previsão atual de entrega.</p>
@@ -224,6 +225,7 @@
                 <li>Durante o dia, confira <strong>Movimentações deste caixa</strong> e os totais por forma de pagamento. Em <strong>Reforço ou retirada</strong>, use <strong>Colocar troco</strong> ou <strong>Retirar dinheiro</strong>, com valor e motivo.</li>
                 <li>No fim do turno, conte o dinheiro físico da gaveta. Informe o <strong>Dinheiro contado</strong>, registre uma observação se houver diferença e clique em <strong>Fechar caixa</strong>. O histórico mostra o esperado, o contado e a diferença.</li>
             </ol>
+            <p class="mt-2">Em <strong>Relatórios</strong> (no menu Dinheiro) tem o <strong>Fechamento diário</strong>, a <strong>Listagem de OS</strong>, as <strong>OS por pagamento</strong> e as <strong>Vendas por grupo e marca</strong>. Escolha o período e clique em <strong>Imprimir</strong> (na janela de impressão dá para salvar em PDF) ou em <strong>Baixar Excel</strong>.</p>
             @can('caixa.operar')<a class="btn btn-sm mt-3" href="{{ route('caixa.index') }}">Abrir Caixa</a>@endcan
         </li>
         <li id="acesso-suporte" class="card card-corpo">

@@ -249,6 +249,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/financeiro/comissoes', [ComissaoController::class, 'index'])->name('comissoes.index');
     Route::post('/financeiro/comissoes/pagar', [ComissaoController::class, 'pagar'])->name('comissoes.pagar');
     Route::get('/financeiro/resumo', [RelatorioController::class, 'index'])->name('relatorio.index');
+    Route::get('/relatorios', [\App\Http\Controllers\RelatoriosOficinaController::class, 'index'])->name('relatorios.index');
+    Route::get('/relatorios/{tipo}', [\App\Http\Controllers\RelatoriosOficinaController::class, 'show'])->name('relatorios.show');
 
     // Notas fiscais
     Route::get('/notas', [NotaFiscalController::class, 'index'])->name('notas.index');
