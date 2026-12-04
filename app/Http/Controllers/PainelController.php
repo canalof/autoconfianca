@@ -17,7 +17,7 @@ class PainelController extends Controller
         }
         $inicioMes = now()->startOfMonth();
 
-        return view('painel', [
+        return view('painel', $this->resumoDoMes($inicioMes) + [
             'totalClientes' => Cliente::count(),
             'clientesMes' => Cliente::where('created_at', '>=', $inicioMes)->count(),
             'totalVeiculos' => Veiculo::count(),
@@ -43,5 +43,57 @@ class PainelController extends Controller
                 ->whereIn('status', [StatusOs::Aprovada->value, StatusOs::EmServico->value, StatusOs::Orcamento->value, StatusOs::Aguardando->value])
                 ->whereNotNull('previsao_entrega')->where('previsao_entrega', '<', now())->orderBy('previsao_entrega')->limit(5)->get(),
         ]);
+    }
+
+    /** Números do mês no estilo do painel antigo: vendas, financeiro por dia e vendas por responsável. */
+    private function resumoDoMes(\Carbon\CarbonInterface $inicioMes): array
+    {
+        $entregues = OrdemServico::where('status', StatusOs::Entregue->value)->where('entregue_em', '>=', $inicioMes);
+        $qtdOs = (clone $entregues)->count();
+        $faturamento = (int) (clone $entregues)->sum('total_centavos');
+        $previsao = (int) OrdemServico::whereIn('status', [StatusOs::Aprovada->value, StatusOs::EmServico->value, StatusOs::Pronta->value])->sum('total_centavos');
+
+        $itens = \App\Models\OrdemServicoItem::query()
+            ->join('ordens_servico', 'ordens_servico.id', '=', 'ordem_servico_itens.ordem_servico_id')
+            ->where('ordens_servico.status', StatusOs::Entregue->value)
+            ->where('ordens_servico.entregue_em', '>=', $inicioMes)
+            ->whereNull('ordens_servico.deleted_at')
+            ->where('ordem_servico_itens.situacao', 'aprovado');
+        $porTipo = (clone $itens)->groupBy('ordem_servico_itens.tipo')
+            ->selectRaw('ordem_servico_itens.tipo as tipo, SUM(ordem_servico_itens.quantidade * ordem_servico_itens.valor_unitario_centavos) as total')
+            ->pluck('total', 'tipo');
+        $porResponsavel = (clone $itens)
+            ->selectRaw('COALESCE(ordem_servico_itens.mecanico_id, ordens_servico.mecanico_id) as responsavel, ordem_servico_itens.tipo as tipo, SUM(ordem_servico_itens.quantidade * ordem_servico_itens.valor_unitario_centavos) as total')
+            ->groupByRaw('COALESCE(ordem_servico_itens.mecanico_id, ordens_servico.mecanico_id), ordem_servico_itens.tipo')
+            ->get();
+        $nomes = \App\Models\User::whereIn('id', $porResponsavel->pluck('responsavel')->filter()->unique())->pluck('name', 'id');
+        $responsaveis = $porResponsavel->groupBy('responsavel')->map(fn ($g, $id) => [
+            'nome' => $nomes[$id] ?? 'Sem responsável',
+            'servico' => (int) $g->where('tipo', 'servico')->sum('total'),
+            'peca' => (int) $g->where('tipo', 'peca')->sum('total'),
+        ])->sortByDesc(fn ($r) => $r['servico'] + $r['peca'])->values();
+
+        $recebidoDia = \App\Models\ContaReceber::where('status', 'recebida')->where('recebido_em', '>=', $inicioMes)->get(['recebido_em', 'valor_centavos'])
+            ->groupBy(fn ($c) => (int) $c->recebido_em->format('j'))->map->sum('valor_centavos');
+        $pagoDia = \App\Models\ContaPagar::where('status', 'paga')->where('pago_em', '>=', $inicioMes)->get(['pago_em', 'valor_centavos'])
+            ->groupBy(fn ($c) => (int) $c->pago_em->format('j'))->map->sum('valor_centavos');
+
+        return [
+            'mes' => [
+                'os' => $qtdOs,
+                'faturamento' => $faturamento,
+                'ticket' => $qtdOs ? intdiv($faturamento, $qtdOs) : 0,
+                'previsao' => $previsao,
+                'servicos' => (int) ($porTipo['servico'] ?? 0),
+                'pecas' => (int) ($porTipo['peca'] ?? 0),
+                'responsaveis' => $responsaveis,
+                'recebidoDia' => $recebidoDia,
+                'pagoDia' => $pagoDia,
+                'recebidoMes' => (int) $recebidoDia->sum(),
+                'pagoMes' => (int) $pagoDia->sum(),
+                'recebidoHoje' => (int) ($recebidoDia[(int) now()->format('j')] ?? 0),
+                'pagoHoje' => (int) ($pagoDia[(int) now()->format('j')] ?? 0),
+            ],
+        ];
     }
 }

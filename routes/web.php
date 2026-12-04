@@ -116,6 +116,7 @@ Route::middleware('auth')->group(function () {
 
     // Recepção por placa
     Route::get('/recepcao', [RecepcaoController::class, 'index'])->name('recepcao');
+    Route::get('/buscar', \App\Http\Controllers\BuscaController::class)->name('buscar');
     Route::view('/tutorial', 'tutorial')->name('tutorial');
     Route::get('/condutores/cnh', [\App\Http\Controllers\ConferenciaCnhController::class, 'index'])->middleware('modulo:condutores')->name('cnh.index');
     Route::prefix('configuracoes/integracoes/cnh')->name('cnh.integracoes.')->middleware('modulo:condutores')->group(function () {

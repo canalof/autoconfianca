@@ -78,6 +78,11 @@
             </a>
             <div class="mt-2.5 max-w-[176px] truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8d9aa6]">{{ $areaAtual === 'locadora' ? 'Locadora' : 'Oficina' }} · {{ config('oficina.endereco.cidade') }}</div>
         </div>
+        @if (auth()->user()->can('veiculos.ver') || auth()->user()->can('clientes.ver'))
+            <form method="get" action="{{ route('buscar') }}" class="mx-3 mt-3" role="search">
+                <input type="search" name="q" value="{{ request()->routeIs('buscar') ? request('q') : '' }}" placeholder="Placa, nome ou nº da OS" aria-label="Buscar placa, cliente ou OS" class="w-full rounded-md border border-asfalto-2 bg-asfalto-2 px-3 py-2 text-sm text-white placeholder:text-[#8d9aa6] focus:border-marca focus:outline-none">
+            </form>
+        @endif
         @if (count($areasUsuario) > 1)
             <form method="post" action="{{ route('area.trocar') }}" class="mx-3 mt-3 grid grid-cols-2 gap-1 rounded-lg bg-asfalto-2 p-1" aria-label="Área do sistema">
                 @csrf
@@ -137,10 +142,13 @@
             </button>
             <img src="/sistema/marca-cor.svg" alt="{{ config('oficina.nome') }}" class="h-8 w-auto text-asfalto">
             @if ($areaAtual === 'locadora') <span class="text-sm font-normal text-suave">Locadora</span>@endif
+            @if (auth()->user()->can('veiculos.ver') || auth()->user()->can('clientes.ver'))
+                <a href="{{ route('buscar') }}" class="ml-auto rounded-md p-2 hover:bg-fundo" aria-label="Buscar"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a>
+            @endif
             @if ($areaAtual === 'locadora')
                 @can('locacao.editar')<a href="{{ route('locacao.novo') }}" class="btn-sinal btn-sm ml-auto">Novo contrato</a>@endcan
             @else
-                @can('os.editar')<a href="{{ route('recepcao') }}" class="btn-sinal btn-sm ml-auto">Recepção</a>@endcan
+                @can('os.editar')<a href="{{ route('recepcao') }}" class="btn-sinal btn-sm">Recepção</a>@endcan
             @endif
         </header>
         <main class="mx-auto max-w-6xl px-4 py-6 lg:px-8 lg:py-8">

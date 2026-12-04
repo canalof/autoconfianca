@@ -81,6 +81,68 @@
         @endif
     @endcan
 
+    @can('financeiro.ver')
+        @php
+            $din = fn ($c) => 'R$ '.number_format($c / 100, 2, ',', '.');
+            $diasMes = now()->daysInMonth;
+            $maxDia = max(1, collect(range(1, $diasMes))->map(fn ($d) => max($mes['recebidoDia'][$d] ?? 0, $mes['pagoDia'][$d] ?? 0))->max());
+            $maxResp = max(1, $mes['responsaveis']->map(fn ($r) => $r['servico'] + $r['peca'])->max() ?? 1);
+        @endphp
+        <section class="mb-4">
+            <h2 class="mb-2">Vendas de {{ now()->translatedFormat('F') }}</h2>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="card card-corpo"><div class="text-sm text-suave">OS entregues</div><div class="mt-1 text-3xl font-semibold">{{ $mes['os'] }}</div></div>
+                <div class="card card-corpo"><div class="text-sm text-suave">Ticket médio</div><div class="mt-1 text-2xl font-semibold">{{ $din($mes['ticket']) }}</div></div>
+                <div class="card card-corpo"><div class="text-sm text-suave">Faturamento</div><div class="mt-1 text-2xl font-semibold">{{ $din($mes['faturamento']) }}</div><div class="text-sm text-suave">Serviços {{ $din($mes['servicos']) }} · Peças {{ $din($mes['pecas']) }}</div></div>
+                <div class="card card-corpo"><div class="text-sm text-suave">Previsão (OS aprovadas, em serviço e prontas)</div><div class="mt-1 text-2xl font-semibold">{{ $din($mes['previsao']) }}</div></div>
+            </div>
+        </section>
+
+        <div class="mb-4 grid gap-4 lg:grid-cols-2">
+            <section class="card card-corpo" aria-label="Recebimentos e pagamentos do mês">
+                <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                    <h2>Recebido × pago no mês</h2>
+                    <a href="{{ route('relatorio.index') }}" class="text-sm font-semibold text-asfalto-3">Ver resumo</a>
+                </div>
+                <div class="mb-3 grid grid-cols-3 gap-2 text-sm">
+                    <div><div class="text-suave">Recebido</div><div class="font-semibold text-ok">{{ $din($mes['recebidoMes']) }}</div></div>
+                    <div><div class="text-suave">Pago</div><div class="font-semibold text-erro">{{ $din($mes['pagoMes']) }}</div></div>
+                    <div><div class="text-suave">Diferença</div><div @class(['font-semibold', 'text-erro' => $mes['recebidoMes'] < $mes['pagoMes']])>{{ $din($mes['recebidoMes'] - $mes['pagoMes']) }}</div></div>
+                </div>
+                <div class="flex h-32 items-end gap-[2px]" role="img" aria-label="Recebido e pago por dia">
+                    @foreach (range(1, $diasMes) as $d)
+                        @php $r = $mes['recebidoDia'][$d] ?? 0; $pg = $mes['pagoDia'][$d] ?? 0; @endphp
+                        <div class="flex h-full min-w-0 flex-1 items-end gap-px" title="Dia {{ $d }}: recebido {{ $din($r) }} · pago {{ $din($pg) }}">
+                            <div class="flex-1 rounded-t-sm bg-ok" style="height: {{ round($r / $maxDia * 100) }}%"></div>
+                            <div class="flex-1 rounded-t-sm bg-erro/70" style="height: {{ round($pg / $maxDia * 100) }}%"></div>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="mt-1 flex justify-between text-xs text-suave"><span>1</span><span>{{ intdiv($diasMes, 2) }}</span><span>{{ $diasMes }}</span></div>
+                <p class="mt-2 text-sm">Hoje: recebido <strong>{{ $din($mes['recebidoHoje']) }}</strong> · pago <strong>{{ $din($mes['pagoHoje']) }}</strong></p>
+            </section>
+
+            <section class="card card-corpo" aria-label="Vendas por responsável no mês">
+                <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                    <h2>Vendas por responsável</h2>
+                    <span class="flex gap-3 text-xs text-suave"><span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-marca"></span>Serviços</span><span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-sinal/60"></span>Peças</span></span>
+                </div>
+                @forelse ($mes['responsaveis'] as $r)
+                    <div class="mb-2">
+                        <div class="flex justify-between text-sm"><span class="truncate font-medium">{{ $r['nome'] }}</span><span class="text-suave">{{ $din($r['servico'] + $r['peca']) }}</span></div>
+                        <div class="mt-0.5 flex h-3 overflow-hidden rounded-sm bg-fundo" title="Serviços {{ $din($r['servico']) }} · Peças {{ $din($r['peca']) }}">
+                            <div class="bg-marca" style="width: {{ round($r['servico'] / $maxResp * 100, 1) }}%"></div>
+                            <div class="bg-sinal/60" style="width: {{ round($r['peca'] / $maxResp * 100, 1) }}%"></div>
+                        </div>
+                    </div>
+                @empty
+                    <p class="py-6 text-center text-sm text-suave">Nenhuma OS entregue neste mês ainda.</p>
+                @endforelse
+                <p class="mt-2 text-xs text-suave">Pelo mecânico de cada item (ou o da OS), nas OS entregues no mês.</p>
+            </section>
+        </div>
+    @endcan
+
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         @can('os.ver')
             <div class="card card-corpo"><div class="text-sm text-suave">Carros entregues no mês</div><div class="mt-1 text-3xl font-semibold">{{ $entreguesMes }}</div>@can('financeiro.ver')<div class="text-sm text-suave">R$ {{ number_format($valorEntreguesMes / 100, 2, ',', '.') }} em serviços</div>@endcan</div>
