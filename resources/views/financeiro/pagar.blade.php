@@ -5,6 +5,21 @@
         <p class="text-suave">Em aberto: <strong>{{ Dinheiro::formatar($totalAberto) }}</strong> · próximos 7 dias: <strong>{{ Dinheiro::formatar($totalSemana) }}</strong></p>
     </div>
     @include('financeiro._abas', ['abas' => ['abertas' => 'Em aberto', 'vencidas' => 'Vencidas', 'pagas' => 'Pagas']])
+    <form class="filtros" role="search">
+        <input type="hidden" name="filtro" value="{{ $filtro }}">
+        <label class="campo lg:col-span-2"><span>Descrição ou nº do documento</span><input name="busca" value="{{ $f['busca'] }}" class="input"></label>
+        <label class="campo"><span>{{ $filtro === 'pagas' ? 'Pago' : 'Vencimento' }} de</span><input type="date" name="de" value="{{ $f['de']?->format('Y-m-d') }}" class="input"></label>
+        <label class="campo"><span>até</span><input type="date" name="ate" value="{{ $f['ate']?->format('Y-m-d') }}" class="input"></label>
+        <label class="campo"><span>Fornecedor</span><select name="fornecedor" class="input"><option value="">Todos</option>@foreach ($fornecedores as $fo)<option value="{{ $fo->id }}" @selected($f['fornecedor'] === $fo->id)>{{ $fo->nome }}</option>@endforeach</select></label>
+        <label class="campo"><span>Categoria</span><select name="categoria" class="input"><option value="">Todas</option>@foreach (ContaPagar::CATEGORIAS as $cat)<option @selected($f['categoria'] === $cat)>{{ $cat }}</option>@endforeach</select></label>
+        <div class="flex flex-wrap items-end gap-2 lg:col-span-6">
+            <button class="btn-primario">Buscar</button>
+            <a href="{{ request()->url() }}?filtro={{ $filtro }}&periodo=hoje" class="btn">Para hoje</a>
+            <a href="{{ request()->url() }}?filtro={{ $filtro }}&periodo=semana" class="btn">Para a semana</a>
+            @if (collect($f)->filter()->isNotEmpty())<a href="{{ request()->url() }}?filtro={{ $filtro }}" class="btn">Limpar</a>@endif
+            <span class="ml-auto self-center text-[15px]">Total da lista: <strong>{{ Dinheiro::formatar($totalFiltro) }}</strong></span>
+        </div>
+    </form>
 
     <div class="card overflow-x-auto">
         <table class="tabela">

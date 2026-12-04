@@ -19,7 +19,13 @@ class ContaReceberController extends Controller
         $this->authorize('financeiro.ver');
         $filtro = $request->query('filtro', 'abertas');
 
-        $q = ContaReceber::with(['cliente', 'ordemServico']);
+        $q = ContaReceber::with(['cliente', 'ordemServico', 'formaPagamento']);
+        $f = $this->filtros($request);
+        $campoData = $filtro === 'recebidas' ? 'recebido_em' : 'vencimento';
+        $q->when($f['de'], fn ($x) => $x->where($campoData, '>=', $f['de']->startOfDay()))
+            ->when($f['ate'], fn ($x) => $x->where($campoData, '<=', $f['ate']->endOfDay()))
+            ->when($f['busca'] !== '', fn ($x) => $x->where(fn ($w) => $w->where('descricao', 'like', '%'.$f['busca'].'%')->orWhereHas('cliente', fn ($c) => $c->where('nome', 'like', '%'.$f['busca'].'%'))))
+            ->when($f['forma'], fn ($x) => str_starts_with($f['forma'], 'f:') ? $x->where('forma_pagamento_id', (int) substr($f['forma'], 2)) : $x->where('forma', $f['forma']));
         match ($filtro) {
             'vencidas' => $q->where('status', 'aberta')->where('vencimento', '<', today()),
             'recebidas' => $q->whereIn('status', ['recebida', 'estornada'])->orderByDesc('recebido_em'),
@@ -32,7 +38,20 @@ class ContaReceberController extends Controller
             'totalAberto' => (int) ContaReceber::where('status', 'aberta')->sum('valor_centavos'),
             'totalVencido' => (int) ContaReceber::where('status', 'aberta')->where('vencimento', '<', today())->sum('valor_centavos'),
             'clientes' => Cliente::orderBy('nome')->get(['id', 'nome']),
+            'f' => $f,
+            'formasLista' => \App\Models\FormaPagamento::orderBy('ordem')->get(['id', 'nome']),
+            'totalFiltro' => (int) (clone $q)->reorder()->sum('valor_centavos'),
         ]);
+    }
+
+    /** Período (de/até, com atalhos "hoje" e "semana"), busca e forma. */
+    private function filtros(Request $request): array
+    {
+        $atalho = $request->query('periodo');
+        $de = $atalho === 'hoje' || $atalho === 'semana' ? today() : $request->date('de');
+        $ate = $atalho === 'hoje' ? today() : ($atalho === 'semana' ? today()->addDays(7) : $request->date('ate'));
+
+        return ['de' => $de, 'ate' => $ate, 'busca' => trim((string) $request->query('busca')), 'forma' => (string) $request->query('forma') ?: null];
     }
 
     public function store(Request $request)

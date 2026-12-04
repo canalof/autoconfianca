@@ -8,7 +8,7 @@
         </div>
     </div>
 
-    <form class="mb-4 flex gap-2" role="search">
+    <form class="card mb-4 flex flex-wrap gap-2 p-4" role="search">
         <label class="sr-only" for="busca">Buscar cliente</label>
         <input id="busca" name="busca" value="{{ $busca }}" class="input max-w-md" placeholder="Nome, CPF/CNPJ, telefone ou e-mail">
         <button class="btn">Buscar</button>

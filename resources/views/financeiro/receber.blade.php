@@ -7,6 +7,20 @@
         </div>
     </div>
     @include('financeiro._abas', ['abas' => ['abertas' => 'Em aberto', 'vencidas' => 'Vencidas', 'recebidas' => 'Recebidas']])
+    <form class="filtros" role="search">
+        <input type="hidden" name="filtro" value="{{ $filtro }}">
+        <label class="campo lg:col-span-2"><span>Cliente ou descrição</span><input name="busca" value="{{ $f['busca'] }}" class="input"></label>
+        <label class="campo"><span>{{ $filtro === 'recebidas' ? 'Recebido' : 'Vencimento' }} de</span><input type="date" name="de" value="{{ $f['de']?->format('Y-m-d') }}" class="input"></label>
+        <label class="campo"><span>até</span><input type="date" name="ate" value="{{ $f['ate']?->format('Y-m-d') }}" class="input"></label>
+        <label class="campo lg:col-span-2"><span>Forma</span><select name="forma" class="input"><option value="">Todas</option>@foreach ($formasLista as $fp)<option value="f:{{ $fp->id }}" @selected($f['forma'] === 'f:'.$fp->id)>{{ $fp->nome }}</option>@endforeach @foreach (\App\Services\Financeiro\Financeiro::FORMAS as $v => $nomeF)<option value="{{ $v }}" @selected($f['forma'] === $v)>{{ $nomeF }} (padrão)</option>@endforeach</select></label>
+        <div class="flex flex-wrap items-end gap-2 lg:col-span-6">
+            <button class="btn-primario">Buscar</button>
+            <a href="{{ request()->url() }}?filtro={{ $filtro }}&periodo=hoje" class="btn">Para hoje</a>
+            <a href="{{ request()->url() }}?filtro={{ $filtro }}&periodo=semana" class="btn">Para a semana</a>
+            @if (collect($f)->filter()->isNotEmpty())<a href="{{ request()->url() }}?filtro={{ $filtro }}" class="btn">Limpar</a>@endif
+            <span class="ml-auto self-center text-[15px]">Total da lista: <strong>{{ Dinheiro::formatar($totalFiltro) }}</strong></span>
+        </div>
+    </form>
 
     <div class="card overflow-x-auto">
         <table class="tabela">

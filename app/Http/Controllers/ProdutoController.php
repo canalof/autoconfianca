@@ -19,12 +19,26 @@ class ProdutoController extends Controller
         $filtro = $request->query('filtro');
 
         $categoria = $request->query('categoria');
+        $fabricante = (int) $request->query('fabricante') ?: null;
+        $fornecedor = (int) $request->query('fornecedor') ?: null;
+        $local = trim((string) $request->query('local'));
+        $ncm = preg_replace('/\D/', '', (string) $request->query('ncm'));
+        $situacao = $request->query('situacao');
 
         return view('produtos.index', [
             'categorias' => \App\Models\Categoria::where('ativo', true)->orderBy('nome')->get(['id', 'nome']),
+            'fabricantes' => \App\Models\Fabricante::where('ativo', true)->orderBy('nome')->get(['id', 'nome']),
+            'fornecedores' => \App\Models\Fornecedor::orderBy('nome')->get(['id', 'nome']),
             'categoria' => $categoria,
-            'produtos' => Produto::with('fabricante')->busca($busca)
+            'f' => compact('fabricante', 'fornecedor', 'local', 'ncm', 'situacao'),
+            'produtos' => Produto::with(['fabricante', 'fornecedor'])->busca($busca)
                 ->when($categoria, fn ($q) => $q->where('categoria_id', $categoria))
+                ->when($fabricante, fn ($q) => $q->where('fabricante_id', $fabricante))
+                ->when($fornecedor, fn ($q) => $q->where('fornecedor_id', $fornecedor))
+                ->when($local !== '', fn ($q) => $q->where('localizacao', 'like', '%'.$local.'%'))
+                ->when($ncm !== '', fn ($q) => $q->where('ncm', 'like', $ncm.'%'))
+                ->when($situacao === 'inativos', fn ($q) => $q->where('ativo', false), fn ($q) => $q->when($situacao === 'ativos', fn ($q2) => $q2->where('ativo', true)))
+                ->when($situacao === 'com_saldo', fn ($q) => $q->where('estoque', '>', 0))
                 ->when($filtro === 'minimo', fn ($q) => $q->abaixoDoMinimo())
                 ->when($filtro === 'negativo', fn ($q) => $q->where('estoque', '<', 0))
                 ->orderBy('nome')->paginate(40)->withQueryString(),

@@ -64,9 +64,12 @@
     .input-erro { @apply border-erro; }
     .erro-msg { @apply mt-1 text-sm text-erro; }
 
-    .tabela { @apply w-full text-left text-[15px]; }
-    .tabela th { @apply border-b border-linha bg-[#f1ede7] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-suave; }
-    .tabela td { @apply border-b border-linha px-4 py-3 align-middle; }
+    .tabela { @apply w-full text-left text-[15px] lg:text-[14px]; }
+    .tabela th { @apply border-b border-linha bg-marca-claro px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-marca-2 lg:px-3 lg:py-2; }
+    .tabela td { @apply border-b border-linha px-4 py-3 align-middle lg:px-3 lg:py-2; }
+    .tabela tbody tr:nth-child(even) td { @apply lg:bg-[#fbfaf8]; }
+    /* Quadro de filtros das listas (como "Filtros" do sistema antigo) */
+    .filtros { @apply mb-4 grid gap-3 rounded-lg border border-linha bg-white p-4 sm:grid-cols-2 lg:grid-cols-6; }
     .tabela tr:last-child td { @apply border-b-0; }
     .tabela tbody tr:hover td { @apply bg-[#fbf9f6]; }
 

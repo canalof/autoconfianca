@@ -20,6 +20,20 @@ class ContaPagarController extends Controller
         $this->authorize('financeiro.ver');
         $filtro = $request->query('filtro', 'abertas');
         $q = ContaPagar::with('fornecedor');
+        $atalho = $request->query('periodo');
+        $f = [
+            'de' => $atalho === 'hoje' || $atalho === 'semana' ? today() : $request->date('de'),
+            'ate' => $atalho === 'hoje' ? today() : ($atalho === 'semana' ? today()->addDays(7) : $request->date('ate')),
+            'busca' => trim((string) $request->query('busca')),
+            'fornecedor' => (int) $request->query('fornecedor') ?: null,
+            'categoria' => in_array($request->query('categoria'), ContaPagar::CATEGORIAS, true) ? $request->query('categoria') : null,
+        ];
+        $campoData = $filtro === 'pagas' ? 'pago_em' : 'vencimento';
+        $q->when($f['de'], fn ($x) => $x->where($campoData, '>=', $f['de']->startOfDay()))
+            ->when($f['ate'], fn ($x) => $x->where($campoData, '<=', $f['ate']->endOfDay()))
+            ->when($f['busca'] !== '', fn ($x) => $x->where(fn ($w) => $w->where('descricao', 'like', '%'.$f['busca'].'%')->orWhere('documento', 'like', '%'.$f['busca'].'%')))
+            ->when($f['fornecedor'], fn ($x) => $x->where('fornecedor_id', $f['fornecedor']))
+            ->when($f['categoria'], fn ($x) => $x->where('categoria', $f['categoria']));
         match ($filtro) {
             'vencidas' => $q->where('status', 'aberta')->where('vencimento', '<', today()),
             'pagas' => $q->where('status', 'paga')->orderByDesc('pago_em'),
@@ -32,6 +46,8 @@ class ContaPagarController extends Controller
             'totalAberto' => (int) ContaPagar::where('status', 'aberta')->sum('valor_centavos'),
             'totalSemana' => (int) ContaPagar::where('status', 'aberta')->whereBetween('vencimento', [today(), today()->addDays(7)])->sum('valor_centavos'),
             'fornecedores' => Fornecedor::orderBy('nome')->get(['id', 'nome']),
+            'f' => $f,
+            'totalFiltro' => (int) (clone $q)->reorder()->sum('valor_centavos'),
         ]);
     }
 

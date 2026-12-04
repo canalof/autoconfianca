@@ -6,7 +6,7 @@
             @can('compras.lancar')<a href="{{ route('fornecedores.create') }}" class="btn-primario">Novo fornecedor</a>@endcan
         </div>
     </div>
-    <form class="mb-4 flex gap-2" role="search">
+    <form class="card mb-4 flex flex-wrap gap-2 p-4" role="search">
         <input name="busca" value="{{ $busca }}" class="input max-w-sm" placeholder="Buscar fornecedor" aria-label="Buscar fornecedor">
         <button class="btn">Buscar</button>
     </form>
