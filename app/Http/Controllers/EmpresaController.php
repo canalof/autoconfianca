@@ -52,6 +52,7 @@ class EmpresaController extends Controller
             'whatsapp_instancia' => ['nullable', 'string', 'max:80'],
             'agenda_capacidade' => ['required', 'integer', 'min:1', 'max:50'],
             'orcamento_validade_dias' => ['required', 'integer', 'min:1', 'max:90'],
+            'posvenda_dias' => ['nullable', 'integer', 'min:0', 'max:60'],
         ], [], ['nome_fantasia' => 'nome fantasia', 'razao_social' => 'razão social', 'codigo_municipio' => 'código do município', 'aliquota_iss' => 'alíquota do ISS']);
 
         // O token só é trocado quando algo novo é digitado (nunca volta para a tela)
@@ -62,6 +63,7 @@ class EmpresaController extends Controller
             $dados['fiscal_token'] = null;
         }
         $dados['estoque_negativo'] = $request->boolean('estoque_negativo');
+        $dados['posvenda_dias'] = (int) ($dados['posvenda_dias'] ?? 0);
         if ($request->has('os_simples')) {
             $dados['os_simples'] = $request->boolean('os_simples');
             \App\Support\ModoOs::limpar();

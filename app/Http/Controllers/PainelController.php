@@ -39,6 +39,7 @@ class PainelController extends Controller
             'whatsappEstado' => app(\App\Services\WhatsApp\WhatsApp::class)->disponivel(auth()->user()->empresa) ? auth()->user()->empresa->whatsapp_estado : null,
             'pedidosRemarcar' => \App\Models\MensagemRecebida::where('acao', 'pediu_remarcar')->whereNull('vista_em')->count(),
             'caixa' => \App\Models\Caixa::aberto(),
+            'posVenda' => app(\App\Services\WhatsApp\WhatsApp::class)->disponivel(auth()->user()->empresa) ? 0 : \App\Services\Os\PosVenda::pendentes(auth()->user()->empresa)->count(),
             'aniversariosHoje' => Cliente::whereNotNull('nascimento')->whereMonth('nascimento', now()->month)->whereDay('nascimento', now()->day)->orderBy('nome')->limit(5)->get(['id', 'nome', 'whatsapp', 'telefone']),
             'atrasadas' => OrdemServico::with(['veiculo', 'cliente'])
                 ->whereIn('status', [StatusOs::Aprovada->value, StatusOs::EmServico->value, StatusOs::Orcamento->value, StatusOs::Aguardando->value])

@@ -275,6 +275,8 @@ Route::middleware('auth')->group(function () {
     Route::put('/agenda/{agendamento}', [AgendaController::class, 'update'])->name('agenda.update');
     Route::delete('/agenda/{agendamento}', [AgendaController::class, 'destroy'])->name('agenda.destroy');
     Route::get('/lembretes', [LembreteController::class, 'index'])->name('lembretes.index');
+    Route::get('/pos-venda', [\App\Http\Controllers\PosVendaController::class, 'index'])->name('pos-venda.index');
+    Route::post('/pos-venda/{os}/enviado', [\App\Http\Controllers\PosVendaController::class, 'enviado'])->name('pos-venda.enviado');
     Route::post('/lembretes/{lembrete}/enviar', [LembreteController::class, 'enviar'])->name('lembretes.enviar');
     Route::post('/lembretes/{lembrete}/confirmar-manual', [LembreteController::class, 'confirmarEnvioManual'])->name('lembretes.confirmar-manual');
     Route::post('/lembretes/{lembrete}/descartar', [LembreteController::class, 'descartar'])->name('lembretes.descartar');

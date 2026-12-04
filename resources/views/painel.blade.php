@@ -54,6 +54,7 @@
             $u->can('financeiro.ver') && $pagarHoje ? ['dinheiro', 'alerta', $din0($pagarHoje).' para pagar até hoje', 'Contas vencendo ou vencidas', route('pagar.index', ['filtro' => 'abertas']), 'Pagar'] : null,
             $u->can('estoque.ver') && $estoqueBaixo ? ['caixa-estoque', 'alerta', $estoqueBaixo.' '.($estoqueBaixo === 1 ? 'produto' : 'produtos').' no estoque mínimo', 'Hora de fazer pedido', route('produtos.index', ['filtro' => 'minimo']), 'Ver'] : null,
             $u->can('agenda.ver') && $lembretesSemana ? ['chave', 'marca', $lembretesSemana.' '.($lembretesSemana === 1 ? 'revisão' : 'revisões').' para avisar', 'Lembretes de revisão vencendo', route('lembretes.index'), 'Avisar'] : null,
+            $u->can('agenda.ver') && $posVenda ? ['zap', 'marca', $posVenda.' '.($posVenda === 1 ? 'pós-venda' : 'pós-vendas').' para enviar', 'Perguntar como ficou o carro', route('pos-venda.index'), 'Enviar'] : null,
             $u->can('clientes.ver') && $aniversariosHoje->isNotEmpty() ? ['bolo', 'marca', $aniversariosHoje->count() === 1 ? 'Aniversário de '.$aniversariosHoje->first()->nome : $aniversariosHoje->count().' aniversariantes hoje', $aniversariosHoje->pluck('nome')->join(', '), route('agenda.index'), 'Parabéns'] : null,
         ])->filter();
         $corAt = ['erro' => 'bg-[#fcecea] text-erro', 'alerta' => 'bg-[#fff3d6] text-[#a35d00]', 'marca' => 'bg-marca-claro text-marca'];

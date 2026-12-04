@@ -50,6 +50,7 @@ class OrdemServico extends Model
             'balcao' => 'boolean',
             'concluido_em' => 'datetime',
             'entregue_em' => 'datetime',
+            'posvenda_enviado_em' => 'datetime',
             'cancelado_em' => 'datetime',
             'recebido_em' => 'datetime',
             'km_entrada' => 'integer',
