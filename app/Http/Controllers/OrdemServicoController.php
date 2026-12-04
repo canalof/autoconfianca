@@ -323,7 +323,11 @@ class OrdemServicoController extends Controller
 
                     return back()->with('ok', 'Situação do orçamento atualizada.');
                 case 'excluir':
-                    $os->excluir((string) $request->input('motivo'));
+                    try {
+                        $os->excluir((string) $request->input('motivo'));
+                    } catch (DomainException $e) {
+                        return redirect()->to(route('os.show', $os).'#excluir-os')->with('erro', $e->getMessage())->with('erro_excluir', true);
+                    }
 
                     return redirect()->route('os.index')->with('ok', ($os->balcao ? 'Venda balcão ' : 'OS ').$os->numeroFormatado().' excluída. Peças voltaram ao estoque e os recebimentos foram estornados.');
                 case 'cancelar':

@@ -546,7 +546,8 @@ class OrdemServico extends Model
         }
         DB::transaction(function () use ($motivo) {
             $atual = self::whereKey($this->getKey())->lockForUpdate()->firstOrFail();
-            if ($atual->notas()->whereIn('status', ['autorizada', 'processando'])->exists()) {
+            // Nota de demonstração ou homologação não tem valor fiscal: não impede.
+            if ($atual->notas()->whereIn('status', ['autorizada', 'processando'])->where('ambiente', 'producao')->exists()) {
                 throw new DomainException('Esta OS tem nota fiscal emitida. Cancele a nota antes de excluir.');
             }
             if (Comissao::where('ordem_servico_id', $atual->id)->whereNotNull('paga_em')->exists()) {
@@ -560,8 +561,14 @@ class OrdemServico extends Model
             }
             $fin = app(\App\Services\Financeiro\Financeiro::class);
             foreach ($atual->contasReceber()->get() as $conta) {
-                if ($conta->status === 'recebida' && $conta->forma_recebida !== 'abatimento') {
+                $cx = $conta->forma_recebida === 'dinheiro' ? \App\Models\Caixa::whereNull('fechado_em')->latest('id')->first() : null;
+                $semCaixa = $conta->forma_recebida === 'dinheiro' && (! $cx || $cx->dinheiroEsperado() < $conta->valor_centavos);
+                if ($conta->status === 'recebida' && $conta->forma_recebida !== 'abatimento' && ! $semCaixa) {
                     $fin->estornarRecebimento($conta, 'Exclusão da OS: '.$motivo);
+                } elseif ($semCaixa && $conta->status === 'recebida') {
+                    // Caixa já fechado: não dá para lançar a saída nele. Fica anotado no histórico da OS.
+                    $conta->update(['status' => 'estornada']);
+                    $atual->registrar('Recebimento em dinheiro de '.\App\Support\Dinheiro::formatar($conta->valor_centavos).' anulado sem saída no caixa (caixa fechado ou sem esse dinheiro), na exclusão da OS.');
                 } elseif (in_array($conta->status, ['aberta', 'recebida'], true)) {
                     $conta->update(['status' => 'estornada']);
                 }

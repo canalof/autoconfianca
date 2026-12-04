@@ -689,10 +689,11 @@
                 </details>
             @endif
             @can('os.cancelar')
-                <details class="card card-corpo" data-aba="historico" id="excluir-os">
+                <details class="card card-corpo" data-aba="historico" id="excluir-os" @if (session('erro_excluir')) open @endif>
                     <summary class="cursor-pointer text-[15px] font-semibold text-erro">Excluir {{ $os->balcao ? 'venda balcão' : 'OS' }} (lançada por engano ou teste)</summary>
                     <form method="post" action="{{ route('os.acao', [$os, 'excluir']) }}" class="mt-3 space-y-3" data-confirmar="Excluir {{ $os->balcao ? 'esta venda balcão' : 'esta OS' }}? As peças voltam ao estoque, os recebimentos são estornados e ela some das listas.">
                         @csrf
+                        @if (session('erro_excluir'))<p class="rounded-lg border border-[#ecc3bf] bg-[#fcf0ef] px-3 py-2 text-sm font-semibold text-erro">{{ session('erro') }}</p>@endif
                         <p class="text-sm text-suave">As peças voltam ao estoque, os pagamentos são estornados (dinheiro precisa do caixa aberto) e ela sai das listas e dos relatórios. Fica registrada no histórico.</p>
                         <label class="campo"><span>Motivo</span><input name="motivo" class="input" required minlength="5" maxlength="200" placeholder="Ex.: venda de teste"></label>
                         <button class="btn-perigo btn-sm">Excluir</button>

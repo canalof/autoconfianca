@@ -64,4 +64,32 @@ class ExcluirOsTest extends TestCase
         $this->actingAs($dono)->post("/os/{$os->id}/acao/excluir", ['motivo' => 'Venda de teste'])->assertSessionHas('erro');
         $this->assertNotNull(Tenant::com($dono->empresa_id, fn () => OrdemServico::find($os->id)));
     }
+
+    public function test_exclui_com_nota_de_demonstracao_e_dinheiro_com_caixa_fechado(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        $this->actingAs($dono)->post('/caixa/abrir', ['saldo_inicial' => '0,00']);
+        $this->post('/os/balcao');
+        $os = Tenant::com($dono->empresa_id, fn () => OrdemServico::latest('id')->first());
+        $this->post("/os/{$os->id}/itens", ['tipo' => 'servico', 'descricao' => 'Teste', 'quantidade' => '1', 'valor' => '30,00']);
+        $this->post("/os/{$os->id}/acao/concluir");
+        $this->post("/os/{$os->id}/receber", ['pagamentos' => [['forma' => 'dinheiro', 'valor' => '30,00']], 'entregar' => '1'])->assertSessionHasNoErrors();
+        Tenant::com($dono->empresa_id, function () use ($os) {
+            \App\Models\NotaFiscal::create(['ordem_servico_id' => $os->id, 'referencia' => 'teste-demo', 'tipo' => 'nfce', 'provedor' => 'demonstracao', 'ambiente' => 'demonstracao', 'status' => 'autorizada', 'valor_centavos' => 3000]);
+            \App\Models\Caixa::query()->update(['fechado_em' => now()]);
+        });
+
+        $this->post("/os/{$os->id}/acao/excluir", ['motivo' => 'Venda de teste'])->assertRedirect(route('os.index'));
+        $this->assertNull(Tenant::com($dono->empresa_id, fn () => OrdemServico::find($os->id)));
+    }
+
+    public function test_erro_aparece_junto_do_botao_excluir(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        $this->actingAs($dono)->post('/os/balcao');
+        $os = Tenant::com($dono->empresa_id, fn () => OrdemServico::latest('id')->first());
+        Tenant::com($dono->empresa_id, fn () => \App\Models\NotaFiscal::create(['ordem_servico_id' => $os->id, 'referencia' => 'teste-real', 'tipo' => 'nfce', 'provedor' => 'focus', 'ambiente' => 'producao', 'status' => 'autorizada', 'valor_centavos' => 3000]));
+        $this->post("/os/{$os->id}/acao/excluir", ['motivo' => 'Venda de teste'])->assertRedirect(route('os.show', $os).'#excluir-os');
+        $this->get("/os/{$os->id}")->assertSee('Cancele a nota antes de excluir');
+    }
 }
