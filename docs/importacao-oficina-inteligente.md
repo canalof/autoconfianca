@@ -45,6 +45,27 @@ Vêm do relatório **Financeiro > Relatórios > Contas a Pagar e Pagas por Data*
 - O plano de contas antigo vira uma categoria do sistema (`OficinaInteligente::categoriaPagar`) e fica escrito na descrição.
 - Faturas de cartão vêm com valor previsto zero: se pagas, entram com o valor pago; se em aberto, não entram (relatório `conta_pagar_sem_valor`).
 
+## Atualizar com um backup mais novo (planilha única)
+
+Quando vier um backup novo do sistema antigo numa planilha só (`dados_sistema_antigo.xlsx`, com as abas Produtos, Clientes, Fornecedores, OS_Itens, Contas_a_Receber e Contas_a_Pagar), use o comando de **atualização**. Ele só acrescenta:
+
+- Cliente, fornecedor, produto, veículo, OS e conta que ainda não existem entram.
+- O que já existe **não é sobrescrito**: só campos vazios são preenchidos (ex.: e-mail, custo, referência). Nome, preço, telefone e o que a equipe corrigiu ficam como estão.
+- Carro que já tem dono no sistema continua com ele.
+- Conta a pagar/receber importada antes que foi paga ou recebida no sistema antigo depois recebe baixa aqui (sem mexer no caixa). Lista em `baixado_pelo_sistema_antigo.csv`.
+- Conta já recebida no antigo que nunca foi importada não entra (não é dívida).
+- Saldo de estoque continua não sendo importado.
+
+```bash
+cd /var/www/autoconfianca
+sudo -u www-data php artisan autoconfianca:atualizar /root/importacao/dados_sistema_antigo.xlsx --simular
+sudo -u www-data php artisan autoconfianca:atualizar /root/importacao/dados_sistema_antigo.xlsx
+```
+
+A simulação mostra, para cada tipo, quantos havia antes, quantos ficam depois e quantos são novos. Pode rodar de novo com outro backup: nada duplica.
+
+Os arquivos `importar_clientes.csv` e `importar_produtos.csv` que vêm junto **não** devem ser usados na tela de importação: eles não têm o código antigo e duplicariam o que já está no sistema.
+
 ## O que NÃO é importado, de propósito
 
 - **Saldo do estoque.** No sistema antigo nenhum produto tinha saldo positivo (2.437 zerados e 1.929 negativos). Todos entram com saldo zero. No primeiro dia, faça a contagem em **Balanço de estoque**, no menu do sistema (dá para lançar por planilha).

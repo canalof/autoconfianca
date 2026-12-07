@@ -33,15 +33,25 @@ class OficinaInteligente
         'titulo_sem_cliente' => [['titulo', 'parcela', 'cliente', 'valor']],
         'conta_pagar_sem_fornecedor' => [['titulo', 'parcela', 'fornecedor', 'valor']],
         'conta_pagar_sem_valor' => [['titulo', 'parcela', 'fornecedor', 'descricao', 'vencimento']],
+        'baixado_pelo_sistema_antigo' => [['tipo', 'titulo', 'parcela', 'valor', 'data']],
     ];
 
     public array $totais = [];
 
-    public function produtos(string $arquivo): void
+    /**
+     * Atualização (rodar de novo com dados mais novos): o que já existe no sistema não é
+     * sobrescrito, só os campos vazios são preenchidos. Assim nada que a equipe corrigiu se perde.
+     */
+    public bool $preservar = false;
+
+    /** Campos que nunca são trocados numa atualização, nem se estiverem vazios. */
+    private const NUNCA_NA_ATUALIZACAO = ['ativo', 'tipo_pessoa', 'nome'];
+
+    public function produtos(string|iterable $arquivo): void
     {
         $cat = [];
         $c = $a = 0;
-        foreach (LeitorXlsx::linhas($arquivo) as $l) {
+        foreach (self::fonte($arquivo) as $l) {
             $codigo = trim((string) ($l['Codigo'] ?? ''));
             $nome = trim((string) ($l['Descricao'] ?? ''));
             if ($codigo === '' || $nome === '') {
@@ -75,7 +85,7 @@ class OficinaInteligente
             ];
             $p = Produto::where('codigo', $codigo)->first();
             if ($p) {
-                $p->update($dados);
+                $this->atualizar($p, $dados);
                 $a++;
             } else {
                 Produto::create($dados + ['codigo' => mb_substr($codigo, 0, 30)]);
@@ -85,10 +95,10 @@ class OficinaInteligente
         $this->totais['produtos'] = "{$c} criados, {$a} atualizados (saldo não importado)";
     }
 
-    public function clientes(string $arquivo): void
+    public function clientes(string|iterable $arquivo): void
     {
         $c = $a = 0;
-        foreach (LeitorXlsx::linhas($arquivo) as $l) {
+        foreach (self::fonte($arquivo) as $l) {
             $codigo = trim((string) ($l['Código'] ?? ''));
             $nome = trim((string) ($l['Nome/Fantasia'] ?? ''));
             if ($codigo === '' || $nome === '') {
@@ -128,7 +138,7 @@ class OficinaInteligente
                 $dados['cpf_cnpj'] = null;
             }
             if ($existente) {
-                $existente->update($dados);
+                $this->atualizar($existente, $dados);
                 $a++;
             } else {
                 Cliente::create($dados + ['codigo_anterior' => $codigo]);
@@ -138,10 +148,10 @@ class OficinaInteligente
         $this->totais['clientes'] = "{$c} criados, {$a} atualizados";
     }
 
-    public function fornecedores(string $arquivo): void
+    public function fornecedores(string|iterable $arquivo): void
     {
         $c = $a = 0;
-        foreach (LeitorXlsx::linhas($arquivo) as $l) {
+        foreach (self::fonte($arquivo) as $l) {
             $codigo = trim((string) ($l['Código'] ?? ''));
             $nome = trim((string) ($l['Nome/Fantasia'] ?? ''));
             if ($codigo === '' || $nome === '') {
@@ -163,7 +173,7 @@ class OficinaInteligente
                 'observacoes' => trim(implode("\n", array_filter([trim((string) ($l['Observação'] ?? '')) ?: null, "Cadastro no Oficina Inteligente: {$codigo}"]))),
             ];
             if ($existente) {
-                $existente->update($dados);
+                $this->atualizar($existente, $dados);
                 $a++;
             } else {
                 Fornecedor::create($dados + ['codigo_anterior' => $codigo]);
@@ -179,11 +189,12 @@ class OficinaInteligente
      *
      * @param  string[]  $arquivos
      */
-    public function ordensDeServico(array $arquivos): void
+    public function ordensDeServico(array $arquivos, ?iterable $linhas = null): void
     {
         $os = [];
-        foreach ($arquivos as $arquivo) {
-            foreach (LeitorXlsx::linhas($arquivo, 3) as $l) {
+        $fontes = $linhas !== null ? [$linhas] : array_map(fn ($a) => LeitorXlsx::linhas($a, 3), $arquivos);
+        foreach ($fontes as $fonte) {
+            foreach ($fonte as $l) {
                 $l = array_combine(array_map(fn ($k) => preg_replace('/\s+/', ' ', (string) $k), array_keys($l)), $l);
                 $n = (int) ($l['OS'] ?? 0);
                 if ($n <= 0) {
@@ -221,7 +232,8 @@ class OficinaInteligente
                         'observacoes' => 'Criado a partir das OS do Oficina Inteligente.']);
                 if ($clienteId) {
                     $donos[$o['placa']][$clienteId] = $o['cliente'];
-                    if ($v->cliente_id !== $clienteId) {
+                    // Na atualização, carro que já tem dono no sistema novo continua com ele.
+                    if ($v->cliente_id !== $clienteId && ! ($this->preservar && $v->cliente_id)) {
                         $v->update(['cliente_id' => $clienteId]); // a OS mais recente define o dono atual
                     }
                 }
@@ -247,11 +259,11 @@ class OficinaInteligente
         $this->totais['os_anteriores'] = "{$h} OS no histórico, ".Veiculo::count().' veículos';
     }
 
-    public function contasAReceber(string $arquivo): void
+    public function contasAReceber(string|iterable $arquivo): void
     {
         $porNome = Cliente::get(['id', 'nome'])->groupBy(fn ($c) => self::chaveNome($c->nome));
-        $c = 0;
-        foreach (LeitorXlsx::linhas($arquivo) as $l) {
+        $c = $baixadas = 0;
+        foreach (self::fonte($arquivo) as $l) {
             $titulo = trim((string) ($l['Código do Título'] ?? ''));
             $valor = self::centavos($l['Valor (R$)'] ?? null);
             if ($titulo === '' || $valor <= 0) {
@@ -259,8 +271,20 @@ class OficinaInteligente
             }
             $parcela = trim((string) ($l['Parcela'] ?? ''));
             $marca = "[OI {$titulo} {$parcela}]";
-            if (ContaReceber::where('descricao', 'like', "%{$marca}%")->exists()) {
+            $recebida = mb_strtoupper(trim((string) ($l['Status'] ?? ''))) === 'REC';
+            if ($existente = ContaReceber::where('descricao', 'like', "%{$marca}%")->first()) {
+                // Recebida no sistema antigo depois da importação: dá baixa aqui também (sem mexer no caixa).
+                if ($recebida && $existente->status === 'aberta') {
+                    $quando = LeitorXlsx::data($l['Data Recebimento'] ?? null) ?? today()->toDateString();
+                    $existente->update(['status' => 'recebida', 'recebido_em' => $quando.' 12:00:00', 'forma_recebida' => $existente->forma ?: 'prazo']);
+                    $this->relatorios['baixado_pelo_sistema_antigo'][] = ['receber', $titulo, $parcela, number_format($valor / 100, 2, ',', ''), $quando];
+                    $baixadas++;
+                }
+
                 continue;
+            }
+            if ($recebida) {
+                continue; // já recebida no antigo e nunca importada: não é dívida de ninguém
             }
             $nome = trim((string) ($l['Cliente'] ?? ''));
             $cands = $porNome->get(self::chaveNome($nome));
@@ -281,7 +305,7 @@ class OficinaInteligente
             ]);
             $c++;
         }
-        $this->totais['contas_a_receber'] = "{$c} títulos lançados";
+        $this->totais['contas_a_receber'] = "{$c} títulos lançados".($baixadas ? ", {$baixadas} baixados (recebidos no antigo)" : '');
     }
 
     /**
@@ -289,11 +313,11 @@ class OficinaInteligente
      * descrição como "[OI-P 123 1/3]". Pagas entram como pagas, com a data do pagamento.
      * O plano de contas antigo vira uma das categorias do sistema e fica escrito na descrição.
      */
-    public function contasAPagar(string $arquivo): void
+    public function contasAPagar(string|iterable $arquivo): void
     {
         $porNome = Fornecedor::get(['id', 'nome'])->groupBy(fn ($f) => self::chaveNome($f->nome));
-        $abertas = $pagas = 0;
-        foreach (LeitorXlsx::linhas($arquivo) as $l) {
+        $abertas = $pagas = $baixadas = 0;
+        foreach (self::fonte($arquivo) as $l) {
             $titulo = trim((string) ($l['Código do Título'] ?? ''));
             if ($titulo === '') {
                 continue;
@@ -308,7 +332,15 @@ class OficinaInteligente
                 continue;
             }
             $marca = "[OI-P {$titulo} {$parcela}]";
-            if (ContaPagar::where('descricao', 'like', "%{$marca}%")->exists()) {
+            if ($existente = ContaPagar::where('descricao', 'like', "%{$marca}%")->first()) {
+                // Paga no sistema antigo depois da importação: dá baixa aqui também (sem mexer no caixa).
+                if ($paga && $existente->status === 'aberta') {
+                    $quando = LeitorXlsx::data($l['Data Pagamento'] ?? null) ?? today()->toDateString();
+                    $existente->update(['status' => 'paga', 'pago_em' => $quando.' 12:00:00']);
+                    $this->relatorios['baixado_pelo_sistema_antigo'][] = ['pagar', $titulo, $parcela, number_format($valor / 100, 2, ',', ''), $quando];
+                    $baixadas++;
+                }
+
                 continue;
             }
             $nome = trim((string) ($l['Fornecedor'] ?? ''));
@@ -338,7 +370,7 @@ class OficinaInteligente
             ]);
             $paga ? $pagas++ : $abertas++;
         }
-        $this->totais['contas_a_pagar'] = "{$abertas} em aberto e {$pagas} pagas lançadas";
+        $this->totais['contas_a_pagar'] = "{$abertas} em aberto e {$pagas} pagas lançadas".($baixadas ? ", {$baixadas} baixadas (pagas no antigo)" : '');
     }
 
     /** Plano de contas do Oficina Inteligente → categoria de ContaPagar::CATEGORIAS. */
@@ -368,6 +400,57 @@ class OficinaInteligente
         }
 
         return 'Outros';
+    }
+
+    private function atualizar(\Illuminate\Database\Eloquent\Model $m, array $dados): void
+    {
+        if (! $this->preservar) {
+            $m->update($dados);
+
+            return;
+        }
+        $vazio = fn ($k, $v) => $v === null || $v === '' || (str_ends_with($k, '_centavos') && (int) $v === 0);
+        $novos = array_filter($dados, fn ($v, $k) => ! in_array($k, self::NUNCA_NA_ATUALIZACAO, true) && $vazio($k, $m->getAttribute($k)) && ! $vazio($k, $v), ARRAY_FILTER_USE_BOTH);
+        if ($novos) {
+            $m->update($novos);
+        }
+    }
+
+    private static function fonte(string|iterable $arquivo): iterable
+    {
+        return is_string($arquivo) ? LeitorXlsx::linhas($arquivo) : $arquivo;
+    }
+
+    /**
+     * Backup em planilha única (abas Produtos, Clientes, Fornecedores, OS_Itens, Contas_a_Receber
+     * e Contas_a_Pagar, cabeçalho na linha 1). Converte os nomes das colunas para os dos
+     * relatórios do sistema antigo e usa a mesma importação.
+     */
+    public function planilhaUnica(string $arquivo): void
+    {
+        $mapa = fn (string $aba, array $de) => (function () use ($arquivo, $aba, $de) {
+            foreach (LeitorXlsx::linhas($arquivo, 1, $aba) as $l) {
+                $out = $l;
+                foreach ($de as $novo => $velho) {
+                    $out[$novo] = $l[$velho] ?? null;
+                }
+                yield $out;
+            }
+        })();
+        $pessoa = ['Código' => 'codigo_antigo', 'Nome/Fantasia' => 'nome', 'Razão Social' => 'razao_social', 'Apelido' => 'apelido',
+            'Tipo (F/J)' => 'pessoa', 'CPF/CNPJ' => 'cpf_cnpj', 'RG/Inscrição Estadual' => 'rg_ie', 'Data de Nascimento' => 'data_nascimento',
+            'Celular/WhatsApp' => 'celular', 'Telefone 1' => 'telefone1', 'Telefone 2' => 'telefone2', 'Telefone 3' => 'telefone3',
+            'E-mail' => 'email', 'CEP' => 'cep', 'Logradouro' => 'logradouro', 'Número' => 'numero', 'Complemento' => 'complemento',
+            'Bairro' => 'bairro', 'Cidade' => 'cidade', 'UF' => 'uf', 'Observação' => 'observacao', 'Data de Cadastro' => 'data_cadastro'];
+        $titulo = ['Código do Título' => 'Código', 'Parcela' => 'Parc', 'Descrição' => 'Descrição', 'Plano de Conta' => 'Plano de Conta', 'Status' => 'Status'];
+
+        $this->produtos(LeitorXlsx::linhas($arquivo, 1, 'Produtos'));
+        $this->clientes($mapa('Clientes', $pessoa));
+        $this->fornecedores($mapa('Fornecedores', $pessoa));
+        $this->ordensDeServico([], LeitorXlsx::linhas($arquivo, 1, 'OS_Itens'));
+        $this->contasAReceber($mapa('Contas_a_Receber', $titulo + ['Cliente' => 'Cliente/Fornecedor', 'Valor (R$)' => 'Vl. a Receber', 'Vencimento' => 'Previsão', 'Data Recebimento' => 'Dt. Recbto']));
+        $this->contasAPagar($mapa('Contas_a_Pagar', $titulo + ['Fornecedor' => 'Cliente/Fornecedor', 'Nº Documento' => 'Nº Doc.', 'Valor (R$)' => 'Vl. a Pagar',
+            'Vencimento/Previsão' => 'Previsão', 'Data Pagamento' => 'Dt. Pgto', 'Valor Pago (R$)' => 'Vl. Pago']));
     }
 
     private function documento(string $tipo, string $codigo, string $nome, ?string $doc): ?string

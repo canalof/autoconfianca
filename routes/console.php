@@ -444,6 +444,79 @@ Artisan::command('autoconfianca:importar {pasta : pasta com Estoque_Completo, Cl
 })->purpose('Importa produtos, clientes, fornecedores, veículos, OS antigas, contas a receber e contas a pagar do Oficina Inteligente');
 
 /*
+ * Atualiza com um backup mais novo do Oficina Inteligente em planilha única (abas Produtos, Clientes,
+ * Fornecedores, OS_Itens, Contas_a_Receber, Contas_a_Pagar). Só ACRESCENTA: o que já existe no
+ * sistema não é sobrescrito (só campos vazios são preenchidos) e carro com dono continua com ele.
+ * Contas que foram pagas/recebidas no antigo depois da importação recebem baixa aqui (sem caixa).
+ */
+Artisan::command('autoconfianca:atualizar {arquivo : planilha .xlsx do backup} {--simular}', function () {
+    $arquivo = $this->argument('arquivo');
+    if (! is_file($arquivo)) {
+        $this->error("Arquivo não encontrado: {$arquivo}");
+
+        return 1;
+    }
+    $empresa = Empresa::query()->orderBy('id')->first();
+    if (! $empresa) {
+        $this->error('Crie a empresa antes (php artisan torque:empresa ...).');
+
+        return 1;
+    }
+    $imp = new \App\Services\Importacao\OficinaInteligente;
+    $imp->preservar = true;
+    $simular = (bool) $this->option('simular');
+    $antes = Tenant::com($empresa->id, fn () => [
+        'clientes' => \App\Models\Cliente::count(), 'produtos' => \App\Models\Produto::count(), 'fornecedores' => \App\Models\Fornecedor::count(),
+        'veiculos' => \App\Models\Veiculo::count(), 'os_anteriores' => \App\Models\HistoricoOsAnterior::count(),
+        'contas_a_pagar' => \App\Models\ContaPagar::count(), 'contas_a_receber' => \App\Models\ContaReceber::count(),
+    ]);
+    $depois = [];
+    try {
+        Tenant::com($empresa->id, function () use ($imp, $arquivo, $simular, &$depois) {
+            DB::beginTransaction();
+            $this->line('Lendo o backup…');
+            $imp->planilhaUnica($arquivo);
+            $depois = [
+                'clientes' => \App\Models\Cliente::count(), 'produtos' => \App\Models\Produto::count(), 'fornecedores' => \App\Models\Fornecedor::count(),
+                'veiculos' => \App\Models\Veiculo::count(), 'os_anteriores' => \App\Models\HistoricoOsAnterior::count(),
+                'contas_a_pagar' => \App\Models\ContaPagar::count(), 'contas_a_receber' => \App\Models\ContaReceber::count(),
+            ];
+            $simular ? DB::rollBack() : DB::commit();
+        });
+    } catch (\Throwable $e) {
+        DB::rollBack();
+        $this->error('Nada foi gravado. Erro: '.$e->getMessage());
+
+        return 1;
+    }
+
+    $this->newLine();
+    $this->info($simular ? 'SIMULAÇÃO: nada foi gravado.' : 'Atualização concluída.');
+    $this->line(str_pad('', 18).str_pad('antes', 10).str_pad('depois', 10).'novos');
+    foreach ($antes as $k => $v) {
+        $this->line(str_pad($k, 18).str_pad((string) $v, 10).str_pad((string) ($depois[$k] ?? $v), 10).'+'.(($depois[$k] ?? $v) - $v));
+    }
+    foreach ($imp->totais as $k => $v) {
+        $this->line(str_pad($k, 18).$v);
+    }
+    $dir = storage_path('app/importacao/'.now()->format('Y-m-d_His').'-atualizacao');
+    @mkdir($dir, 0750, true);
+    $this->newLine();
+    $this->line('Relatórios para conferir (em '.$dir.'):');
+    foreach ($imp->relatorios as $nome => $linhas) {
+        $f = fopen("{$dir}/{$nome}.csv", 'w');
+        fwrite($f, "\xEF\xBB\xBF");
+        foreach ($linhas as $l) {
+            fputcsv($f, $l, ';');
+        }
+        fclose($f);
+        $this->line(str_pad($nome, 28).(count($linhas) - 1).' linha(s)');
+    }
+
+    return 0;
+})->purpose('Atualiza com um backup mais novo do Oficina Inteligente (planilha única), sem sobrescrever o que já existe');
+
+/*
  * Catálogo de serviços de manutenção periódica com prazo (troca de óleo, revisão, filtros...).
  * Só cria o que falta e preenche prazo vazio; não mexe em preço nem em prazo já preenchido.
  */

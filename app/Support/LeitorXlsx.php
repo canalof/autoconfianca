@@ -13,7 +13,7 @@ use ZipArchive;
 class LeitorXlsx
 {
     /** @return iterable<int, array<string, string|null>> */
-    public static function linhas(string $arquivo, int $linhaCabecalho = 1): iterable
+    public static function linhas(string $arquivo, int $linhaCabecalho = 1, ?string $nomeAba = null): iterable
     {
         $zip = new ZipArchive;
         if ($zip->open($arquivo) !== true) {
@@ -26,7 +26,12 @@ class LeitorXlsx
                 $textos[] = isset($si->t) ? (string) $si->t : implode('', array_map(fn ($r) => (string) $r->t, iterator_to_array($si->r, false)));
             }
         }
-        $aba = self::primeiraAba($zip);
+        $aba = $nomeAba !== null ? self::abaPorNome($zip, $nomeAba) : self::primeiraAba($zip);
+        if ($aba === null) {
+            $zip->close();
+
+            return;
+        }
         $xml = $zip->getFromName($aba);
         $zip->close();
         if ($xml === false) {
@@ -81,6 +86,29 @@ class LeitorXlsx
         }
         if (is_numeric($v)) {
             return gmdate('Y-m-d', (int) round(((float) $v - 25569) * 86400));
+        }
+
+        return null;
+    }
+
+    /** Caminho da aba com esse nome, ou null se a planilha não tiver. */
+    private static function abaPorNome(ZipArchive $zip, string $nome): ?string
+    {
+        $wb = simplexml_load_string((string) $zip->getFromName('xl/workbook.xml'));
+        $rels = simplexml_load_string((string) $zip->getFromName('xl/_rels/workbook.xml.rels'));
+        if (! $wb || ! $rels) {
+            return null;
+        }
+        foreach ($wb->sheets->sheet as $s) {
+            if (mb_strtolower((string) $s['name']) !== mb_strtolower($nome)) {
+                continue;
+            }
+            $id = (string) $s->attributes('r', true)['id'];
+            foreach ($rels->Relationship as $r) {
+                if ((string) $r['Id'] === $id) {
+                    return 'xl/'.ltrim(str_replace('/xl/', '', (string) $r['Target']), '/');
+                }
+            }
         }
 
         return null;
