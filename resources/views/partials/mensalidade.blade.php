@@ -1,5 +1,5 @@
 @php
-    $avisoMensalidade = \App\Services\SoftMax\Mensalidade::podeVer(auth()->user()) && ! request()->routeIs('mensalidade.*')
+    $avisoMensalidade = config('softmax.mostrar_aviso') && \App\Services\SoftMax\Mensalidade::podeVer(auth()->user()) && ! request()->routeIs('mensalidade.*')
         ? \App\Services\SoftMax\Mensalidade::aviso()
         : null;
 @endphp

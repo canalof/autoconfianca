@@ -17,7 +17,7 @@ class MensalidadeSoftMaxTest extends TestCase
 
     private function ligar(array $abertas, int $status = 200): void
     {
-        config(['softmax.token' => 'smx_teste', 'softmax.url' => 'https://softmax.teste']);
+        config(['softmax.token' => 'smx_teste', 'softmax.url' => 'https://softmax.teste', 'softmax.mostrar_aviso' => true]);
 
         Http::preventStrayRequests();
         Http::fake([
@@ -118,5 +118,15 @@ class MensalidadeSoftMaxTest extends TestCase
 
         $this->actingAs($dono)->get('/')->assertOk()->assertDontSee('Pagar com Pix');
         $this->actingAs($dono)->get('/mensalidade')->assertOk()->assertSee('Não foi possível consultar');
+    }
+
+    public function test_aviso_desligado_nao_aparece_mas_a_tela_continua(): void
+    {
+        $this->ligar([$this->fatura(today()->addDays(2)->toDateString())]);
+        config(['softmax.mostrar_aviso' => false]);
+        $dono = $this->novaEmpresa();
+
+        $this->actingAs($dono)->get('/')->assertOk()->assertDontSee('Pagar com Pix');
+        $this->actingAs($dono)->get('/mensalidade')->assertOk()->assertSee('Copiar Pix');
     }
 }

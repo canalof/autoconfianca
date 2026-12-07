@@ -9,4 +9,7 @@ return [
     'empresa_id' => env('SOFTMAX_EMPRESA_ID'),
     // Aviso na tela a partir de quantos dias antes do vencimento.
     'avisar_dias_antes' => (int) env('SOFTMAX_AVISAR_DIAS', 5),
+    // Faixa de aviso no topo das telas. Desligada enquanto o sistema está sendo finalizado;
+    // para voltar, coloque SOFTMAX_AVISO=true no .env. A tela "Mensalidade do sistema" continua.
+    'mostrar_aviso' => (bool) env('SOFTMAX_AVISO', false),
 ];
