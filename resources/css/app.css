@@ -14,27 +14,27 @@
 /*
  * Identidade AutoConfiança: grafite da oficina, azul do "A" e vermelho do "UT"/mostrador.
  * Azul = estrutura, links e ação principal de formulário. Vermelho = destaque e chamada
- * de atenção (recepção, novo agendamento). Papel quente no fundo, no lugar do cinza frio.
+ * de atenção (recepção, novo agendamento). Fundo cinza-azulado frio com cartões brancos.
  */
 @theme {
     --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-placa: 'Barlow Condensed', 'Inter', ui-sans-serif, sans-serif;
 
-    --color-asfalto: #0e1116;
-    --color-asfalto-2: #191f27;
-    --color-asfalto-3: #2b3441;
-    --color-fundo: #efece7;
-    --color-linha: #e3ded6;
-    --color-texto: #14171a;
-    --color-suave: #5e6570;
+    --color-asfalto: #0b1220;
+    --color-asfalto-2: #131c2e;
+    --color-asfalto-3: #24304a;
+    --color-fundo: #f3f5f9;
+    --color-linha: #e6eaf0;
+    --color-texto: #0f172a;
+    --color-suave: #64748b;
     --color-sinal: #e11b22;
     --color-sinal-escuro: #a6101a;
-    --color-marca: #0b4fb5;
-    --color-marca-2: #093f92;
-    --color-marca-claro: #e9effa;
+    --color-marca: #1f5fd6;
+    --color-marca-2: #1849b0;
+    --color-marca-claro: #eaf1fd;
     --color-placa: #003399;
-    --color-ok: #1f7a46;
-    --color-erro: #b4322a;
+    --color-ok: #059669;
+    --color-erro: #e11d48;
 }
 
 @layer base {
@@ -42,36 +42,36 @@
     body { @apply bg-fundo text-texto font-sans antialiased; font-feature-settings: 'tnum' 1; }
     ::selection { background: var(--color-marca-claro); color: var(--color-marca); }
     :focus-visible { outline: 3px solid var(--color-marca); outline-offset: 2px; }
-    h1 { @apply text-2xl font-semibold tracking-tight; }
-    h2 { @apply text-lg font-semibold; }
+    h1 { @apply text-[26px] font-bold tracking-tight; }
+    h2 { @apply text-[17px] font-bold tracking-tight; }
     a { text-underline-offset: 3px; }
     [x-cloak], [hidden] { display: none !important; }
 }
 
 @layer components {
-    .btn, .btn-primario, .btn-sinal, .btn-perigo { @apply inline-flex items-center justify-center gap-2 rounded-md border border-linha bg-white px-4 py-2.5 text-[15px] font-semibold text-texto transition-colors hover:border-marca hover:text-marca disabled:opacity-50; }
-    .btn-primario { @apply border-marca bg-marca text-white hover:border-marca-2 hover:bg-marca-2 hover:text-white; }
-    .btn-sinal { @apply border-sinal bg-sinal text-white hover:border-sinal-escuro hover:bg-sinal-escuro hover:text-white; }
+    .btn, .btn-primario, .btn-sinal, .btn-perigo { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-4 py-2.5 text-[15px] font-semibold text-texto shadow-[0_1px_2px_rgba(15,23,42,.05)] transition hover:border-marca hover:text-marca disabled:opacity-50; }
+    .btn-primario { @apply border-marca bg-marca text-white shadow-[0_4px_12px_rgba(31,95,214,.28)] hover:border-marca-2 hover:bg-marca-2 hover:text-white; }
+    .btn-sinal { @apply border-sinal bg-sinal text-white shadow-[0_4px_12px_rgba(225,27,34,.25)] hover:border-sinal-escuro hover:bg-sinal-escuro hover:text-white; }
     .btn-perigo { @apply text-erro hover:border-erro hover:text-erro; }
     .btn-sm { @apply px-3 py-1.5 text-sm; }
 
-    .card { @apply rounded-xl border border-linha bg-white shadow-[0_1px_2px_rgba(20,23,26,.05),0_2px_6px_rgba(20,23,26,.05)]; }
+    .card { @apply rounded-2xl border border-[#e8ecf2] bg-white shadow-[0_1px_2px_rgba(15,23,42,.04),0_4px_16px_rgba(15,23,42,.04)]; }
     .card-corpo { @apply p-5; }
 
     .campo { @apply block text-sm font-medium text-suave; }
     .campo > span { @apply mb-1.5 block; }
-    .input { @apply block w-full rounded-md border border-[#c9c3b9] bg-white px-3 py-2.5 text-[15px] text-texto placeholder:text-[#9c968c] focus:border-marca focus:outline-none focus:ring-2 focus:ring-marca/20; }
+    .input { @apply block w-full rounded-lg border border-[#d5dce6] bg-white px-3 py-2.5 text-[15px] text-texto placeholder:text-[#94a3b8] focus:border-marca focus:outline-none focus:ring-4 focus:ring-marca/15; }
     .input-erro { @apply border-erro; }
     .erro-msg { @apply mt-1 text-sm text-erro; }
 
     .tabela { @apply w-full text-left text-[15px] lg:text-[14px]; }
-    .tabela th { @apply border-b border-linha bg-marca-claro px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-marca-2 lg:px-3 lg:py-2; }
-    .tabela td { @apply border-b border-linha px-4 py-3 align-middle lg:px-3 lg:py-2; }
-    .tabela tbody tr:nth-child(even) td { @apply lg:bg-[#fbfaf8]; }
+    .tabela th { @apply border-b border-[#eef2f6] bg-[#f8fafc] px-4 py-3 text-[11.5px] font-semibold uppercase tracking-[.05em] text-suave lg:px-4 lg:py-2.5; }
+    .tabela td { @apply border-b border-[#f1f4f8] px-4 py-3 align-middle lg:px-4 lg:py-2.5; }
+    
     /* Quadro de filtros das listas (como "Filtros" do sistema antigo) */
-    .filtros { @apply mb-4 grid gap-3 rounded-xl border border-linha bg-white p-4 shadow-[0_1px_2px_rgba(20,23,26,.05)] sm:grid-cols-2 lg:grid-cols-6; }
+    .filtros { @apply mb-4 grid gap-3 rounded-2xl border border-[#e8ecf2] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,.04)] sm:grid-cols-2 lg:grid-cols-6; }
     .tabela tr:last-child td { @apply border-b-0; }
-    .tabela tbody tr:hover td { @apply bg-[#fbf9f6]; }
+    .tabela tbody tr:hover td { @apply bg-[#f8fafc]; }
 
     .rotulo { @apply inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold; }
 
@@ -85,7 +85,7 @@
     .placa-md .placa-numero { @apply py-1 text-2xl; }
 
     /* Ícone em círculo colorido (indicadores, títulos de página) */
-    .icone-bola { @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full; }
+    .icone-bola { @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl; }
     .icone-bola svg { @apply h-5 w-5; }
     .avatar { @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold; }
     .acao-icone { @apply inline-flex h-8 w-8 items-center justify-center rounded-md border border-linha bg-white text-suave transition-colors hover:border-marca hover:text-marca; }
@@ -98,3 +98,12 @@
 /* Abas da OS (como no sistema antigo) */
 .aba-escondida { display: none !important; }
 [data-aba-botao][aria-current="page"] { background: #fff; color: var(--color-texto, #14181f); border-color: var(--color-linha, #dde1e6); border-bottom-color: #fff; box-shadow: inset 0 3px 0 var(--color-marca); }
+
+/* Menu lateral (computador) */
+.menu-item { @apply relative mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium text-[#cbd5e1] transition-colors hover:bg-white/5 hover:text-white; }
+.menu-item svg { @apply h-[18px] w-[18px] shrink-0 text-[#64748b]; }
+.menu-item[aria-current="page"] { @apply bg-[#1f5fd6]/20 text-white shadow-[inset_3px_0_0_#3b82f6]; }
+.menu-item[aria-current="page"] svg { @apply text-[#60a5fa]; }
+.menu-grupo { @apply px-3 pb-1.5 pt-4 text-[10.5px] font-semibold uppercase tracking-[.08em] text-[#475569]; }
+.selo-variacao-up { @apply rounded-full bg-[#ecfdf5] px-2 py-0.5 font-semibold text-[#059669]; }
+.selo-variacao-dn { @apply rounded-full bg-[#fff1f2] px-2 py-0.5 font-semibold text-[#e11d48]; }

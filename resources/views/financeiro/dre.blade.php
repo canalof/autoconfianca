@@ -32,7 +32,7 @@
                 @php $total = array_sum($valores); @endphp
                 <tr @class([
                     'font-semibold' => in_array($tipo, ['total', 'subtotal', 'resultado'], true),
-                    '[&>td]:!bg-[#f6f4f1]' => in_array($tipo, ['total', 'subtotal'], true),
+                    '[&>td]:!bg-[#f1f5f9]' => in_array($tipo, ['total', 'subtotal'], true),
                     '[&>td]:!bg-marca-claro text-[14px]' => $tipo === 'resultado',
                 ])>
                     <td @class(['sticky left-0 z-10 whitespace-nowrap bg-white', 'pl-6 text-suave' => in_array($tipo, ['despesa', 'custo'], true)])>{{ $nome }}</td>

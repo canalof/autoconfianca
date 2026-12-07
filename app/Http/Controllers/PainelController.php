@@ -25,6 +25,9 @@ class PainelController extends Controller
             'consultasMes' => PlacaConsulta::where('created_at', '>=', $inicioMes)->where('custo_centavos', '>', 0)->count(),
             'gastoPlacaMes' => PlacaConsulta::where('created_at', '>=', $inicioMes)->sum('custo_centavos'),
             'ultimosVeiculos' => Veiculo::with('cliente')->latest()->limit(6)->get(),
+            'patioLista' => OrdemServico::with(['veiculo', 'cliente'])->whereIn('status', array_map(fn ($s) => $s->value, StatusOs::doPatio()))->orderBy('created_at')->limit(8)->get(),
+            'patioTotal' => OrdemServico::whereIn('status', array_map(fn ($s) => $s->value, StatusOs::doPatio()))->count(),
+            'entregasHoje' => OrdemServico::whereIn('status', array_map(fn ($s) => $s->value, StatusOs::doPatio()))->whereDate('previsao_entrega', today())->count(),
             'porStatus' => OrdemServico::whereIn('status', array_map(fn ($s) => $s->value, StatusOs::doPatio()))
                 ->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
             'entreguesMes' => OrdemServico::where('status', StatusOs::Entregue->value)->where('entregue_em', '>=', $inicioMes)->count(),
@@ -90,8 +93,21 @@ class PainelController extends Controller
         $meses = collect(range(5, 0))->mapWithKeys(fn ($i) => [$inicioMes->copy()->subMonthsNoOverflow($i)->format('Y-m') => 0])
             ->map(fn ($v, $k) => (int) ($seisMeses[$k] ?? 0));
 
+        // Despesas pagas por mês (para o gráfico faturamento × despesas) e série diária dos últimos 30 dias.
+        $despesasMes = \App\Models\ContaPagar::where('status', 'paga')->where('pago_em', '>=', $inicioMes->copy()->subMonthsNoOverflow(5))->get(['pago_em', 'valor_centavos'])
+            ->groupBy(fn ($c) => $c->pago_em->format('Y-m'))->map->sum('valor_centavos');
+        $despesas = $meses->map(fn ($v, $k) => (int) ($despesasMes[$k] ?? 0));
+        $ultimos30 = OrdemServico::where('status', StatusOs::Entregue->value)->where('entregue_em', '>=', today()->subDays(29))->get(['entregue_em', 'total_centavos'])
+            ->groupBy(fn ($o) => $o->entregue_em->toDateString());
+        $serie = collect(range(29, 0))->map(fn ($i) => today()->subDays($i)->toDateString());
+        $serieFat = $serie->map(fn ($d) => (int) ($ultimos30[$d] ?? collect())->sum('total_centavos'))->values()->all();
+        $serieOs = $serie->map(fn ($d) => ($ultimos30[$d] ?? collect())->count())->values()->all();
+
         return [
             'mes' => [
+                'despesas' => $despesas,
+                'serieFat' => $serieFat,
+                'serieOs' => $serieOs,
                 'osAntes' => $osAntes,
                 'faturamentoAntes' => $fatAntes,
                 'ticketAntes' => $osAntes ? intdiv($fatAntes, $osAntes) : 0,

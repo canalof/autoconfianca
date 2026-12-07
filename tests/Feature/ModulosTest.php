@@ -93,12 +93,14 @@ class ModulosTest extends TestCase
         $this->assertFalse($a->empresa->fresh()->temModulo('comissoes'));
     }
 
-    public function test_grupo_do_menu_abre_so_onde_estou(): void
+    public function test_menu_lateral_mostra_os_grupos_e_recolhe_os_ajustes(): void
     {
         $u = $this->novaEmpresa();
         $html = $this->actingAs($u)->get('/produtos')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/<details class="group\/menu mt-2"\s+open\s*>\s*<summary[^>]*>Estoque/', $html);
-        $this->assertDoesNotMatchRegularExpression('/<details class="group\/menu mt-2"\s+open\s*>\s*<summary[^>]*>Dinheiro/', $html);
+        $this->assertMatchesRegularExpression('/<details class="group\/menu"\s+open\s*>\s*<summary[^>]*>Estoque/', $html);
+        $this->assertMatchesRegularExpression('/<details class="group\/menu"\s+open\s*>\s*<summary[^>]*>Financeiro/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<details class="group\/menu"\s+open\s*>\s*<summary[^>]*>Ajustes/', $html);
+        $this->assertStringContainsString('aria-current="page"', $html);
     }
 
     public function test_empresas_existentes_ficam_com_o_que_ja_usam(): void

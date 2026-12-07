@@ -6,7 +6,7 @@
         (bool) $quitada => ['border-[#b7dcc6] bg-[#e6f4ec] text-ok', ucfirst($rotuloQuitada).' '.$quitada->format('d/m')],
         $dias < 0 => ['border-[#ecc3bf] bg-[#fcecea] text-erro', 'Vencida há '.abs($dias).' '.(abs($dias) === 1 ? 'dia' : 'dias')],
         $dias === 0 => ['border-[#f0d58a] bg-[#fff3d6] text-[#a35d00]', 'Vence hoje'],
-        $dias <= 7 => ['border-linha bg-[#f6f4f1] text-texto', 'Em '.$dias.' '.($dias === 1 ? 'dia' : 'dias')],
+        $dias <= 7 => ['border-linha bg-[#f1f5f9] text-texto', 'Em '.$dias.' '.($dias === 1 ? 'dia' : 'dias')],
         default => ['border-linha bg-white text-suave', 'Em dia'],
     };
 @endphp

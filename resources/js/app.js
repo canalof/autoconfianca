@@ -592,3 +592,15 @@ document.querySelectorAll('[data-toast]').forEach((t) => {
     t.addEventListener('mouseenter', () => { clearTimeout(timer); resta -= Date.now() - inicio; if (barra) { const s = getComputedStyle(barra).transform; barra.style.transition = 'none'; barra.style.transform = s; } });
     t.addEventListener('mouseleave', () => { inicio = Date.now(); timer = setTimeout(fechar, resta); if (barra) { barra.style.transition = `transform ${resta}ms linear`; barra.style.transform = 'scaleX(0)'; } });
 });
+
+// Ctrl+K (ou /) leva para a busca geral.
+document.addEventListener('keydown', (e) => {
+    const busca = document.querySelector('[data-busca-geral]');
+    if (!busca || busca.offsetParent === null) return;
+    const digitando = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+    if ((e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !digitando)) {
+        e.preventDefault();
+        busca.focus();
+        busca.select();
+    }
+});

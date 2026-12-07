@@ -45,7 +45,7 @@
                 </tr></thead>
                 <tbody>
                 @forelse ($lista as $i => $l)
-                    @php $corCurva = ['A' => 'bg-ok text-white', 'B' => 'bg-marca text-white', 'C' => 'bg-[#e3ded6] text-texto'][$l->classe] ?? 'bg-white text-suave border border-linha'; @endphp
+                    @php $corCurva = ['A' => 'bg-ok text-white', 'B' => 'bg-marca text-white', 'C' => 'bg-[#e2e8f0] text-texto'][$l->classe] ?? 'bg-white text-suave border border-linha'; @endphp
                     <tr>
                         @can('compras.lancar')<td><input type="hidden" name="itens[{{ $i }}][produto_id]" value="{{ $l->p->id }}"><input type="checkbox" name="itens[{{ $i }}][marcado]" value="1" class="h-4 w-4" data-marcar @checked($ver === 'comprar' && $l->sugerido > 0) aria-label="Comprar {{ $l->p->nome }}"></td>@endcan
                         <td><a href="{{ route('produtos.show', $l->p) }}" class="font-semibold hover:underline">{{ $l->p->nome }}</a><div class="text-xs text-suave">{{ collect([$l->p->codigo, $l->p->fornecedor?->nome])->filter()->join(' · ') }}</div></td>

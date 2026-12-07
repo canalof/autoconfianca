@@ -60,7 +60,7 @@
         'Estoque' => [
             ['produtos.index', 'Produtos', 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8', 'estoque.ver', null],
             ['balancos.index', 'Balanço de estoque', 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9', 'estoque.ver', null],
-            ['estoque.analise', 'Análise e sugestão de compra', 'M4 20V10M10 20V4M16 20v-7M22 20H2', 'estoque.ver', null],
+            ['estoque.analise', 'Análise de estoque', 'M4 20V10M10 20V4M16 20v-7M22 20H2', 'estoque.ver', null],
             ['pedidos-compra.index', 'Pedidos de compra', 'M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0', 'estoque.ver', null, 'pedidos-compra.*'],
             ['compras.index', 'Notas de compra', 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5', 'estoque.ver', null],
             ['fornecedores.index', 'Fornecedores', 'M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'estoque.ver', null],
@@ -78,149 +78,99 @@
     ];
 @endphp
 <div class="lg:flex">
-    {{-- No celular/tablet: menu lateral que abre pelo ☰. No computador: barra de cima (abaixo). --}}
-    <aside class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-asfalto text-[#c5ced6] transition-transform lg:hidden [.menu-aberto_&]:translate-x-0" aria-label="Menu principal">
-        <div class="shrink-0 border-b border-asfalto-2 px-5 pb-4 pt-5">
-            <a href="{{ route('painel') }}" class="block w-fit" aria-label="{{ config('oficina.nome') }} — início">
-                <img src="/sistema/marca-branco.svg" width="176" height="50" alt="{{ config('oficina.nome') }}" class="h-auto w-[176px]">
+    {{-- Menu lateral: no computador fica fixo; no celular abre pelo ☰. --}}
+    @php
+        $empresaMenu = auth()->user()->empresa;
+        $visiveisMenu = fn ($itens) => collect($itens)->filter(fn ($i) => (! $i[3] || auth()->user()->can($i[3])) && (! ($i[4] ?? null) || $empresaMenu?->temModulo($i[4])));
+        $ativoEm = fn ($i) => request()->routeIs(str_replace('.index', '', $i[0]).'*') || request()->routeIs($i[0]) || (($i[5] ?? null) && request()->routeIs($i[5]));
+        $nomeGrupo = fn ($g) => match ($g) { '' => $areaAtual === 'locadora' ? 'Locadora' : 'Atendimento', 'Dinheiro' => 'Financeiro', default => $g };
+        $partesNome = preg_split('/\s+/', trim(auth()->user()->name));
+        $iniciaisUsuario = mb_strtoupper(mb_substr($partesNome[0] ?? '', 0, 1).(count($partesNome) > 1 ? mb_substr(end($partesNome), 0, 1) : ''));
+        $ajustesMenu = $visiveisMenu($menu['Ajustes'] ?? []);
+    @endphp
+    <aside class="fixed inset-y-0 left-0 z-40 flex w-[248px] -translate-x-full flex-col bg-asfalto text-[#94a3b8] transition-transform lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 [.menu-aberto_&]:translate-x-0" aria-label="Menu principal">
+        <div class="shrink-0 px-5 pb-3 pt-5">
+            <a href="{{ route($areaAtual === 'locadora' ? 'locadora.painel' : 'painel') }}" class="block w-fit" aria-label="{{ config('oficina.nome') }} — início">
+                <img src="/sistema/marca-branco.svg" width="168" height="48" alt="{{ config('oficina.nome') }}" class="h-auto w-[168px]">
             </a>
-            <div class="mt-2.5 max-w-[176px] truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8d9aa6]">{{ $areaAtual === 'locadora' ? 'Locadora' : 'Oficina' }} · {{ config('oficina.endereco.cidade') }}</div>
+            <div class="mt-2 truncate text-[11px] font-medium text-[#64748b]">{{ collect([$areaAtual === 'locadora' ? 'Locadora' : 'Centro automotivo', config('oficina.endereco.cidade')])->filter()->join(' · ') }}</div>
         </div>
         @if (auth()->user()->can('veiculos.ver') || auth()->user()->can('clientes.ver'))
-            <form method="get" action="{{ route('buscar') }}" class="mx-3 mt-3" role="search">
-                <input type="search" name="q" value="{{ request()->routeIs('buscar') ? request('q') : '' }}" placeholder="Placa, nome ou nº da OS" aria-label="Buscar placa, cliente ou OS" class="w-full rounded-md border border-asfalto-2 bg-asfalto-2 px-3 py-2 text-sm text-white placeholder:text-[#8d9aa6] focus:border-marca focus:outline-none">
+            <form method="get" action="{{ route('buscar') }}" class="mx-3 mt-1 lg:hidden" role="search">
+                <input type="search" name="q" value="{{ request()->routeIs('buscar') ? request('q') : '' }}" placeholder="Placa, nome ou nº da OS" aria-label="Buscar placa, cliente ou OS" class="w-full rounded-lg border border-asfalto-3 bg-asfalto-2 px-3 py-2 text-sm text-white placeholder:text-[#64748b] focus:border-marca focus:outline-none">
             </form>
         @endif
         @if (count($areasUsuario) > 1)
             <form method="post" action="{{ route('area.trocar') }}" class="mx-3 mt-3 grid grid-cols-2 gap-1 rounded-lg bg-asfalto-2 p-1" aria-label="Área do sistema">
                 @csrf
                 @foreach ($areasUsuario as $a)
-                    <button name="area" value="{{ $a }}" @class(['rounded-md px-2 py-1.5 text-sm font-semibold', 'bg-marca text-white' => $a === $areaAtual, 'text-[#c5ced6] hover:text-white' => $a !== $areaAtual]) @if($a === $areaAtual) aria-pressed="true" @endif>{{ \App\Support\Area::ROTULOS[$a] }}</button>
+                    <button name="area" value="{{ $a }}" @class(['rounded-md px-2 py-1.5 text-sm font-semibold', 'bg-marca text-white' => $a === $areaAtual, 'text-[#94a3b8] hover:text-white' => $a !== $areaAtual]) @if($a === $areaAtual) aria-pressed="true" @endif>{{ \App\Support\Area::ROTULOS[$a] }}</button>
                 @endforeach
             </form>
         @endif
-        <nav class="min-h-0 flex-1 overflow-y-auto p-3">
+        <nav class="min-h-0 flex-1 overflow-y-auto px-3 pb-3 [scrollbar-width:thin] [scrollbar-color:#24304a_transparent]">
             @foreach ($menu as $grupo => $itens)
                 @php
-                    $empresaMenu = auth()->user()->empresa;
-                    $visiveis = collect($itens)->filter(fn ($i) => (! $i[3] || auth()->user()->can($i[3])) && (! ($i[4] ?? null) || $empresaMenu?->temModulo($i[4])));
-                    $ativoEm = fn ($i) => request()->routeIs(str_replace('.index', '', $i[0]).'*') || request()->routeIs($i[0]) || (($i[5] ?? null) && request()->routeIs($i[5]));
+                    $visiveis = $visiveisMenu($itens);
                     $grupoAtivo = $visiveis->contains(fn ($i) => $ativoEm($i));
+                    $recolhe = in_array($grupo, ['Ajustes', 'Retirada'], true);
                 @endphp
                 @continue($visiveis->isEmpty())
-                @if ($grupo)<details class="group/menu mt-2" @if ($grupoAtivo) open @endif>
-                    <summary class="flex cursor-pointer list-none items-center justify-between rounded-md px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[#8d9aa6] hover:text-white">{{ $grupo }}<svg class="h-4 w-4 transition-transform group-open/menu:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-                @endif
-                @foreach ($visiveis as $item)
-                    @php [$rota, $rotulo, $icone] = $item; $ativo = $ativoEm($item); @endphp
-                    <a href="{{ route($rota) }}" @class([
-                        'relative mb-0.5 flex items-center gap-3 rounded-md px-3 py-2 text-[15px] font-medium hover:bg-asfalto-2 hover:text-white',
-                        'bg-marca text-white hover:bg-marca before:absolute before:left-0 before:top-2 before:bottom-2 before:w-1 before:rounded-r before:bg-sinal' => $ativo,
-                    ]) @if($ativo) aria-current="page" @endif>
-                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icone }}"/></svg>
-                        {{ $rotulo }}
-                    </a>
-                @endforeach
-                @if ($grupo)</details>@endif
+                <details class="group/menu" @if (! $recolhe || $grupoAtivo) open @endif>
+                    <summary class="menu-grupo flex cursor-pointer list-none items-center justify-between hover:text-[#94a3b8]">{{ $nomeGrupo($grupo) }}<svg class="h-3.5 w-3.5 transition-transform group-open/menu:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+                    @foreach ($visiveis as $item)
+                        @php [$rota, $rotulo, $icone] = $item; $ativo = $ativoEm($item); @endphp
+                        <a href="{{ route($rota) }}" class="menu-item" @if($ativo) aria-current="page" @endif>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icone }}"/></svg>
+                            <span class="truncate">{{ $rotulo }}</span>
+                        </a>
+                    @endforeach
+                </details>
             @endforeach
         </nav>
-        <div class="shrink-0 border-t border-asfalto-2 p-4 text-sm">
-            <div class="truncate font-semibold text-white">{{ auth()->user()->name }}</div>
-            <div class="text-xs text-[#8d9aa6]">{{ auth()->user()->perfil->rotulo() }}</div>
-            @if (config('oficina.webmail') && auth()->user()->can('clientes.editar'))
-                <a href="{{ config('oficina.webmail') }}" target="_blank" rel="noopener" class="mt-3 flex items-center gap-2 rounded-md border border-asfalto-2 px-3 py-2 hover:border-[#8d9aa6] hover:text-white">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>
-                    E-mail da oficina
-                </a>
-            @endif
-            <div class="mt-3 flex gap-4">
-                <a href="{{ route('tutorial') }}" class="hover:text-white">Ajuda</a>
-                <a href="{{ route('senha') }}" class="hover:text-white">Senha</a>
-                <a href="{{ route('seguranca') }}" class="hover:text-white">Segurança</a>
-                <form method="post" action="{{ route('logout') }}">@csrf<button class="hover:text-white">Sair</button></form>
-            </div>
+        <div class="shrink-0 p-3">
+            <details class="group/conta relative">
+                <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl bg-asfalto-2 p-2.5 hover:bg-asfalto-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1e3a8a] text-[13px] font-bold text-[#bfdbfe]">{{ $iniciaisUsuario }}</span>
+                    <span class="min-w-0 flex-1 leading-tight"><span class="block truncate text-[13px] font-semibold text-[#e2e8f0]">{{ auth()->user()->name }}</span><span class="block text-[11.5px] text-[#64748b]">{{ auth()->user()->perfil->rotulo() }}</span></span>
+                    <svg class="h-4 w-4 text-[#64748b] transition-transform group-open/conta:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+                </summary>
+                <div class="absolute inset-x-0 bottom-full mb-2 overflow-hidden rounded-xl border border-asfalto-3 bg-asfalto-2 py-1 text-[14px] shadow-2xl">
+                    @foreach ($ajustesMenu as $item)
+                        <a href="{{ route($item[0]) }}" class="block px-3 py-2 text-[#cbd5e1] hover:bg-white/5 hover:text-white">{{ $item[1] }}</a>
+                    @endforeach
+                    @if (config('oficina.webmail') && auth()->user()->can('clientes.editar'))
+                        <a href="{{ config('oficina.webmail') }}" target="_blank" rel="noopener" class="block px-3 py-2 text-[#cbd5e1] hover:bg-white/5 hover:text-white">E-mail da oficina</a>
+                    @endif
+                    <a href="{{ route('tutorial') }}" class="block px-3 py-2 text-[#cbd5e1] hover:bg-white/5 hover:text-white">Ajuda</a>
+                    <a href="{{ route('senha') }}" class="block px-3 py-2 text-[#cbd5e1] hover:bg-white/5 hover:text-white">Senha</a>
+                    <a href="{{ route('seguranca') }}" class="block px-3 py-2 text-[#cbd5e1] hover:bg-white/5 hover:text-white">Segurança</a>
+                    <form method="post" action="{{ route('logout') }}" class="border-t border-asfalto-3">@csrf<button class="block w-full px-3 py-2 text-left text-[#cbd5e1] hover:bg-white/5 hover:text-white">Sair</button></form>
+                </div>
+            </details>
         </div>
     </aside>
     <div class="fixed inset-0 z-30 hidden bg-black/40 [.menu-aberto_&]:block lg:hidden" data-menu-abrir></div>
 
     <div class="min-w-0 flex-1">
-        @php
-            // Barra de cima (computador), como no sistema antigo: menus com submenus, busca à direita.
-            $empresaTopo = auth()->user()->empresa;
-            $visiveisTopo = fn ($itens) => collect($itens)->filter(fn ($i) => (! $i[3] || auth()->user()->can($i[3])) && (! ($i[4] ?? null) || $empresaTopo?->temModulo($i[4])));
-            $ativoTopo = fn ($i) => request()->routeIs(str_replace('.index', '', $i[0]).'*') || request()->routeIs($i[0]) || (($i[5] ?? null) && request()->routeIs($i[5]));
-            $principais = $visiveisTopo($menu[null] ?? $menu[''] ?? []);
-            $inicioTopo = $principais->first();
-            $gruposTopo = collect([$areaAtual === 'locadora' ? 'Locadora' : 'Atendimento' => $principais->slice(1)])
-                ->merge(collect($menu)->except(['', 'Ajustes'])->mapWithKeys(fn ($itens, $g) => [($g === 'Dinheiro' ? 'Financeiro' : $g) => $visiveisTopo($itens)]))
-                ->filter(fn ($itens) => $itens->isNotEmpty());
-            $ajustesTopo = $visiveisTopo($menu['Ajustes'] ?? []);
-        @endphp
-        <header class="sticky top-0 z-30 hidden h-14 items-center gap-1 border-b-[3px] border-sinal bg-gradient-to-r from-asfalto via-marca-2 to-marca px-4 text-[15px] text-white shadow-md lg:flex" data-menu-topo>
-            <a href="{{ route($areaAtual === 'locadora' ? 'locadora.painel' : 'painel') }}" class="mr-3 shrink-0" aria-label="{{ config('oficina.nome') }} — início">
-                <img src="/sistema/marca-branco.svg" width="132" height="38" alt="{{ config('oficina.nome') }}" class="h-9 w-auto">
-            </a>
-            @if ($inicioTopo)
-                <a href="{{ route($inicioTopo[0]) }}" @class(['rounded px-3 py-1.5 font-medium hover:bg-white/15', 'bg-white/20' => $ativoTopo($inicioTopo)])>Visão geral</a>
+        {{-- Barra de cima (computador): busca geral (Ctrl+K) e as ações do balcão. --}}
+        <header class="sticky top-0 z-30 hidden h-16 items-center gap-3 border-b border-linha bg-white/90 px-6 backdrop-blur lg:flex">
+            @if (auth()->user()->can('veiculos.ver') || auth()->user()->can('clientes.ver'))
+                <form method="get" action="{{ route('buscar') }}" role="search" class="flex w-full max-w-[460px] items-center gap-2.5 rounded-xl border border-linha bg-[#f1f4f9] px-3 text-suave focus-within:border-marca focus-within:bg-white focus-within:ring-4 focus-within:ring-marca/10">
+                    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input type="search" name="q" value="{{ request()->routeIs('buscar') ? request('q') : '' }}" placeholder="Buscar placa, cliente, OS ou peça…" aria-label="Buscar placa, cliente, OS ou peça" class="min-w-0 flex-1 border-0 bg-transparent py-2.5 text-[14px] text-texto placeholder:text-[#94a3b8] focus:outline-none" data-busca-geral>
+                    <kbd class="hidden rounded-md border border-[#e2e8f0] bg-white px-1.5 py-0.5 text-[11px] font-medium text-suave xl:inline">Ctrl K</kbd>
+                </form>
             @endif
-            @foreach ($gruposTopo as $grupo => $itens)
-                @php $ativoGrupo = $itens->contains(fn ($i) => $ativoTopo($i)); @endphp
-                <div class="group relative">
-                    <button type="button" @class(['flex items-center gap-1 rounded px-3 py-1.5 font-medium hover:bg-white/15', 'bg-white/20' => $ativoGrupo]) aria-haspopup="true">
-                        {{ $grupo }}<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                    </button>
-                    <div class="invisible absolute left-0 top-full z-40 min-w-56 pt-1 opacity-0 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-                        <div class="rounded-md border border-linha bg-white py-1 text-texto shadow-lg">
-                            @foreach ($itens as $item)
-                                <a href="{{ route($item[0]) }}" @class(['flex items-center gap-2.5 px-3 py-2 text-[15px] hover:bg-marca-claro', 'font-semibold text-marca' => $ativoTopo($item)])>
-                                    <svg class="h-4 w-4 shrink-0 text-suave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $item[2] }}"/></svg>{{ $item[1] }}
-                                </a>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-            @endforeach
-
-            <div class="ml-auto flex items-center gap-2">
-                @if (auth()->user()->can('veiculos.ver') || auth()->user()->can('clientes.ver'))
-                    <form method="get" action="{{ route('buscar') }}" role="search">
-                        <input type="search" name="q" value="{{ request()->routeIs('buscar') ? request('q') : '' }}" placeholder="Digite placa ou nome" aria-label="Buscar placa, cliente ou OS" class="w-52 rounded border-0 bg-white px-3 py-1.5 text-sm text-texto placeholder:text-suave focus:outline-2 focus:outline-sinal xl:w-64">
-                    </form>
-                @endif
-                @if (count($areasUsuario) > 1)
-                    <form method="post" action="{{ route('area.trocar') }}" class="flex rounded bg-white/15 p-0.5 text-sm" aria-label="Área do sistema">
-                        @csrf
-                        @foreach ($areasUsuario as $a)
-                            <button name="area" value="{{ $a }}" @class(['rounded px-2 py-1 font-semibold', 'bg-white text-marca' => $a === $areaAtual]) @if($a === $areaAtual) aria-pressed="true" @endif>{{ \App\Support\Area::ROTULOS[$a] }}</button>
-                        @endforeach
-                    </form>
-                @endif
+            <div class="ml-auto flex items-center gap-2.5">
                 @if ($areaAtual === 'locadora')
-                    @can('locacao.editar')<a href="{{ route('locacao.novo') }}" class="btn-sinal btn-sm">Novo contrato</a>@endcan
+                    @can('locacao.editar')<a href="{{ route('locacao.novo') }}" class="btn-primario btn-sm py-2"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo contrato</a>@endcan
                 @else
-                    @can('os.editar')<a href="{{ route('recepcao') }}" class="btn-sinal btn-sm">Recepção</a>@endcan
+                    @can('os.editar')
+                        <form method="post" action="{{ route('os.balcao') }}">@csrf<button class="btn btn-sm py-2"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8"/></svg>Venda balcão</button></form>
+                        <a href="{{ route('recepcao') }}" class="btn-primario btn-sm py-2"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Receber carro</a>
+                    @endcan
                 @endif
-                <div class="group relative">
-                    <button type="button" class="flex items-center gap-1 rounded px-2 py-1.5 text-sm font-semibold hover:bg-white/15" aria-haspopup="true">
-                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-                        <span class="max-w-32 truncate">{{ explode(' ', auth()->user()->name)[0] }}</span>
-                    </button>
-                    <div class="invisible absolute right-0 top-full z-40 min-w-60 pt-1 opacity-0 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-                        <div class="rounded-md border border-linha bg-white py-1 text-[15px] text-texto shadow-lg">
-                            <div class="border-b border-linha px-3 py-2"><div class="truncate font-semibold">{{ auth()->user()->name }}</div><div class="text-xs text-suave">{{ auth()->user()->perfil->rotulo() }}</div></div>
-                            @foreach ($ajustesTopo as $item)
-                                <a href="{{ route($item[0]) }}" class="block px-3 py-2 hover:bg-marca-claro">{{ $item[1] }}</a>
-                            @endforeach
-                            @if (config('oficina.webmail') && auth()->user()->can('clientes.editar'))
-                                <a href="{{ config('oficina.webmail') }}" target="_blank" rel="noopener" class="block px-3 py-2 hover:bg-marca-claro">E-mail da oficina</a>
-                            @endif
-                            <a href="{{ route('tutorial') }}" class="block px-3 py-2 hover:bg-marca-claro">Ajuda</a>
-                            <a href="{{ route('senha') }}" class="block px-3 py-2 hover:bg-marca-claro">Senha</a>
-                            <a href="{{ route('seguranca') }}" class="block px-3 py-2 hover:bg-marca-claro">Segurança</a>
-                            <form method="post" action="{{ route('logout') }}" class="border-t border-linha">@csrf<button class="block w-full px-3 py-2 text-left hover:bg-marca-claro">Sair</button></form>
-                        </div>
-                    </div>
-                </div>
             </div>
         </header>
         <header class="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-linha bg-white px-4 lg:hidden">
@@ -233,12 +183,12 @@
                 <a href="{{ route('buscar') }}" class="ml-auto rounded-md p-2 hover:bg-fundo" aria-label="Buscar"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a>
             @endif
             @if ($areaAtual === 'locadora')
-                @can('locacao.editar')<a href="{{ route('locacao.novo') }}" class="btn-sinal btn-sm ml-auto">Novo contrato</a>@endcan
+                @can('locacao.editar')<a href="{{ route('locacao.novo') }}" class="btn-primario btn-sm ml-auto">Novo contrato</a>@endcan
             @else
-                @can('os.editar')<a href="{{ route('recepcao') }}" class="btn-sinal btn-sm">Recepção</a>@endcan
+                @can('os.editar')<a href="{{ route('recepcao') }}" class="btn-primario btn-sm">Receber carro</a>@endcan
             @endif
         </header>
-        <main class="mx-auto max-w-[1400px] px-4 py-6 lg:px-6 lg:py-5">
+        <main class="mx-auto max-w-[1440px] px-4 py-6 lg:px-8 lg:py-7">
             @include('partials.mensalidade')
             @include('partials.flash')
             @isset($slot)

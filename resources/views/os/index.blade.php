@@ -55,7 +55,7 @@
                                 @foreach ($lista as $os)
                                     @php
                                         $diasPatio = (int) $os->created_at->copy()->startOfDay()->diffInDays(today());
-                                        $corPatio = $diasPatio >= 7 ? 'bg-[#fcecea] text-erro' : ($diasPatio >= 3 ? 'bg-[#fff3d6] text-[#a35d00]' : 'bg-[#f1efeb] text-suave');
+                                        $corPatio = $diasPatio >= 7 ? 'bg-[#fcecea] text-erro' : ($diasPatio >= 3 ? 'bg-[#fff3d6] text-[#a35d00]' : 'bg-[#f1f5f9] text-suave');
                                     @endphp
                                     <div class="rounded-lg border border-l-4 border-linha {{ $corCol[1] }} bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                                     <a href="{{ route('os.show', $os) }}" class="block">
