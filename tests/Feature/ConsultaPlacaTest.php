@@ -64,49 +64,6 @@ class ConsultaPlacaTest extends TestCase
             ->assertStatus(422)->assertJson(['status' => 'invalida']);
     }
 
-    public function test_placa_nova_consulta_a_api_com_os_cabecalhos_certos_e_reaproveita_depois(): void
-    {
-        $this->usarApiReal();
-        Http::fake(['consultadeplaca.net/*' => Http::response($this->respostaEncontrada(), 201)]);
-        $u = $this->novaEmpresa();
-        $this->actingAs($u);
-
-        $r = $this->getJson('/recepcao/placa?placa=BRA2E19')->assertOk()->assertJson(['status' => 'novo']);
-        $this->assertStringContainsString('Volkswagen', $r->json('html'));
-        $this->assertStringContainsString('48.900', $r->json('html'));
-
-        Http::assertSent(fn (Request $req) => $req->url() === 'https://consultadeplaca.net/api/v1/lookups'
-            && $req->method() === 'POST'
-            && $req['plate'] === 'BRA2E19'
-            && $req->hasHeader('Authorization', 'Bearer chave-teste')
-            && $req->hasHeader('Idempotency-Key'));
-
-        // segunda vez: vem do histórico, sem nova cobrança
-        $this->getJson('/recepcao/placa?placa=BRA2E19')->assertOk();
-        Http::assertSentCount(1);
-
-        $consultas = Tenant::com($u->empresa_id, fn () => PlacaConsulta::all());
-        $this->assertCount(1, $consultas);
-        $this->assertSame('encontrado', $consultas[0]->status);
-        $this->assertSame(7, $consultas[0]->custo_centavos);
-    }
-
-    public function test_reaproveitamento_respeita_o_prazo_e_a_empresa(): void
-    {
-        $this->usarApiReal();
-        Http::fake(['consultadeplaca.net/*' => Http::response($this->respostaEncontrada(), 201)]);
-        $a = $this->novaEmpresa('A');
-        $b = $this->novaEmpresa('B');
-
-        $this->actingAs($a)->getJson('/recepcao/placa?placa=BRA2E19');
-        $this->actingAs($b)->getJson('/recepcao/placa?placa=BRA2E19');
-        Http::assertSentCount(2); // cada oficina paga a sua consulta
-
-        $this->travel(31)->days();
-        $this->actingAs($a)->getJson('/recepcao/placa?placa=BRA2E19');
-        Http::assertSentCount(3);
-    }
-
     public function test_dados_mapeados_do_provedor(): void
     {
         $this->usarApiReal();
@@ -120,36 +77,6 @@ class ConsultaPlacaTest extends TestCase
         $this->assertSame(2019, $d->anoModelo);
         $this->assertSame('SP', $d->uf);
         $this->assertSame(4890000, $d->fipeValorCentavos);
-    }
-
-    public function test_placa_nao_encontrada_e_saldo_acabado(): void
-    {
-        $this->usarApiReal();
-        Http::fake(['consultadeplaca.net/*' => Http::sequence()
-            ->push(['result' => 'not_found'], 201)
-            ->push(['code' => 'insufficient_balance', 'message' => 'x'], 402)]);
-        $u = $this->novaEmpresa();
-        $this->actingAs($u);
-
-        $this->getJson('/recepcao/placa?placa=ZZZ1A23')->assertOk()
-            ->assertJsonPath('html', fn ($h) => str_contains($h, 'não encontrou dados'));
-
-        $this->getJson('/recepcao/placa?placa=YYY1A23')->assertOk()
-            ->assertJsonPath('html', fn ($h) => str_contains($h, 'Saldo da consulta de placa acabou'));
-
-        $status = Tenant::com($u->empresa_id, fn () => PlacaConsulta::orderBy('id')->pluck('status')->all());
-        $this->assertSame(['nao_encontrado', 'erro'], $status);
-    }
-
-    public function test_alerta_de_roubo_ou_furto(): void
-    {
-        $this->usarApiReal();
-        $resp = $this->respostaEncontrada();
-        $resp['vehicle']['theft'] = true;
-        Http::fake(['consultadeplaca.net/*' => Http::response($resp, 201)]);
-
-        $this->actingAs($this->novaEmpresa())->getJson('/recepcao/placa?placa=BRA2E19')
-            ->assertJsonPath('html', fn ($h) => str_contains($h, 'roubo ou furto'));
     }
 
     public function test_quem_nao_tem_permissao_nao_gasta_consulta(): void
@@ -171,5 +98,26 @@ class ConsultaPlacaTest extends TestCase
         $this->expectException(ConsultaPlacaIndisponivel::class);
         $this->app->make(ConsultaDePlacaNet::class, ['chave' => 'x', 'url' => 'https://consultadeplaca.net/api/v1', 'custoCentavos' => 7])
             ->consultar('BRA2E19');
+    }
+
+    public function test_recepcao_nunca_consulta_servico_externo_e_usa_so_o_historico_do_sistema(): void
+    {
+        \Illuminate\Support\Facades\Http::preventStrayRequests();
+        $u = $this->novaEmpresa();
+        \App\Support\Tenant::com($u->empresa_id, fn () => \App\Models\HistoricoOsAnterior::create(['numero' => 1500, 'data' => '2025-03-10', 'cliente_nome' => 'CLIENTE ANTIGO', 'placa' => 'BRA2E19', 'veiculo' => 'ONIX LT', 'status' => 'Finalizada', 'total_centavos' => 10000, 'itens' => []]));
+
+        $html = $this->actingAs($u)->getJson('/recepcao/placa?placa=BRA2E19')->assertOk()->assertJsonPath('status', 'novo')->json('html');
+        $this->assertStringContainsString('ONIX LT', $html);
+        $this->assertStringContainsString('OS 1500', $html);
+        $this->assertSame(0, \App\Support\Tenant::com($u->empresa_id, fn () => PlacaConsulta::count()));
+        $this->get('/veiculos/create?placa=BRA2E19')->assertOk()->assertSee('ONIX LT');
+
+        $html = $this->getJson('/recepcao/placa?placa=QWE1R23')->assertOk()->json('html');
+        $this->assertStringContainsString('Placa nova', $html);
+        $this->assertStringContainsString('Primeira visita', $html);
+
+        $outra = $this->novaEmpresa('Outra');
+        $html = $this->actingAs($outra)->getJson('/recepcao/placa?placa=BRA2E19')->assertOk()->json('html');
+        $this->assertStringNotContainsString('ONIX LT', $html);
     }
 }

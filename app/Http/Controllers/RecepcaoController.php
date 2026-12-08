@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Veiculo;
-use App\Services\Placa\ConsultaPlaca;
+use App\Models\HistoricoOsAnterior;
 use App\Services\Placa\ConsultaPlacaIndisponivel;
 use App\Support\Placa;
 use Illuminate\Http\Request;
@@ -21,7 +21,7 @@ class RecepcaoController extends Controller
         return view('recepcao.index', ['placa' => Placa::normalizar($request->query('placa'))]);
     }
 
-    public function buscar(Request $request, ConsultaPlaca $consulta)
+    public function buscar(Request $request)
     {
         $this->authorize('veiculos.ver');
         $placa = Placa::normalizar($request->query('placa'));
@@ -40,27 +40,13 @@ class RecepcaoController extends Controller
             ]);
         }
 
-        if (! $request->user()->can('placa.consultar')) {
-            return response()->json([
-                'status' => 'novo',
-                'html' => view('recepcao._novo', ['placa' => $placa, 'dados' => null, 'aviso' => null])->render(),
-            ]);
-        }
-
-        try {
-            $r = $consulta->buscar($placa);
-            $aviso = $r['dados'] ? null : 'A consulta não encontrou dados desta placa. Preencha manualmente.';
-            if ($r['dados']?->rouboFurto) {
-                $aviso = 'Atenção: o serviço de consulta indica registro de roubo ou furto para esta placa.';
-            }
-        } catch (ConsultaPlacaIndisponivel $e) {
-            $r = ['dados' => null, 'origem' => 'erro'];
-            $aviso = $e->getMessage().' Preencha os dados manualmente.';
-        }
+        // Sem consulta externa: placa que não está no cadastro só é reconhecida pelo
+        // histórico do próprio sistema (OS antigas importadas). Senão, cadastro à mão.
+        $anterior = HistoricoOsAnterior::whereIn('placa', Placa::equivalentes($placa))->orderByDesc('data')->orderByDesc('numero')->first();
 
         return response()->json([
             'status' => 'novo',
-            'html' => view('recepcao._novo', ['placa' => $placa, 'dados' => $r['dados'], 'aviso' => $aviso])->render(),
+            'html' => view('recepcao._novo', ['placa' => $placa, 'anterior' => $anterior])->render(),
         ]);
     }
 }

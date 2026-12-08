@@ -235,7 +235,7 @@
         @endcan
         <div class="card card-corpo"><div class="text-sm text-suave">Clientes</div><div class="mt-1 text-3xl font-semibold">{{ number_format($totalClientes, 0, ',', '.') }}</div><div class="text-sm text-suave">+{{ $clientesMes }} neste mês</div></div>
         <div class="card card-corpo"><div class="text-sm text-suave">Veículos</div><div class="mt-1 text-3xl font-semibold">{{ number_format($totalVeiculos, 0, ',', '.') }}</div><div class="text-sm text-suave">+{{ $veiculosMes }} neste mês</div></div>
-        <div class="card card-corpo"><div class="text-sm text-suave">Consulta de placa no mês</div><div class="mt-1 text-3xl font-semibold">{{ $consultasMes }}</div>@can('financeiro.ver')<div class="text-sm text-suave">R$ {{ number_format($gastoPlacaMes / 100, 2, ',', '.') }} gastos</div>@endcan</div>
+        <div class="card card-corpo"><div class="text-sm text-suave">OS do sistema antigo</div><div class="mt-1 text-3xl font-semibold">{{ number_format($osAntigas, 0, ',', '.') }}</div><div class="text-sm text-suave">no histórico dos carros</div></div>
     </div>
 
     <div class="card mt-6">

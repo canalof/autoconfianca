@@ -3,10 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cliente;
-use App\Models\PlacaConsulta;
 use App\Models\Veiculo;
 use App\Models\VeiculoDono;
-use App\Services\Placa\DadosVeiculo;
 use App\Support\Placa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,9 +29,9 @@ class VeiculoController extends Controller
         $placa = Placa::normalizar($request->query('placa'));
         $veiculo = new Veiculo(['placa' => $placa, 'cliente_id' => $request->query('cliente_id')]);
 
-        // Preenche com a última consulta da placa, se houver (feita na recepção)
-        if ($placa && ($c = PlacaConsulta::where('placa', $placa)->where('status', 'encontrado')->latest('id')->first())) {
-            $veiculo->fill(DadosVeiculo::fromArray($c->resposta)->paraVeiculo());
+        // Só dados do próprio sistema: o modelo que aparece nas OS antigas desta placa.
+        if ($placa && Placa::valida($placa) && ($h = \App\Models\HistoricoOsAnterior::whereIn('placa', Placa::equivalentes($placa))->whereNotNull('veiculo')->orderByDesc('data')->first())) {
+            $veiculo->modelo = $h->veiculo;
         }
 
         return view('veiculos.form', ['veiculo' => $veiculo, 'clientes' => $this->clientes()]);

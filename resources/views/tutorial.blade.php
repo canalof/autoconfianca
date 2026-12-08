@@ -79,7 +79,7 @@
     <ol class="space-y-4">
         <li id="atendimento" class="card card-corpo">
             <h2>1. Receba o veículo</h2>
-            <p class="mt-2">Na Recepção, toque em <strong>Fotografar placa</strong> ou digite a placa. Confira o texto e toque em <strong>Buscar placa</strong>. Se o veículo já estiver cadastrado, a ficha mostra o cliente vinculado, o último km e as visitas recentes.</p>
+            <p class="mt-2">Na Recepção, toque em <strong>Fotografar placa</strong> ou digite a placa. Confira o texto e toque em <strong>Buscar placa</strong>. Se o veículo já estiver cadastrado, a ficha mostra o cliente vinculado, o último km e as visitas recentes. O sistema só reconhece carros do próprio cadastro (e das OS antigas importadas): placa nova é cadastrada à mão, com marca e modelo conforme o documento.</p>
             <p class="mt-2">Na primeira visita, você pode começar em <strong>Recepção → Cadastrar novo cliente</strong>, sem informar placa. Clique em <strong>Salvar e cadastrar veículo</strong> para informar a placa e vincular o veículo ao cliente. Em seguida, atualize o km e abra a ordem de serviço. Para corrigir os dados depois, use <strong>Clientes → Editar</strong>.</p>
             <p class="mt-2">Para cadastrar um carro diretamente, abra <strong>Veículos → Novo veículo</strong>. Informe a placa, selecione o cliente e preencha marca, modelo, versão, motor, ano de fabricação e ano do modelo conforme o documento. As sugestões ajudam a preencher; você também pode digitar valores próprios.</p>
             @can('veiculos.ver')<a class="btn btn-sm mt-3" href="{{ route('recepcao') }}">Abrir Recepção</a>@endcan

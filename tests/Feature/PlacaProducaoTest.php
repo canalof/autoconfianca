@@ -24,7 +24,7 @@ class PlacaProducaoTest extends TestCase
 
         $dono = $this->novaEmpresa();
         $html = $this->actingAs($dono)->getJson('/recepcao/placa?placa=ABC1D23')->assertOk()->assertJsonPath('status', 'novo')->json('html');
-        $this->assertStringContainsString('não está ligada', $html);
+        $this->assertStringContainsString('Placa nova', $html);
         foreach (['Volkswagen', 'Corolla', 'Strada', 'Onix', 'HB20', 'Kwid', 'Renegade', 'Civic'] as $falso) {
             $this->assertStringNotContainsString($falso, $html);
         }
