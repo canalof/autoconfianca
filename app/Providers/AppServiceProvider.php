@@ -29,7 +29,8 @@ class AppServiceProvider extends ServiceProvider
                 );
             }
 
-            return new PlacaDemonstracao;
+            // Dados inventados só fora de produção (desenvolvimento e testes).
+            return app()->environment('production') ? new \App\Services\Placa\PlacaDesligada : new PlacaDemonstracao;
         });
     }
 

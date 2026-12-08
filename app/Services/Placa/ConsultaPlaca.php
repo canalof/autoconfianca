@@ -28,6 +28,8 @@ class ConsultaPlaca
         $recente = PlacaConsulta::query()
             ->whereIn('placa', Placa::equivalentes($placa))
             ->where('status', 'encontrado')
+            // Só reaproveita resposta do provedor atual: nunca dado inventado da demonstração.
+            ->where('provedor', $this->provedor->nome())
             ->where('created_at', '>=', now()->subDays((int) config('placa.reuso_dias', 30)))
             ->latest('id')
             ->first();
@@ -46,6 +48,9 @@ class ConsultaPlaca
         try {
             $dados = $this->provedor->consultar($placa);
         } catch (ConsultaPlacaIndisponivel $e) {
+            if ($this->provedor->nome() === 'desligada') {
+                throw $e; // nada foi consultado: não registra
+            }
             PlacaConsulta::create([
                 'user_id' => auth()->id(), 'placa' => $placa, 'provedor' => $this->provedor->nome(),
                 'status' => 'erro', 'resposta' => ['erro' => $e->getMessage()], 'custo_centavos' => 0,

@@ -449,6 +449,36 @@ Artisan::command('autoconfianca:importar {pasta : pasta com Estoque_Completo, Cl
  * sistema não é sobrescrito (só campos vazios são preenchidos) e carro com dono continua com ele.
  * Contas que foram pagas/recebidas no antigo depois da importação recebem baixa aqui (sem caixa).
  */
+/*
+ * Confere a consulta de placa: qual provedor está ativo e quais carros foram cadastrados
+ * com dados inventados pelo modo de demonstração (marca/modelo iguais aos da resposta falsa).
+ */
+Artisan::command('autoconfianca:placas-conferir', function () {
+    $provedor = app(\App\Services\Placa\ProvedorPlaca::class)->nome();
+    $temChave = filled(config('placa.consultadeplaca.chave'));
+    $this->line('Provedor configurado: '.config('placa.provedor').' | chave preenchida: '.($temChave ? 'sim' : 'não').' | em uso: '.$provedor);
+    $empresa = Empresa::query()->orderBy('id')->first();
+    Tenant::com($empresa->id, function () {
+        $demo = \App\Models\PlacaConsulta::where('provedor', 'demonstracao')->where('status', 'encontrado')->get(['placa', 'resposta', 'created_at']);
+        $this->line('Consultas feitas no modo demonstração (dados inventados): '.$demo->count());
+        $suspeitos = [];
+        foreach ($demo as $c) {
+            foreach (\App\Models\Veiculo::whereIn('placa', \App\Support\Placa::equivalentes($c->placa))->withCount('ordens')->get() as $v) {
+                if (mb_strtolower((string) $v->modelo) === mb_strtolower((string) ($c->resposta['modelo'] ?? '#'))) {
+                    $suspeitos[$v->id] = [$v->placaFormatada(), trim($v->marca.' '.$v->modelo.' '.$v->ano_modelo), $v->created_at->format('d/m/Y'), $v->ordens_count];
+                }
+            }
+        }
+        if (! $suspeitos) {
+            $this->info('Nenhum carro cadastrado com dados da demonstração.');
+
+            return;
+        }
+        $this->warn(count($suspeitos).' carro(s) com marca/modelo vindos da demonstração (conferir e corrigir no cadastro):');
+        $this->table(['Placa', 'Cadastrado como', 'Cadastro', 'OS'], array_values($suspeitos));
+    });
+})->purpose('Mostra o provedor da consulta de placa e os carros cadastrados com dados de demonstração');
+
 Artisan::command('autoconfianca:atualizar {arquivo : planilha .xlsx do backup} {--simular}', function () {
     $arquivo = $this->argument('arquivo');
     if (! is_file($arquivo)) {
