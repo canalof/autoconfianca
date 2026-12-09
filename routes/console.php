@@ -584,6 +584,51 @@ Artisan::command('autoconfianca:importar-estoque {arquivo} {--ok= : quantidade p
     $this->{$this->option('simular') ? 'warn' : 'info'}($this->option('simular') ? 'SIMULAÇÃO: nada foi gravado. Rode sem --simular para valer.' : 'Pronto. Confira em Estoque > Produtos.');
 })->purpose('Importa a planilha de estoque (pneus, filtros, óleos, peças)');
 
+Artisan::command('autoconfianca:importar-fechamento {arquivo} {--simular} {--empresa=}', function () {
+    $arquivo = $this->argument('arquivo');
+    if (! is_file($arquivo)) {
+        $this->error('Arquivo não encontrado: '.$arquivo);
+
+        return 1;
+    }
+    $empresa = $this->option('empresa') ? \App\Models\Empresa::find($this->option('empresa')) : \App\Models\Empresa::orderBy('id')->first();
+    if (! $empresa) {
+        $this->error('Oficina não encontrada.');
+
+        return 1;
+    }
+    $dias = \App\Services\Importacao\PlanilhaFechamento::ler($arquivo);
+    $reais = fn ($c) => \App\Support\Dinheiro::formatar($c);
+    $linhas = [];
+    foreach ($dias as $d) {
+        if ($d['valores'] === [] && $d['saidas'] === []) {
+            continue;
+        }
+        $soma = array_sum($d['valores']);
+        $linhas[] = [\Carbon\Carbon::parse($d['data'])->format('d/m/Y'), $reais($d['valores']['credito'] ?? 0), $reais($d['valores']['dinheiro'] ?? 0), $reais($d['valores']['pix'] ?? 0),
+            $reais($soma), $d['total_planilha'] !== null && $d['total_planilha'] !== $soma ? 'planilha diz '.$reais($d['total_planilha']) : 'ok',
+            collect($d['saidas'])->map(fn ($s) => $reais($s['valor']).' '.$s['descricao'])->join('; ')];
+    }
+    $this->info(count($linhas).' dias com valores na planilha de '.($empresa->nome_fantasia ?: $empresa->razao_social).'.');
+    $this->table(['Dia', 'Cartão', 'Dinheiro', 'Pix', 'Total', 'Confere', 'Saídas'], $linhas);
+
+    \Illuminate\Support\Facades\DB::beginTransaction();
+    try {
+        $r = \App\Support\Tenant::com($empresa->id, fn () => \App\Services\Importacao\PlanilhaFechamento::aplicar($dias, 'planilha de fechamento ('.basename($arquivo).')'));
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\DB::rollBack();
+        $this->error('Nada foi gravado: '.$e->getMessage());
+
+        return 1;
+    }
+    $this->option('simular') ? \Illuminate\Support\Facades\DB::rollBack() : \Illuminate\Support\Facades\DB::commit();
+    $this->line('Caixas fechados criados: '.count($r['criados']));
+    foreach ($r['pulados'] as $p) {
+        $this->warn('Pulado '.$p);
+    }
+    $this->{$this->option('simular') ? 'warn' : 'info'}($this->option('simular') ? 'SIMULAÇÃO: nada foi gravado. Rode sem --simular para valer.' : 'Pronto. Confira em Financeiro > Caixa.');
+})->purpose('Importa a planilha de fechamento de caixa feita à mão (um caixa fechado por dia)');
+
 /* Testa a consulta de placa com o provedor configurado (mostra o que veio, sem cadastrar nada). */
 Artisan::command('autoconfianca:placa-testar {placa}', function () {
     $placa = \App\Support\Placa::normalizar($this->argument('placa'));

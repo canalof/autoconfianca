@@ -110,3 +110,14 @@ sudo -u $(stat -c %U .env) php artisan autoconfianca:importar-estoque /tmp/ESTOQ
 - Quantidade só entra em produto com saldo zero (pneus têm número). "ok" = tem, sem contar: com `--ok=1` recebe 1 unidade; o balanço acerta depois.
 - Coluna "GUTO (30%)" é ignorada. Óleo de motor fica em litro (L).
 - O arquivo é dado real: não entra no repositório. Apague do /tmp depois.
+
+## Planilha de fechamento de caixa (feita à mão)
+
+`php artisan autoconfianca:importar-fechamento /tmp/FECHAMENTO_DE_CAIXA.xlsx --simular` mostra dia a dia (cartão, dinheiro, pix, total e se bate com o TOTAL da planilha). Sem `--simular`, cada dia vira um caixa já fechado em Financeiro > Caixa:
+
+- um recebimento por forma; cartão vem somado (débito e crédito juntos) e entra como crédito, com isso escrito na descrição;
+- a coluna Saída ("50,00 uber") vira pagamento em dinheiro;
+- dia que já tem caixa no sistema, hoje e dias futuros ficam de fora; rodar de novo não duplica;
+- bloco sem "FECHAMENTO - dd/mm" no título é ignorado.
+
+Apague a planilha do servidor depois (dados reais não ficam guardados).
