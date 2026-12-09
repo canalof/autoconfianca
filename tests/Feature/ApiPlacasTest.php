@@ -16,56 +16,57 @@ class ApiPlacasTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function resposta(array $extra = []): array
+    /** Formato da v3 (exemplo da documentação, valores fictícios). */
+    private function resposta(array $dados = [], bool $erro = false, string $msg = 'Consulta efetuada com sucesso'): array
     {
-        return array_merge([
-            'MARCA' => 'VW', 'MODELO' => 'GOL 1.6', 'SUBMODELO' => 'GOL', 'VERSAO' => 'POWER 1.6 MI TOTAL FLEX 8V 4P',
-            'ano' => '2010', 'anoModelo' => '2011', 'cor' => 'Prata', 'municipio' => 'Cidade Teste', 'uf' => 'SP',
-            'situacao' => 'Sem restrição', 'codigoRetorno' => '0', 'mensagemRetorno' => 'Sem erros.',
-            'extra' => ['combustivel' => 'Alcool / Gasolina'],
-            'fipe' => ['dados' => [
-                ['codigo_fipe' => '000000-1', 'texto_valor' => 'R$ 18.000,00', 'score' => 40],
-                ['codigo_fipe' => '005340-6', 'texto_valor' => 'R$ 21.345,00', 'score' => 100],
-            ]],
-        ], $extra);
+        return ['basico' => ['error' => $erro, 'message' => $erro ? $msg : '', 'dados' => $erro ? [] : array_merge([
+            'marcamodelo' => 'VW/CROSSFOX', 'mensagemRetorno' => 'Sem erros.', 'modelo' => 'CROSSFOX', 'marca' => 'VW', 'cor' => 'PRATA',
+            'ano' => '2007', 'anoModelo' => '2008', 'municipio' => 'Cidade Teste', 'uf' => 'RS', 'combustivel' => 'Alcool / Gasolina',
+            'cmt' => 'exemplo',
+        ], $dados)], 'error' => $erro, 'message' => $msg];
     }
 
     protected function setUp(): void
     {
         parent::setUp();
         Http::preventStrayRequests();
-        config(['placa.provedor' => 'apiplacas', 'placa.apiplacas.token' => 'token-ficticio', 'placa.apiplacas.url' => 'https://wdapi2.com.br']);
+        config(['placa.provedor' => 'apiplacas', 'placa.apiplacas.token' => 'token-ficticio', 'placa.apiplacas.url' => 'https://wdapi2.com.br/v3']);
     }
 
-    public function test_le_a_resposta_e_usa_a_fipe_de_maior_score(): void
+    public function test_le_a_resposta_v3_com_token_no_cabecalho(): void
     {
-        Http::fake(['wdapi2.com.br/consulta/ABC1D23/token-ficticio' => Http::response($this->resposta())]);
+        Http::fake(['wdapi2.com.br/v3/basico/ABC1D23' => Http::response($this->resposta())]);
         $p = app(ProvedorPlaca::class);
         $this->assertInstanceOf(ApiPlacas::class, $p);
         $d = $p->consultar('ABC1D23');
 
         $this->assertSame('Vw', $d->marca);
-        $this->assertSame('Gol', $d->modelo);
-        $this->assertSame('POWER 1.6 MI TOTAL FLEX 8V 4P', $d->versao);
-        $this->assertSame(2010, $d->anoFabricacao);
-        $this->assertSame(2011, $d->anoModelo);
+        $this->assertSame('Crossfox', $d->modelo);
+        $this->assertSame('VW/CROSSFOX', $d->versao);
+        $this->assertSame(2007, $d->anoFabricacao);
+        $this->assertSame(2008, $d->anoModelo);
         $this->assertSame('Prata', $d->cor);
         $this->assertSame('Alcool / Gasolina', $d->combustivel);
-        $this->assertSame('005340-6', $d->fipeCodigo);
-        $this->assertSame(2134500, $d->fipeValorCentavos);
+        $this->assertSame('RS', $d->uf);
         $this->assertFalse($d->rouboFurto);
+        Http::assertSent(fn ($r) => $r->hasHeader('Authorization', 'Bearer token-ficticio') && ! str_contains($r->url(), 'token-ficticio'));
     }
 
-    public function test_roubo_furto_nao_encontrado_e_erros(): void
+    public function test_endereco_antigo_sem_v3_continua_funcionando(): void
+    {
+        config(['placa.apiplacas.url' => 'https://wdapi2.com.br']);
+        Http::fake(['wdapi2.com.br/v3/basico/*' => Http::response($this->resposta())]);
+        $this->assertSame('Crossfox', app(ProvedorPlaca::class)->consultar('ABC1D23')->modelo);
+    }
+
+    public function test_nao_encontrado_e_erros(): void
     {
         Http::fake([
-            'wdapi2.com.br/consulta/ROU1B23/*' => Http::response($this->resposta(['situacao' => 'Roubo/Furto'])),
-            'wdapi2.com.br/consulta/NAO1E23/*' => Http::response(['codigoRetorno' => '1', 'mensagemRetorno' => 'Placa não encontrada.'], 200),
-            'wdapi2.com.br/consulta/TOK1E23/*' => Http::response(['message' => 'Token inválido'], 401),
-            'wdapi2.com.br/consulta/SAL1D23/*' => Http::response(['message' => 'Sem saldo'], 402),
+            'wdapi2.com.br/v3/basico/NAO1E23' => Http::response($this->resposta([], true, 'Placa não encontrada'), 200),
+            'wdapi2.com.br/v3/basico/TOK1E23' => Http::response('Token Invalido', 403),
+            'wdapi2.com.br/v3/basico/SAL1D23' => Http::response($this->resposta([], true, 'Sem saldo de créditos'), 200),
         ]);
         $p = app(ProvedorPlaca::class);
-        $this->assertTrue($p->consultar('ROU1B23')->rouboFurto);
         $this->assertNull($p->consultar('NAO1E23'));
 
         try {
@@ -73,6 +74,7 @@ class ApiPlacasTest extends TestCase
             $this->fail('deveria falhar');
         } catch (ConsultaPlacaIndisponivel $e) {
             $this->assertStringContainsString('Chave da API Placas', $e->getMessage());
+            $this->assertStringContainsString('Token Invalido', $e->getMessage());
             $this->assertStringNotContainsString('token-ficticio', $e->getMessage());
         }
         $this->expectExceptionMessage('créditos');
@@ -81,12 +83,12 @@ class ApiPlacasTest extends TestCase
 
     public function test_recepcao_mostra_dados_e_cadastro_ja_vem_preenchido_sem_pagar_duas_vezes(): void
     {
-        Http::fake(['wdapi2.com.br/consulta/*' => Http::response($this->resposta())]);
+        Http::fake(['wdapi2.com.br/v3/basico/*' => Http::response($this->resposta())]);
         $u = $this->novaEmpresa();
         $this->actingAs($u)->getJson(route('recepcao.buscar', ['placa' => 'abc-1d23']))
-            ->assertOk()->assertJsonPath('status', 'novo')->assertSee('Vw Gol', false);
+            ->assertOk()->assertJsonPath('status', 'novo')->assertSee('Vw Crossfox', false);
         $this->actingAs($u)->get(route('veiculos.create', ['placa' => 'ABC1D23']))
-            ->assertOk()->assertSee('value="Gol"', false)->assertSee('value="Prata"', false);
+            ->assertOk()->assertSee('value="Crossfox"', false)->assertSee('value="Prata"', false);
 
         Http::assertSentCount(1);
         $this->assertSame(1, Tenant::com($u->empresa_id, fn () => PlacaConsulta::count()));
@@ -94,7 +96,7 @@ class ApiPlacasTest extends TestCase
 
     public function test_servico_fora_do_ar_nao_trava_a_recepcao(): void
     {
-        Http::fake(['wdapi2.com.br/consulta/*' => Http::response('erro', 500)]);
+        Http::fake(['wdapi2.com.br/v3/basico/*' => Http::response('erro', 500)]);
         $u = $this->novaEmpresa();
         $html = $this->actingAs($u)->getJson(route('recepcao.buscar', ['placa' => 'ABC1D23']))
             ->assertOk()->assertJsonPath('status', 'novo')->json('html');
@@ -107,13 +109,13 @@ class ApiPlacasTest extends TestCase
         mkdir($dir);
         file_put_contents($dir.'/.env', "APP_NAME=Teste\nPLACA_PROVEDOR=demonstracao\nAPIPLACAS_TOKEN=\n");
         $this->app->useEnvironmentPath($dir);
-        Http::fake(['wdapi2.com.br/consulta/ABC1D23/novo-token-ficticio' => Http::response($this->resposta())]);
+        Http::fake(['wdapi2.com.br/v3/basico/ABC1D23' => Http::response($this->resposta())]);
 
         $this->artisan('autoconfianca:placa-configurar', ['--sem-cache' => true])
             ->expectsQuestion('Cole o token da API Placas (ele não aparece na tela) e aperte Enter', 'novo-token-ficticio')
             ->expectsQuestion('Quanto custa cada consulta? (ex.: R$ 0,03; Enter mantém 0 centavo(s))', 'R$ 0,35')
             ->expectsQuestion('Placa de um carro real para testar agora (gasta 1 consulta; Enter para pular)', 'abc1d23')
-            ->expectsOutputToContain('Funcionou: Vw Gol 2011 Prata')
+            ->expectsOutputToContain('Funcionou: Vw Crossfox 2008 Prata')
             ->assertSuccessful();
 
         $env = file_get_contents($dir.'/.env');

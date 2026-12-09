@@ -1,6 +1,6 @@
 # Consulta de placa (API Placas)
 
-Provedor em produção: **API Placas** (apiplacas.com.br, servidor `wdapi2.com.br`), classe `Services/Placa/ApiPlacas`.
+Provedor em produção: **API Placas** (apiplacas.com.br, servidor `wdapi2.com.br/v3`, token no cabeçalho Bearer), classe `Services/Placa/ApiPlacas`.
 
 ## Como funciona
 
@@ -23,7 +23,7 @@ Pede o token (não aparece na tela), o custo por consulta e, se quiser, uma plac
 ```
 PLACA_PROVEDOR=apiplacas
 APIPLACAS_TOKEN=<token da conta>
-APIPLACAS_URL=https://wdapi2.com.br
+APIPLACAS_URL=https://wdapi2.com.br/v3
 APIPLACAS_CUSTO_CENTAVOS=<custo por consulta, em centavos>
 ```
 

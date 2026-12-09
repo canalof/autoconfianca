@@ -10,7 +10,7 @@ return [
     // API Placas (apiplacas.com.br). Token só no .env do servidor.
     'apiplacas' => [
         'token' => env('APIPLACAS_TOKEN'),
-        'url' => env('APIPLACAS_URL', 'https://wdapi2.com.br'),
+        'url' => env('APIPLACAS_URL', 'https://wdapi2.com.br/v3'),
         'custo_centavos' => (int) env('APIPLACAS_CUSTO_CENTAVOS', 0),
     ],
 

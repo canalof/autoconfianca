@@ -509,7 +509,7 @@ Artisan::command('autoconfianca:placa-configurar {--sem-cache} {--url= : endere√
 
     $env = file_get_contents($arquivo);
     copy($arquivo, $arquivo.'.antes-placa-'.date('YmdHis'));
-    foreach (['PLACA_PROVEDOR' => 'apiplacas', 'APIPLACAS_TOKEN' => $token, 'APIPLACAS_URL' => $this->option('url') ?: (config('placa.apiplacas.url') ?: 'https://wdapi2.com.br'), 'APIPLACAS_CUSTO_CENTAVOS' => (string) $custo] as $chave => $valor) {
+    foreach (['PLACA_PROVEDOR' => 'apiplacas', 'APIPLACAS_TOKEN' => $token, 'APIPLACAS_URL' => $this->option('url') ?: (config('placa.apiplacas.url') ?: 'https://wdapi2.com.br/v3'), 'APIPLACAS_CUSTO_CENTAVOS' => (string) $custo] as $chave => $valor) {
         $linha = $chave.'='.$valor;
         $env = preg_match('/^'.$chave.'=.*$/m', $env)
             ? preg_replace('/^'.$chave.'=.*$/m', str_replace(['\\', '$'], ['\\\\', '\\$'], $linha), $env)
@@ -525,7 +525,7 @@ Artisan::command('autoconfianca:placa-configurar {--sem-cache} {--url= : endere√
 
     $placa = trim((string) $this->ask('Placa de um carro real para testar agora (gasta 1 consulta; Enter para pular)', ''));
     if ($placa !== '') {
-        $provedor = new \App\Services\Placa\ApiPlacas($token, $this->option('url') ?: (config('placa.apiplacas.url') ?: 'https://wdapi2.com.br'), $custo);
+        $provedor = new \App\Services\Placa\ApiPlacas($token, $this->option('url') ?: (config('placa.apiplacas.url') ?: 'https://wdapi2.com.br/v3'), $custo);
         try {
             $d = $provedor->consultar(\App\Support\Placa::normalizar($placa));
             $d ? $this->info('Funcionou: '.trim($d->marca.' '.$d->modelo.' '.$d->anoModelo.' '.$d->cor)) : $this->warn('A API respondeu, mas n√£o achou essa placa.');
