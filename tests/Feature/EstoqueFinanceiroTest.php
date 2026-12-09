@@ -363,4 +363,32 @@ class EstoqueFinanceiroTest extends TestCase
         $this->actingAs($outro)->post(route('produtos.juntar', $p), ['outro_id' => $fica->id])->assertSessionHasErrors('outro_id');
         $this->actingAs($outro)->get(route('produtos.show', $fica))->assertNotFound();
     }
+
+    public function test_conta_a_receber_parcelada_vira_cronograma_de_parcelas(): void
+    {
+        $u = $this->novaEmpresa();
+        $cli = \App\Support\Tenant::com($u->empresa_id, fn () => \App\Models\Cliente::create(['nome' => 'Cliente Parcelado Teste']));
+        $this->actingAs($u)->get(route('receber.create'))->assertOk()->assertSee('Montar cronograma')->assertSee('Tipo de documento');
+        $this->post(route('receber.store'), [
+            'cliente_id' => $cli->id, 'descricao' => 'Acordo teste', 'valor' => '20,00', 'vencimento' => '2026-12-10',
+            'tipo_documento' => 'promissoria', 'documento' => 'NP-77', 'categoria' => 'acordo', 'emitido_em' => '2026-12-09',
+            'parcelas' => [['vencimento' => '2026-12-10', 'valor' => '10,00'], ['vencimento' => '2027-01-11', 'valor' => '10,00']],
+        ])->assertRedirect(route('receber.index'))->assertSessionHas('ok', fn ($m) => str_contains($m, '2 parcelas'));
+
+        $contas = \App\Support\Tenant::com($u->empresa_id, fn () => \App\Models\ContaReceber::orderBy('vencimento')->get());
+        $this->assertSame([['1/2', 1000, '2026-12-10'], ['2/2', 1000, '2027-01-11']], $contas->map(fn ($c) => [$c->parcela, $c->valor_centavos, $c->vencimento->toDateString()])->all());
+        $this->assertSame(['promissoria', 'NP-77', 'acordo', '2026-12-09'], [$contas[0]->tipo_documento, $contas[0]->documento, $contas[0]->categoria, $contas[0]->emitido_em->toDateString()]);
+        $this->get(route('receber.index'))->assertOk()->assertSee('Acordo teste · 1/2 · doc. NP-77');
+
+        // À vista e já pago no Pix: entra recebida.
+        $this->post(route('receber.store'), ['descricao' => 'Serviço pago', 'valor' => '50,00', 'vencimento' => today()->toDateString(), 'ja_recebido' => '1', 'forma_recebida' => 'pix'])
+            ->assertSessionHas('ok', fn ($m) => str_contains($m, 'recebido'));
+        $this->assertSame('recebida', \App\Support\Tenant::com($u->empresa_id, fn () => \App\Models\ContaReceber::where('descricao', 'Serviço pago')->value('status')));
+
+        // Cliente de outra oficina não é aceito.
+        $outro = $this->novaEmpresa('Outra');
+        $this->actingAs($outro)->post(route('receber.store'), ['cliente_id' => $cli->id, 'descricao' => 'X', 'valor' => '20,00', 'vencimento' => '2026-12-10',
+            'parcelas' => [['vencimento' => '2026-12-10', 'valor' => '10,00'], ['vencimento' => '2027-01-11', 'valor' => '10,00']]])->assertSessionHasErrors('cliente_id');
+        $this->assertSame(0, \App\Support\Tenant::com($outro->empresa_id, fn () => \App\Models\ContaReceber::count()));
+    }
 }

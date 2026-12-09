@@ -26,7 +26,7 @@
                     <td>@if ($c->status === 'estornada')<div class="whitespace-nowrap font-semibold">{{ $c->vencimento->format('d/m/Y') }}</div><span class="rotulo mt-0.5 border-linha text-suave">Estornada</span>@else<x-vencimento :data="$c->vencimento" :quitada="$c->recebido_em" rotulo-quitada="recebido" />@endif</td>
                     <td>
                         <div class="font-medium">{{ $c->cliente?->nome ?? 'Sem cliente' }}</div>
-                        <div class="text-sm text-suave">{{ $c->descricao }}{{ $c->parcela ? ' · '.$c->parcela : '' }} · {{ $c->nomeForma() }}</div>
+                        <div class="text-sm text-suave">{{ $c->descricao }}{{ $c->parcela ? ' · '.$c->parcela : '' }}{{ $c->documento ? ' · doc. '.$c->documento : '' }} · {{ $c->nomeForma() }}</div>
                     </td>
                     <td class="whitespace-nowrap text-right font-semibold">{{ Dinheiro::formatar($c->valor_centavos) }}</td>
                     <td class="text-right">
@@ -67,16 +67,6 @@
     </div>
 
     @can('financeiro.editar')
-        <details class="card card-corpo mt-6 max-w-2xl">
-            <summary class="cursor-pointer font-semibold">Lançar conta a receber avulsa</summary>
-            <form method="post" action="{{ route('receber.store') }}" class="mt-4 grid gap-3 sm:grid-cols-2">
-                @csrf
-                <label class="campo"><span>Cliente</span><select name="cliente_id" class="input"><option value="">—</option>@foreach($clientes as $cl)<option value="{{ $cl->id }}">{{ $cl->nome }}</option>@endforeach</select></label>
-                <x-campo nome="descricao" rotulo="Descrição" required />
-                <x-campo nome="valor" rotulo="Valor (R$)" mascara="dinheiro" inputmode="decimal" required />
-                <x-campo nome="vencimento" rotulo="Vencimento" tipo="date" required />
-                <div><button class="btn-primario">Lançar</button></div>
-            </form>
-        </details>
+        <div class="mt-6"><a href="{{ route('receber.create') }}" class="btn-primario">+ Nova conta a receber (à vista ou parcelada)</a></div>
     @endcan
 </x-app>

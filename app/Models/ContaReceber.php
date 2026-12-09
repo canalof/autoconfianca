@@ -14,12 +14,17 @@ class ContaReceber extends Model
 
     protected $table = 'contas_receber';
 
-    protected $fillable = ['cliente_id', 'ordem_servico_id', 'categoria', 'descricao', 'parcela', 'valor_centavos', 'vencimento', 'forma', 'forma_pagamento_id', 'status', 'recebido_em', 'forma_recebida', 'area', 'reserva_id'];
+    protected $fillable = ['cliente_id', 'ordem_servico_id', 'categoria', 'descricao', 'parcela', 'tipo_documento', 'documento', 'emitido_em', 'codigo_barras', 'observacao', 'valor_centavos', 'vencimento', 'forma', 'forma_pagamento_id', 'status', 'recebido_em', 'forma_recebida', 'area', 'reserva_id'];
 
     protected function casts(): array
     {
-        return ['vencimento' => 'date', 'recebido_em' => 'datetime', 'valor_centavos' => 'integer'];
+        return ['emitido_em' => 'date', 'vencimento' => 'date', 'recebido_em' => 'datetime', 'valor_centavos' => 'integer'];
     }
+
+    public const TIPOS_DOCUMENTO = ['os' => 'Ordem de serviço', 'boleto' => 'Boleto', 'cheque' => 'Cheque', 'promissoria' => 'Nota promissória', 'carne' => 'Carnê', 'cartao' => 'Cartão', 'duplicata' => 'Duplicata', 'acordo' => 'Acordo', 'outros' => 'Outros'];
+
+    /** Plano de contas das entradas (a locadora usa "locacao", que tem tela própria). */
+    public const CATEGORIAS = ['servicos' => 'Serviços e peças (OS)', 'pecas' => 'Venda de peças', 'acordo' => 'Acordo / renegociação', 'outros' => 'Outras receitas'];
 
     public function cliente(): BelongsTo
     {
