@@ -21,8 +21,30 @@ class CaixaController extends Controller
         return view('caixa.index', [
             'caixa' => $caixa?->load('abertoPor'),
             'movimentos' => $caixa?->movimentos()->with('user')->get() ?? collect(),
-            'anteriores' => Caixa::whereNotNull('fechado_em')->with(['abertoPor', 'fechadoPor'])->latest('id')->limit(15)->get(),
+            'anteriores' => $anteriores = Caixa::whereNotNull('fechado_em')->with(['abertoPor', 'fechadoPor'])->orderByDesc('aberto_em')->orderByDesc('id')->paginate(20, ['*'], 'anteriores')->withQueryString(),
+            'totaisAnteriores' => $this->totaisPorForma($anteriores->modelKeys()),
         ]);
+    }
+
+    /**
+     * Recebido por forma (recebimentos menos estornos) de vários caixas numa consulta só.
+     *
+     * @return array<int, array<string, int>>
+     */
+    private function totaisPorForma(array $ids): array
+    {
+        $totais = [];
+        if ($ids === []) {
+            return $totais;
+        }
+        \App\Models\CaixaMovimento::whereIn('caixa_id', $ids)->whereIn('tipo', ['recebimento', 'estorno'])
+            ->selectRaw('caixa_id, forma, tipo, sum(valor_centavos) as total')->groupBy('caixa_id', 'forma', 'tipo')->get()
+            ->each(function ($m) use (&$totais) {
+                $grupo = in_array($m->forma, ['debito', 'credito'], true) ? 'cartao' : ($m->forma === 'dinheiro' || $m->forma === 'pix' ? $m->forma : 'outros');
+                $totais[$m->caixa_id][$grupo] = ($totais[$m->caixa_id][$grupo] ?? 0) + ($m->tipo === 'estorno' ? -1 : 1) * (int) $m->total;
+            });
+
+        return $totais;
     }
 
     public function show(Caixa $caixa)

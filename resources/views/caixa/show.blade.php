@@ -1,7 +1,7 @@
 @php use App\Support\Dinheiro; @endphp
 <x-app titulo="Caixa">
     <h1 class="mb-1">Caixa de {{ $caixa->aberto_em->format('d/m/Y') }}</h1>
-    <p class="mb-5 text-suave">Aberto {{ $caixa->aberto_em->format('H:i') }} por {{ $caixa->abertoPor?->name }}@if($caixa->fechado_em) · fechado {{ $caixa->fechado_em->format('d/m H:i') }} por {{ $caixa->fechadoPor?->name }}@endif</p>
+    <p class="mb-5 text-suave">Aberto {{ $caixa->aberto_em->format('H:i') }}{{ $caixa->abertoPor ? ' por '.$caixa->abertoPor->name : '' }}@if($caixa->fechado_em) · fechado {{ $caixa->fechado_em->format('d/m H:i') }}{{ $caixa->fechadoPor ? ' por '.$caixa->fechadoPor->name : '' }}@endif</p>
     @if ($caixa->fechado_em)
         @php $dif = (int) $caixa->dinheiro_contado_centavos - (int) $caixa->dinheiro_esperado_centavos; @endphp
         <div class="mb-6 grid gap-4 sm:grid-cols-3">

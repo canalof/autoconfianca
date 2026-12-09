@@ -65,6 +65,9 @@ class PlanilhaFechamentoTest extends TestCase
             $this->assertSame(5000, (int) CaixaMovimento::where('caixa_id', Caixa::whereDate('aberto_em', '2026-12-02')->value('id'))->sum('valor_centavos'));
         });
 
+        // Lista de caixas anteriores mostra o total por forma.
+        $this->actingAs($u)->get('/caixa')->assertOk()->assertSee('R$ 100,50')->assertSee('R$ 150,50')->assertSee('da planilha');
+
         // Rodar de novo não duplica.
         $this->artisan('autoconfianca:importar-fechamento', ['arquivo' => $this->arquivo])->assertSuccessful();
         $this->assertSame(3, Tenant::com($u->empresa_id, fn () => Caixa::count()));

@@ -67,20 +67,25 @@
         <section class="card mt-6 overflow-x-auto">
             <div class="border-b border-linha px-5 py-4"><h2>Caixas anteriores</h2></div>
             <table class="tabela">
-                <thead><tr><th>Aberto</th><th>Fechado</th><th class="text-right">Esperado</th><th class="text-right">Contado</th><th class="text-right">Diferença</th></tr></thead>
+                <thead><tr><th>Dia</th><th class="text-right">Cartão</th><th class="text-right">Dinheiro</th><th class="text-right">Pix</th><th class="text-right">Total recebido</th><th class="hidden text-right md:table-cell">Gaveta (esperado/contado)</th><th class="text-right">Diferença</th></tr></thead>
                 <tbody>
                 @foreach ($anteriores as $c)
                     @php $dif = (int) $c->dinheiro_contado_centavos - (int) $c->dinheiro_esperado_centavos; @endphp
                     <tr>
-                        <td><a href="{{ route('caixa.show', $c) }}" class="font-semibold hover:underline">{{ $c->aberto_em->format('d/m/Y H:i') }}</a></td>
-                        <td class="text-sm">{{ $c->fechado_em->format('d/m H:i') }} · {{ $c->fechadoPor?->name }}</td>
-                        <td class="text-right">{{ Dinheiro::formatar($c->dinheiro_esperado_centavos) }}</td>
-                        <td class="text-right">{{ Dinheiro::formatar($c->dinheiro_contado_centavos) }}</td>
+                        @php $t = $totaisAnteriores[$c->id] ?? []; @endphp
+                        <td class="whitespace-nowrap"><a href="{{ route('caixa.show', $c) }}" class="font-semibold hover:underline">{{ $c->aberto_em->format('d/m/Y') }}</a>
+                            <div class="text-xs text-suave">{{ $c->aberto_em->format('H:i') }}–{{ $c->fechado_em->format($c->fechado_em->isSameDay($c->aberto_em) ? 'H:i' : 'd/m H:i') }}{{ $c->fechadoPor ? ' · '.\Illuminate\Support\Str::of($c->fechadoPor->name)->explode(' ')->first() : '' }}{{ str_starts_with((string) $c->observacao, 'Importado') ? ' · da planilha' : '' }}</div></td>
+                        <td class="whitespace-nowrap text-right">{{ Dinheiro::formatar($t['cartao'] ?? 0) }}</td>
+                        <td class="whitespace-nowrap text-right">{{ Dinheiro::formatar($t['dinheiro'] ?? 0) }}</td>
+                        <td class="whitespace-nowrap text-right">{{ Dinheiro::formatar($t['pix'] ?? 0) }}</td>
+                        <td class="whitespace-nowrap text-right font-semibold">{{ Dinheiro::formatar(array_sum($t)) }}</td>
+                        <td class="hidden whitespace-nowrap text-right text-sm md:table-cell">{{ Dinheiro::formatar($c->dinheiro_esperado_centavos) }} / {{ Dinheiro::formatar($c->dinheiro_contado_centavos) }}</td>
                         <td @class(['text-right font-semibold', 'text-ok' => $dif === 0, 'text-erro' => $dif !== 0])>{{ $dif === 0 ? 'bateu' : ($dif > 0 ? '+' : '−').' '.Dinheiro::formatar(abs($dif)) }}</td>
                     </tr>
                 @endforeach
                 </tbody>
             </table>
+            <div class="px-5 py-3">{{ $anteriores->links() }}</div>
         </section>
     @endif
 </x-app>
