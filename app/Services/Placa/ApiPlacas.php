@@ -86,7 +86,7 @@ class ApiPlacas implements ProvedorPlaca
 
         $j = $resp->json();
         $codigo = (string) ($j['codigoRetorno'] ?? '');
-        $mensagem = trim((string) ($j['mensagemRetorno'] ?? $j['message'] ?? ''));
+        $mensagem = trim((string) ($j['mensagemRetorno'] ?? $j['message'] ?? $j['mensagem'] ?? $j['erro'] ?? $j['error'] ?? ''));
 
         if ($resp->status() === 404 || $resp->status() === 406 || $this->semDados($mensagem)) {
             return null;
@@ -98,7 +98,9 @@ class ApiPlacas implements ProvedorPlaca
                 $resp->status() === 429 => 'Muitas consultas seguidas. Tente de novo em alguns segundos.',
                 default => 'Serviço de placas indisponível'.($mensagem !== '' ? ': '.mb_substr($mensagem, 0, 120) : ' (erro '.$resp->status().')').'.',
             };
-            throw new ConsultaPlacaIndisponivel($msg);
+            // Detalhe da resposta para conferência (sem o token).
+            $detalhe = trim(str_replace($this->token, '***', $mensagem !== '' ? $mensagem : mb_substr(strip_tags((string) $resp->body()), 0, 160)));
+            throw new ConsultaPlacaIndisponivel($msg.' [resposta '.$resp->status().($detalhe !== '' ? ': '.$detalhe : '').']');
         }
 
         return is_array($j) && ($j['MARCA'] ?? $j['marca'] ?? $j['MODELO'] ?? $j['modelo'] ?? null) ? $j : null;

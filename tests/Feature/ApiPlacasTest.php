@@ -111,7 +111,7 @@ class ApiPlacasTest extends TestCase
 
         $this->artisan('autoconfianca:placa-configurar', ['--sem-cache' => true])
             ->expectsQuestion('Cole o token da API Placas (ele não aparece na tela) e aperte Enter', 'novo-token-ficticio')
-            ->expectsQuestion('Quanto custa cada consulta, em centavos? (ex.: 35 para R$ 0,35; Enter mantém 0)', '35')
+            ->expectsQuestion('Quanto custa cada consulta? (ex.: R$ 0,03; Enter mantém 0 centavo(s))', 'R$ 0,35')
             ->expectsQuestion('Placa de um carro real para testar agora (gasta 1 consulta; Enter para pular)', 'abc1d23')
             ->expectsOutputToContain('Funcionou: Vw Gol 2011 Prata')
             ->assertSuccessful();
