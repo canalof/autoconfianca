@@ -73,7 +73,7 @@ class Caixa extends Model
     /** Quanto deveria haver de dinheiro na gaveta. */
     public function dinheiroEsperado(): int
     {
-        $soma = fn (string $tipo) => (int) $this->movimentos()->where('tipo', $tipo)->where('forma', 'dinheiro')->sum('valor_centavos');
+        $soma = fn (string $tipo) => (int) $this->movimentos()->reorder()->where('tipo', $tipo)->where('forma', 'dinheiro')->sum('valor_centavos');
 
         return $this->saldo_inicial_centavos + $soma('recebimento') + $soma('suprimento') - $soma('sangria') - $soma('pagamento') - $soma('estorno');
     }
