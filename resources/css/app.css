@@ -69,6 +69,15 @@
     .tabela td { @apply border-b border-[#f1f4f8] px-4 py-3 align-middle lg:px-4 lg:py-2.5; }
     
     /* Quadro de filtros das listas (como "Filtros" do sistema antigo) */
+    /* Painel no estilo do sistema antigo: caixinhas do topo e blocos com indicadores */
+    .painel-caixa { @apply rounded-xl border border-[#f0d58a] bg-[#fffaf0] px-3 py-2.5 text-[14px]; }
+    .painel-caixa-titulo { @apply -mx-1 mb-1.5 rounded-md border border-[#f0c96b] bg-[#ffe9b3] px-2 py-1 text-[13px] font-bold text-asfalto; }
+    .painel-sub { @apply mb-2 text-center text-[12.5px] text-suave; }
+    .painel-tiles { @apply grid grid-cols-2 gap-2 sm:grid-cols-4; }
+    .painel-tile { @apply rounded-lg border border-[#9cc3e6] bg-[#e6f0fa] px-2.5 py-2; }
+    .painel-tile > span { @apply block text-[12px] text-suave; }
+    .painel-tile > strong { @apply block truncate text-[17px] font-bold text-texto; }
+    .painel-tile-amarelo { @apply border-[#f0c96b] bg-[#fff4d6]; }
     /* Quadro com título na borda (fieldset), como os quadros do sistema antigo */
     .quadro { @apply min-w-0 rounded-xl border border-[#d5dce6] bg-white px-4 pb-4 pt-1 shadow-[0_1px_2px_rgba(15,23,42,.04)]; }
     .quadro > legend { @apply px-2 text-[13px] font-semibold uppercase tracking-[.04em] text-asfalto-3; }
@@ -111,3 +120,85 @@
 .menu-grupo { @apply px-3 pb-1.5 pt-4 text-[10.5px] font-semibold uppercase tracking-[.08em] text-[#475569]; }
 .selo-variacao-up { @apply rounded-full bg-[#ecfdf5] px-2 py-0.5 font-semibold text-[#059669]; }
 .selo-variacao-dn { @apply rounded-full bg-[#fff1f2] px-2 py-0.5 font-semibold text-[#e11d48]; }
+
+/* TORQUE CLASSICO — escopo oficina, desktop; mobile e locadora preservados. */
+@media (min-width: 1024px) {
+.torque-classico { display:block; min-height:100vh; background:#f5f2ed; font-family:Arial,sans-serif; font-size:13px; }
+.torque-classico .tc-original-menu,.torque-classico .tc-original-header { display:none; }
+.torque-classico .tc-header { position:sticky; top:0; z-index:45; align-items:center; gap:12px; min-height:60px; padding:8px 12px; background:#2188bf; color:white; flex-wrap:wrap; }
+.torque-classico .tc-brand { border:1px solid white; padding:5px 12px; font-size:19px; font-weight:bold; letter-spacing:2px; }
+.torque-classico .tc-nav { display:flex; align-items:center; gap:2px; flex:1; flex-wrap:wrap; }
+.torque-classico .tc-nav > a,.torque-classico .tc-dropdown > summary { padding:12px 9px; font-weight:bold; cursor:pointer; list-style:none; }
+.torque-classico .tc-dropdown[open] > summary { background:white; color:#164d6b; }
+.torque-classico .tc-mega { position:absolute; top:100%; left:0; right:0; background:white; color:#333; padding:18px; display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:24px; box-shadow:0 5px 12px #0002; max-height:70vh; overflow:auto; }
+.torque-classico .tc-mega h2 { border-bottom:1px solid #ddd; padding-bottom:7px; margin-bottom:5px; font-size:14px; }
+.torque-classico .tc-mega a,.torque-classico .tc-mega button { display:block; padding:5px 0; text-align:left; }
+.torque-classico .tc-mega a:hover,.torque-classico .tc-mega button:hover,.torque-classico .tc-mega a[aria-current] { color:#14648e; text-decoration:underline; }
+.torque-classico .tc-header input { background:white; color:#222; border:1px solid #ccc; border-radius:3px; padding:4px 7px; width:150px; }
+.torque-classico .tc-main { max-width:1120px; padding:16px; }
+.torque-classico .tc-main:has(.tc-dashboard),.torque-classico .tc-main:has(.painel-caixa) { max-width:none; padding:10px 14px; }
+.torque-classico .tc-brand img { display:block; height:34px; width:auto; }
+.torque-classico .tc-receber { background:#c76a13; border:1px solid #fff; border-radius:3px; padding:6px 12px; font-weight:bold; white-space:nowrap; }
+.torque-classico .tc-receber:hover { background:#a95a10; }
+.torque-classico h1 { font-size:18px; color:#164d6b; }
+.torque-classico h2 { font-size:14px; }
+.torque-classico .card,.torque-classico .filtros { border:1px solid #39647c; border-radius:3px; box-shadow:none; }
+.torque-classico .card-corpo,.torque-classico .filtros { padding:10px; }
+.torque-classico .input { border-radius:1px; padding:4px 6px; font-size:13px; min-height:26px; }
+.torque-classico .campo { font-size:12px; color:#222; }
+.torque-classico .campo > span { margin-bottom:3px; }
+.torque-classico .btn,.torque-classico .btn-primario,.torque-classico .btn-sinal,.torque-classico .btn-perigo { border-radius:3px; padding:5px 10px; font-size:12px; box-shadow:none; }
+.torque-classico .btn-primario { background:#2188bf; border-color:#2188bf; }
+.torque-classico .btn-sinal { background:#c76a13; border-color:#c76a13; }
+.torque-classico .tabela { font-size:12px; }
+.torque-classico .tabela th { background:#b6f3b2; color:#126218; text-transform:none; letter-spacing:0; padding:5px 6px; border:1px solid #a1b9a1; }
+.torque-classico .tabela td { padding:4px 6px; border:1px solid #b8b4c6; }
+.torque-classico .tabela tbody tr:nth-child(odd) td { background:#f2effb; }
+.torque-classico .tabela tbody tr:nth-child(even) td { background:#e0d9fa; }
+.torque-classico .tabela tbody tr:hover td { background:#fff4b9; }
+.torque-classico .tabela td a:not([class*=btn]) { color:#1747a6; text-decoration:underline; }
+.torque-classico .tc-dashboard { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+.torque-classico .tc-panel { border:1px solid #39647c; border-radius:3px; padding:10px; background:#faf8f4; min-width:0; }
+.torque-classico .tc-panel legend { color:#164d6b; padding:0 5px; font-weight:bold; }
+.torque-classico .tc-metrics { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px; }
+.torque-classico .tc-metrics > div { flex:1; min-width:80px; background:#dcecf7; border:1px solid #7eb6d3; padding:7px; border-radius:4px; }
+.torque-classico .tc-metrics strong { display:block; margin-top:5px; font-size:16px; }
+.torque-classico .tc-bars { display:flex; align-items:end; height:145px; gap:4px; border-bottom:1px solid #aaa; background:repeating-linear-gradient(to top,transparent 0 28px,#ddd 29px 30px); }
+.torque-classico .tc-bars span { flex:1; background:#7ad4e9; border:1px solid #4eafc6; min-width:0; }
+}
+
+/* Torque Premium — independente do pacote Clássico */
+.torque-premium .tp-panels {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;}
+.torque-premium .tp-panels > section {min-width:0;}
+.torque-premium .tp-amount {font-size:26px;font-weight:750;letter-spacing:-.04em;margin:12px 0 5px;}
+.torque-premium .tp-panels h2 {font-size:16px;margin-bottom:5px;}
+.torque-premium .tp-panels svg {max-height:170px;}
+@media(min-width:1280px){.torque-premium .tp-panels{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(min-width:1024px){
+.torque-premium {display:block;min-height:100vh;background:#f2f5f9;}
+.torque-premium .tc-original-menu,.torque-premium .tc-original-header {display:none;}
+.torque-premium .tc-header {display:flex;position:sticky;top:0;z-index:45;align-items:center;gap:16px;flex-wrap:wrap;background:#142a43;color:white;padding:16px 24px 0;box-shadow:0 2px 8px #142a4310;}
+.torque-premium .tc-brand {font-size:26px;font-weight:900;font-style:italic;letter-spacing:2px;line-height:1;}
+.torque-premium .tc-brand small {display:block;font-size:9px;font-style:normal;letter-spacing:2px;color:#aabbd0;margin-top:6px;}
+.torque-premium .tc-header > form {margin-left:auto;}
+.torque-premium .tc-header input {background:#263e58;color:white;border:1px solid #40556d;border-radius:7px;padding:10px 14px;width:280px;}
+.torque-premium .tc-header input::placeholder {color:#b5c5d6;}
+.torque-premium .tc-nav {order:10;flex:0 0 calc(100% + 48px);margin:0 -24px;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:0 24px;background:white;color:#53647b;border-bottom:1px solid #dce4ee;}
+.torque-premium .tc-nav > a,.torque-premium .tc-dropdown > summary {display:block;padding:14px 12px;font-weight:600;font-size:13px;cursor:pointer;list-style:none;}
+.torque-premium .tc-dropdown > summary::-webkit-details-marker {display:none;}
+.torque-premium .tc-dropdown > summary::after {content:' ▾';font-size:10px;}
+.torque-premium .tc-nav > a:hover,.torque-premium .tc-nav summary:hover,.torque-premium .tc-nav details[open] > summary {color:#1976d2;background:#edf5ff;}
+.torque-premium .tc-mega {position:absolute;top:100%;left:24px;right:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:20px;background:white;color:#475b72;padding:22px;border:1px solid #dce4ee;border-radius:0 0 10px 10px;box-shadow:0 12px 25px #172b4325;max-height:65vh;overflow:auto;}
+.torque-premium .tc-mega h2 {font-size:13px;color:#1976d2;margin-bottom:8px;}
+.torque-premium .tc-mega a,.torque-premium .tc-mega button {display:block;padding:6px 0;text-align:left;font-size:13px;}
+.torque-premium .tc-mega a:hover,.torque-premium .tc-mega button:hover {color:#1976d2;text-decoration:underline;}
+.torque-premium .tc-main {max-width:1600px;padding:24px;}
+.torque-premium .card,.torque-premium .filtros {border:1px solid #e0e7ef;border-radius:12px;box-shadow:0 2px 5px #142a4305;}
+.torque-premium .tp-dashboard h1 {font-size:25px;letter-spacing:-.5px;}
+.torque-premium .tabela th {background:#f6f8fb;color:#61748b;}
+}
+@media(min-width:1024px){
+.torque-premium .tc-brand img {display:block;height:40px;width:auto;}
+.torque-premium .tc-receber {background:#2563eb;color:#fff;border-radius:8px;padding:10px 16px;font-weight:700;white-space:nowrap;}
+.torque-premium .tc-receber:hover {background:#1d4ed8;}
+}

@@ -25,7 +25,7 @@ Código de domínio, telas, mensagens e testes em português. Textos de tela cur
 
 ## Visual
 
-Tokens em `resources/css/app.css`: identidade AutoConfiança (grafite `asfalto`, azul `marca` para estrutura, links e ação principal; vermelho `sinal` para destaque e chamadas como recepção/novo contrato; fundo papel quente). Fonte Inter; placas em Barlow Condensed. Componente `<x-placa>` para mostrar placas.
+Tema da tela por pessoa (`users.tema`, `User::TEMAS`, tela `/conta/tema`): `padrao` (menu lateral), `classico` (barra azul em cima, `partials/torque-classico-menu`, Início `painel-classico`) e `premium` (menu em cima azul-marinho, `partials/torque-premium-menu`, Início `painel-premium`). Só na área Oficina e no computador; CSS de cada tema fica escopado em `.torque-classico` / `.torque-premium` no fim do `app.css`. Tokens em `resources/css/app.css`: identidade AutoConfiança (grafite `asfalto`, azul `marca` para estrutura, links e ação principal; vermelho `sinal` para destaque e chamadas como recepção/novo contrato; fundo papel quente). Fonte Inter; placas em Barlow Condensed. Componente `<x-placa>` para mostrar placas.
 
 ## Módulos
 

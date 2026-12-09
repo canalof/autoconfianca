@@ -302,5 +302,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/conta/seguranca/ativar', [\App\Http\Controllers\DoisFatoresController::class, 'ativar'])->middleware('throttle:10,1')->name('seguranca.ativar');
     Route::post('/conta/seguranca/desativar', [\App\Http\Controllers\DoisFatoresController::class, 'desativar'])->name('seguranca.desativar');
     Route::get('/conta/senha', [AuthController::class, 'senhaForm'])->name('senha');
+    Route::get('/conta/tema', fn () => view('conta.tema'))->name('tema');
+    Route::post('/conta/tema', function (\Illuminate\Http\Request $request) {
+        $dados = $request->validate(['tema' => ['required', \Illuminate\Validation\Rule::in(array_keys(\App\Models\User::TEMAS))]]);
+        $request->user()->forceFill(['tema' => $dados['tema']])->save();
+
+        return redirect()->route('painel')->with('ok', 'Tema trocado para '.\App\Models\User::TEMAS[$dados['tema']].'.');
+    })->name('tema.salvar');
     Route::put('/conta/senha', [AuthController::class, 'senhaSalvar'])->name('senha.salvar');
 });

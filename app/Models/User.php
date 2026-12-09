@@ -17,7 +17,7 @@ class User extends Authenticatable
 {
     use Auditavel, Notifiable;
 
-    protected $fillable = ['empresa_id', 'loja_id', 'name', 'email', 'telefone', 'perfil', 'comissao_percentual', 'comissao_pecas_percentual', 'comissao_consultor_percentual', 'ativo', 'password'];
+    protected $fillable = ['empresa_id', 'loja_id', 'name', 'email', 'telefone', 'perfil', 'comissao_percentual', 'comissao_pecas_percentual', 'comissao_consultor_percentual', 'ativo', 'password', 'tema'];
 
     protected $hidden = ['dois_fatores_segredo', 'dois_fatores_recuperacao', 'password', 'remember_token'];
 
@@ -85,5 +85,13 @@ class User extends Authenticatable
     public static function daEmpresaAtual()
     {
         return static::query()->where('empresa_id', \App\Support\Tenant::id() ?? 0);
+    }
+
+    public const TEMAS = ['padrao' => 'Padrão (menu lateral)', 'classico' => 'Clássico (como o sistema antigo)', 'premium' => 'Premium (menu em cima, moderno)'];
+
+    /** Tema da tela desta pessoa (só muda a aparência; telas e regras são as mesmas). */
+    public function temaTela(): string
+    {
+        return isset(self::TEMAS[$this->tema ?? '']) ? $this->tema : 'padrao';
     }
 }
