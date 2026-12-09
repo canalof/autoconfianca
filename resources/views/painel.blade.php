@@ -23,6 +23,17 @@
         $u = auth()->user();
     @endphp
 
+    {{-- Saudação --}}
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <h1>{{ $h < 12 ? 'Bom dia' : ($h < 18 ? 'Boa tarde' : 'Boa noite') }}, {{ explode(' ', $u->name)[0] }}</h1>
+            <p class="mt-1 text-suave">{{ ucfirst(now()->translatedFormat('l, d \\d\\e F')) }}@can('os.ver') · {{ $patioTotal }} {{ $patioTotal === 1 ? 'carro' : 'carros' }} no pátio @if ($entregasHoje) · {{ $entregasHoje }} {{ $entregasHoje === 1 ? 'entrega prevista' : 'entregas previstas' }} hoje @endif @endcan</p>
+        </div>
+        <div class="flex gap-2 lg:hidden">
+            @can('os.editar')<form method="post" action="{{ route('os.balcao') }}">@csrf<button class="btn btn-sm">{!! $svg('balcao', 'h-4 w-4') !!} Venda balcão</button></form>@endcan
+        </div>
+    </div>
+
     {{-- Precisa de atenção --}}
     @php
         $din0 = fn ($c) => 'R$ '.number_format($c / 100, 2, ',', '.');
@@ -57,194 +68,79 @@
         };
     @endphp
 
-
-    @php
-        $mesNome = now()->translatedFormat('M/y');
-        $atualizado = 'Últ. atual.: '.now()->format('d/m H:i');
-        $diasMes = now()->daysInMonth;
-        // Barras por dia do mês (uma ou duas séries), no estilo dos gráficos do painel antigo.
-        $barras = function (array $series, string $rotulo) use ($diasMes, $din) {
-            $max = 1;
-            foreach (range(1, $diasMes) as $d) { foreach ($series as $s) { $max = max($max, (int) ($s['dados'][$d] ?? 0)); } }
-            $html = '<div class="mt-3 flex h-36 items-end gap-[2px]" role="img" aria-label="'.e($rotulo).'">';
-            foreach (range(1, $diasMes) as $d) {
-                $tit = 'Dia '.$d.': '.collect($series)->map(fn ($s) => $s['nome'].' '.($s['moeda'] ?? true ? $din((int) ($s['dados'][$d] ?? 0)) : (int) ($s['dados'][$d] ?? 0)))->join(' · ');
-                $html .= '<div class="flex h-full min-w-0 flex-1 items-end gap-px" title="'.e($tit).'">';
-                foreach ($series as $s) { $html .= '<div class="flex-1 rounded-t-[2px] '.$s['cor'].'" style="height:'.round(((int) ($s['dados'][$d] ?? 0)) / $max * 100).'%"></div>'; }
-                $html .= '</div>';
-            }
-            $html .= '</div><div class="mt-1 flex justify-between text-[11px] text-suave"><span>1</span><span>'.intdiv($diasMes, 2).'</span><span>'.$diasMes.'</span></div>';
-            $html .= '<div class="mt-1 flex flex-wrap gap-3 text-[11.5px] text-suave">'.collect($series)->map(fn ($s) => '<span><i class="mr-1 inline-block h-2 w-2 rounded-sm '.$s['cor'].'"></i>'.e($s['nome']).'</span>')->join('').'</div>';
-            return $html;
-        };
-        $lucro = $mes['faturamento'] - $mes['cmv'] - $mes['pagoMes'];
-        $margem = $mes['faturamento'] > 0 ? ($mes['faturamento'] - $mes['cmv']) / $mes['faturamento'] : 0;
-        $equilibrio = $margem > 0 ? (int) round($mes['pagoMes'] / $margem) : null;
-        $pctServ = ($mes['servicos'] + $mes['pecas']) > 0 ? round($mes['servicos'] / ($mes['servicos'] + $mes['pecas']) * 100) : 0;
-        $suporte = 'https://wa.me/5519995667551';
-    @endphp
-
-    {{-- Faixa de cima, como no sistema antigo: empresa, alertas, caixa, agenda, suporte e atalhos --}}
-    <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[1fr_1.7fr_1fr_1fr_1.2fr]">
-        <section class="painel-caixa">
-            <h2 class="painel-caixa-titulo">Empresa</h2>
-            <p class="font-semibold">{{ $u->empresa->nome_fantasia ?: $u->empresa->razao_social }}</p>
-            @if ($u->empresa->cnpj)<p class="text-sm">{{ \App\Support\Documento::formatar($u->empresa->cnpj) }}</p>@endif
-            <p class="mt-1 text-sm text-suave">{{ ucfirst(now()->translatedFormat('l, d/m')) }} · {{ $h < 12 ? 'Bom dia' : ($h < 18 ? 'Boa tarde' : 'Boa noite') }}, {{ explode(' ', $u->name)[0] }}</p>
-        </section>
-        <section class="painel-caixa border-[#f3c5c5] bg-[#fdf0f0]">
-            <h2 class="painel-caixa-titulo">Alertas @if ($atencao->isNotEmpty())<span class="ml-1 rounded-full bg-sinal px-1.5 text-[11px] text-white">{{ $atencao->count() }}</span>@endif</h2>
-            @if ($atencao->isEmpty())
-                <p class="text-sm text-suave">Tudo em dia por aqui.</p>
-            @else
-                <ul class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
-                    @foreach ($atencao->take(6) as [$icone, $cor, $titulo, $sub, $link, $acao])
-                        <li class="truncate"><a href="{{ $link }}" class="hover:underline" title="{{ $sub }}">{{ $titulo }}</a></li>
-                    @endforeach
-                </ul>
-            @endif
-        </section>
-        <section class="painel-caixa">
-            <h2 class="painel-caixa-titulo">Caixa</h2>
-            @if ($caixa)
-                <p class="text-sm">Aberto desde <strong>{{ $caixa->aberto_em->format('d/m H:i') }}</strong></p>
-                @can('financeiro.ver')<p class="text-sm">Dinheiro na gaveta: <strong>{{ $din($caixa->dinheiroEsperado()) }}</strong></p>@endcan
-                @if (! $caixa->aberto_em->isToday())<p class="text-sm font-semibold text-erro">Feche o caixa do dia anterior</p>@endif
-            @else
-                <p class="text-sm">Fechado</p>
-            @endif
-            @can('caixa.operar')<a href="{{ route('caixa.index') }}" class="mt-1 inline-block text-sm font-semibold text-marca hover:underline">{{ $caixa ? 'Ver caixa' : 'Abrir caixa' }}</a>@endcan
-        </section>
-        <section class="painel-caixa">
-            <h2 class="painel-caixa-titulo">Hoje</h2>
-            <ul class="space-y-0.5 text-sm">
-                @can('os.ver')<li><a href="{{ route('os.index') }}" class="hover:underline">No pátio: <strong>{{ $patioTotal }}</strong></a>{{ $entregasHoje ? ' · entregar hoje: '.$entregasHoje : '' }}</li>@endcan
-                @can('agenda.ver')<li><a href="{{ route('agenda.index') }}" class="hover:underline">Agenda: <strong>{{ $agendaHoje->count() }}</strong> {{ $agendaHoje->count() === 1 ? 'horário' : 'horários' }}</a></li>@endcan
-                @can('clientes.ver')@if ($aniversariosHoje->isNotEmpty())<li>Aniversário: {{ $aniversariosHoje->pluck('nome')->map(fn ($n) => explode(' ', $n)[0])->join(', ') }}</li>@endif @endcan
-            </ul>
-        </section>
-        <section class="painel-caixa">
-            <h2 class="painel-caixa-titulo">Atalhos</h2>
-            <div class="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-                @can('os.editar')<a href="{{ route('recepcao') }}" class="font-semibold text-marca hover:underline">Receber carro</a>
-                <a href="{{ route('recepcao') }}#servico-rapido" class="font-semibold text-marca hover:underline">Serviço rápido</a>@endcan
-                @can('agenda.ver')<a href="{{ route('agenda.index') }}" class="font-semibold text-marca hover:underline">Agenda</a>@endcan
-                @can('financeiro.editar')<a href="{{ route('receber.create') }}" class="font-semibold text-marca hover:underline">Conta a receber</a>@endcan
-                <a href="{{ $suporte }}" target="_blank" rel="noopener" class="font-semibold text-ok hover:underline">Suporte (WhatsApp)</a>
-            </div>
-        </section>
-    </div>
-
     @can('financeiro.ver')
-        <div class="mb-4 grid gap-4 xl:grid-cols-2">
-            {{-- Vendas --}}
-            <fieldset class="quadro">
-                <legend>Vendas</legend>
-                <p class="painel-sub">Vendas do mês de {{ $mesNome }}. {{ $atualizado }}</p>
-                <div class="painel-tiles">
-                    <div class="painel-tile"><span>O.S. entregues</span><strong>{{ $mes['os'] }}</strong></div>
-                    <div class="painel-tile"><span>Tk. médio</span><strong>{{ $din($mes['ticket']) }}</strong></div>
-                    <div class="painel-tile"><span>Faturamento</span><strong>{{ $din($mes['faturamento']) }}</strong></div>
-                    <div class="painel-tile"><span>Previsão</span><strong>{{ $din($mes['previsao']) }}</strong></div>
+        @php
+            $ticketSerie = array_map(fn ($f, $o) => $o ? intdiv($f, $o) : 0, $mes['serieFat'], $mes['serieOs']);
+            $kpis = [
+                ['dinheiro', 'bg-[#eff6ff] text-[#2563eb]', 'Faturamento do mês', $dinCurto($mes['faturamento']), $variacao($mes['faturamento'], $mes['faturamentoAntes']), 'vs. mesmo período do mês passado', $spark($mes['serieFat'], '#3b82f6')],
+                ['ok', 'bg-[#ecfdf5] text-[#059669]', 'OS entregues', (string) $mes['os'], $variacao($mes['os'], $mes['osAntes']), 'vs. mesmo período do mês passado', $spark($mes['serieOs'], '#10b981')],
+                ['ticket', 'bg-[#f5f3ff] text-[#7c3aed]', 'Ticket médio', $dinCurto($mes['ticket']), $variacao($mes['ticket'], $mes['ticketAntes']), 'vs. mesmo período do mês passado', $spark($ticketSerie, '#8b5cf6')],
+                ['grafico', 'bg-[#fff7ed] text-[#ea580c]', 'Previsão de entrada', $dinCurto($mes['previsao']), null, 'OS abertas e prontas, ainda não entregues', ''],
+            ];
+        @endphp
+        <section class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores do mês">
+            @foreach ($kpis as [$icone, $cor, $rot, $valor, $var, $sub, $grafico])
+                <div class="card px-5 pb-3 pt-4">
+                    <div class="flex items-center justify-between text-[13px] font-medium text-suave">{{ $rot }}<span class="inline-flex h-9 w-9 items-center justify-center rounded-xl {{ $cor }}">{!! $svg($icone, 'h-[18px] w-[18px]') !!}</span></div>
+                    <div class="mt-1 text-[28px] font-bold tracking-tight">{{ $valor }}</div>
+                    <div class="mt-0.5 flex items-center gap-2 text-[12.5px] text-suave">@if ($var)<span class="{{ $var[1] }}">{{ $var[0] }}</span>@endif<span class="truncate">{{ $sub }}</span></div>
+                    {!! $grafico ?: '<div class="mt-3 h-10 border-t border-dashed border-linha pt-2 text-[12.5px] text-suave">Serviços '.e($din($mes['servicos'])).' · Peças '.e($din($mes['pecas'])).'</div>' !!}
                 </div>
-                <p class="mt-2 text-center text-[12.5px] text-suave">Serviços {{ $din($mes['servicos']) }} · Peças {{ $din($mes['pecas']) }}</p>
-                {!! $barras([['nome' => 'Faturamento do dia (OS entregues)', 'cor' => 'bg-marca', 'dados' => $mes['faturamentoDia']]], 'Faturamento por dia') !!}
-            </fieldset>
+            @endforeach
+        </section>
 
-            {{-- Estoque --}}
-            <fieldset class="quadro">
-                <legend>Estoque</legend>
-                <p class="painel-sub">Entradas × saídas do estoque do mês de {{ $mesNome }} (a custo). {{ $atualizado }}</p>
-                <div class="painel-tiles">
-                    <div class="painel-tile"><span>Entradas</span><strong>{{ $din($mes['entradas']) }}</strong></div>
-                    <div class="painel-tile"><span>Saídas (CMV)</span><strong>{{ $din($mes['cmv']) }}</strong></div>
-                    <div class="painel-tile"><span>Perdas</span><strong>{{ $din($mes['quebra']) }}</strong></div>
-                    <div class="painel-tile"><span>Estoque mínimo</span><strong><a href="{{ route('produtos.index', ['filtro' => 'minimo']) }}" class="hover:underline">{{ $estoqueBaixo }}</a></strong></div>
-                </div>
-                {!! $barras([['nome' => 'Entradas', 'cor' => 'bg-ok', 'dados' => $mes['entradasDia']], ['nome' => 'Saídas (CMV)', 'cor' => 'bg-sinal/70', 'dados' => $mes['saidasDia']]], 'Entradas e saídas do estoque por dia') !!}
-            </fieldset>
-
-            {{-- Financeiro --}}
-            <fieldset class="quadro">
-                <legend>Financeiro</legend>
-                <p class="painel-sub">Recebimentos × pagamentos do mês de {{ $mesNome }}. {{ $atualizado }}</p>
-                <div class="painel-tiles">
-                    <div class="painel-tile"><span>Recebimentos</span><strong class="text-ok">{{ $din($mes['recebidoMes']) }}</strong></div>
-                    <div class="painel-tile"><span>Pagamentos</span><strong class="text-erro">{{ $din($mes['pagoMes']) }}</strong></div>
-                    <div class="painel-tile"><span>Diferença</span><strong @class(['text-erro' => $mes['recebidoMes'] < $mes['pagoMes']])>{{ $din($mes['recebidoMes'] - $mes['pagoMes']) }}</strong></div>
-                    <div class="painel-tile"><span>A pagar em 7 dias</span><strong><a href="{{ route('fluxo.index') }}" class="hover:underline">{{ $din($pagarSemana) }}</a></strong></div>
-                </div>
-                {!! $barras([['nome' => 'Recebido', 'cor' => 'bg-ok', 'dados' => $mes['recebidoDia']], ['nome' => 'Pago', 'cor' => 'bg-erro/70', 'dados' => $mes['pagoDia']]], 'Recebido e pago por dia') !!}
-            </fieldset>
-
-            {{-- Funcionário --}}
-            <fieldset class="quadro">
-                <legend>Funcionário</legend>
-                <p class="painel-sub">Vendas por responsável do mês de {{ $mesNome }}. {{ $atualizado }}</p>
-                <div class="painel-tiles">
-                    <div class="painel-tile"><span>% Prod.</span><strong>{{ $mes['servicos'] + $mes['pecas'] ? (100 - $pctServ).'%' : '—' }}</strong></div>
-                    <div class="painel-tile"><span>% Serv.</span><strong>{{ $mes['servicos'] + $mes['pecas'] ? $pctServ.'%' : '—' }}</strong></div>
-                    <div class="painel-tile"><span>Mecânicos</span><strong>{{ $mecanicos }}</strong></div>
-                    <div class="painel-tile"><span>Usuários</span><strong>{{ $usuariosAtivos }}</strong></div>
-                </div>
-                @php $maxResp = max(1, $mes['responsaveis']->map(fn ($r) => $r['servico'] + $r['peca'])->max() ?? 1); @endphp
-                <div class="mt-3 space-y-2">
-                    @forelse ($mes['responsaveis']->take(6) as $r)
-                        <div>
-                            <div class="flex justify-between text-sm"><span class="truncate font-medium">{{ $r['nome'] }}</span><span class="text-suave">{{ $din($r['servico'] + $r['peca']) }}</span></div>
-                            <div class="mt-0.5 flex h-3 overflow-hidden rounded-sm bg-fundo" title="Serviços {{ $din($r['servico']) }} · Peças {{ $din($r['peca']) }}">
-                                <div class="bg-marca" style="width: {{ round($r['servico'] / $maxResp * 100, 1) }}%"></div>
-                                <div class="bg-sinal/60" style="width: {{ round($r['peca'] / $maxResp * 100, 1) }}%"></div>
-                            </div>
-                        </div>
-                    @empty
-                        <p class="py-8 text-center text-sm text-suave">Nenhuma OS entregue neste mês ainda.</p>
-                    @endforelse
-                    <div class="flex gap-3 text-[11.5px] text-suave"><span><i class="mr-1 inline-block h-2 w-2 rounded-sm bg-marca"></i>Serviços</span><span><i class="mr-1 inline-block h-2 w-2 rounded-sm bg-sinal/60"></i>Peças</span></div>
-                </div>
-            </fieldset>
-
-            {{-- Marketing --}}
-            <fieldset class="quadro">
-                <legend>Marketing</legend>
-                <p class="painel-sub">Agenda, preventivas e relacionamento do mês de {{ $mesNome }}. {{ $atualizado }}</p>
-                <div class="painel-tiles">
-                    <div class="painel-tile"><span>Agendas no mês</span><strong><a href="{{ route('agenda.index') }}" class="hover:underline">{{ (int) $mes['agendasDia']->sum() }}</a></strong></div>
-                    <div class="painel-tile"><span>Preventivas</span><strong><a href="{{ route('lembretes.index') }}" class="hover:underline">{{ $lembretesPendentes }}</a></strong></div>
-                    <div class="painel-tile"><span>Pós-venda</span><strong><a href="{{ route('pos-venda.index') }}" class="hover:underline">{{ $posVenda }}</a></strong></div>
-                    <div class="painel-tile"><span>Aniversariantes</span><strong>{{ $aniversariosMes }}</strong></div>
-                </div>
-                {!! $barras([['nome' => 'Agendamentos por dia', 'cor' => 'bg-[#8b5cf6]', 'dados' => $mes['agendasDia'], 'moeda' => false]], 'Agendamentos por dia') !!}
-            </fieldset>
-
-            {{-- Resultado --}}
-            <fieldset class="quadro">
-                <legend>Resultado</legend>
-                <p class="painel-sub">Resultado do mês de {{ $mesNome }}: faturamento − custo das peças − contas pagas. {{ $atualizado }}</p>
-                <div class="painel-tiles">
-                    <div class="painel-tile painel-tile-amarelo"><span>Ponto de equilíbrio</span><strong>{{ $equilibrio !== null ? $din($equilibrio) : '—' }}</strong></div>
-                    <div class="painel-tile painel-tile-amarelo"><span>Atingido</span><strong>{{ $equilibrio ? min(999, round($mes['faturamento'] / max(1, $equilibrio) * 100)).'%' : '—' }}</strong></div>
-                    <div class="painel-tile painel-tile-amarelo sm:col-span-2"><span>Lucro ou prejuízo</span><strong @class(['text-ok' => $lucro > 0, 'text-erro' => $lucro < 0])>{{ $din($lucro) }}</strong></div>
-                </div>
-                @php
-                    $fat = $mes['meses']->values()->all(); $desp = $mes['despesas']->values()->all();
-                    $rotMeses = $mes['meses']->keys()->map(fn ($k) => ucfirst(\Carbon\Carbon::createFromFormat('!Y-m', $k)->translatedFormat('M')))->all();
-                    $topo = max(1, max(array_merge($fat, $desp)));
-                @endphp
-                <div class="mt-3 grid h-36 grid-cols-6 items-end gap-3" role="img" aria-label="Faturamento e despesas dos últimos 6 meses">
-                    @foreach ($fat as $i => $v)
-                        <div class="flex h-full flex-col justify-end" title="{{ $rotMeses[$i] }}: faturamento {{ $din($v) }} · despesas {{ $din($desp[$i]) }}">
-                            <div class="flex h-full items-end gap-1"><div class="flex-1 rounded-t-[2px] bg-marca" style="height: {{ round($v / $topo * 100) }}%"></div><div class="flex-1 rounded-t-[2px] bg-[#cbd5e1]" style="height: {{ round($desp[$i] / $topo * 100) }}%"></div></div>
-                            <div class="mt-1 text-center text-[11px] text-suave">{{ $rotMeses[$i] }}</div>
-                        </div>
+        @php
+            $fat = $mes['meses']->values()->all(); $desp = $mes['despesas']->values()->all(); $rotMeses = $mes['meses']->keys()->map(fn ($k) => ucfirst(\Carbon\Carbon::createFromFormat('!Y-m', $k)->translatedFormat('M')))->all();
+            $topo = max(1, max(array_merge($fat, $desp)));
+            $passo = 10 ** max(0, floor(log10($topo)) - 0); $topo = ceil($topo / $passo) * $passo;
+            $x = fn ($i) => 50 + $i * (570 / max(1, count($fat) - 1));
+            $y = fn ($v) => 175 - $v / $topo * 150;
+            $linhaFat = collect($fat)->map(fn ($v, $i) => round($x($i), 1).' '.round($y($v), 1))->implode(' L');
+            $linhaDesp = collect($desp)->map(fn ($v, $i) => round($x($i), 1).' '.round($y($v), 1))->implode(' L');
+        @endphp
+        <div class="mb-5 grid gap-4 xl:grid-cols-[1.7fr_1fr]">
+            <section class="card px-5 py-4" aria-label="Faturamento e despesas dos últimos 6 meses">
+                <div class="flex flex-wrap items-center justify-between gap-2"><h2>Faturamento × despesas</h2>
+                    <div class="flex gap-4 text-xs text-suave"><span><i class="mr-1.5 inline-block h-2 w-2 rounded-sm bg-[#2563eb]"></i>Faturamento (OS entregues)</span><span><i class="mr-1.5 inline-block h-2 w-2 rounded-sm bg-[#cbd5e1]"></i>Despesas pagas</span></div></div>
+                <svg viewBox="0 0 640 205" class="mt-3 w-full" role="img" aria-label="Gráfico de faturamento e despesas por mês">
+                    <defs><linearGradient id="gfat" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".25"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
+                    @foreach ([0, .25, .5, .75, 1] as $f)
+                        <line x1="50" x2="630" y1="{{ $y($topo * $f) }}" y2="{{ $y($topo * $f) }}" stroke="#eef2f6"/>
+                        <text x="0" y="{{ $y($topo * $f) + 4 }}" fill="#94a3b8" font-size="11">{{ $topo * $f >= 100000 ? number_format($topo * $f / 100000, 0, ',', '.').' mil' : number_format($topo * $f / 100, 0, ',', '.') }}</text>
                     @endforeach
-                </div>
-                <div class="mt-1 flex gap-3 text-[11.5px] text-suave"><span><i class="mr-1 inline-block h-2 w-2 rounded-sm bg-marca"></i>Faturamento (6 meses)</span><span><i class="mr-1 inline-block h-2 w-2 rounded-sm bg-[#cbd5e1]"></i>Despesas pagas</span></div>
-            </fieldset>
+                    <path d="M{{ $linhaFat }} L{{ $x(count($fat) - 1) }} 175 L50 175Z" fill="url(#gfat)"/>
+                    <path d="M{{ $linhaDesp }}" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="5 5"/>
+                    <path d="M{{ $linhaFat }}" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round"/>
+                    @foreach ($fat as $i => $v)
+                        <circle cx="{{ $x($i) }}" cy="{{ $y($v) }}" r="{{ $loop->last ? 5 : 3 }}" fill="#fff" stroke="#2563eb" stroke-width="2"><title>{{ $rotMeses[$i] }}: faturamento {{ $din($v) }} · despesas {{ $din($desp[$i]) }}</title></circle>
+                        <text x="{{ $x($i) }}" y="198" fill="#64748b" font-size="11" text-anchor="middle">{{ $rotMeses[$i] }}</text>
+                    @endforeach
+                </svg>
+            </section>
+            @include('partials.painel-atencao')
         </div>
     @else
-        <div class="mb-4">@include('partials.painel-atencao')</div>
+        <div class="mb-5">@include('partials.painel-atencao')</div>
     @endcan
+
+    @can('agenda.ver')
+        @if ($agendaHoje->isNotEmpty())
+            <div class="card mb-5">
+                <div class="flex items-center justify-between border-b border-linha px-5 py-3"><h2 class="flex items-center gap-2"><span class="text-marca">{!! $svg('agenda') !!}</span>Agenda de hoje</h2><a href="{{ route('agenda.index') }}" class="text-sm font-semibold text-marca">Ver agenda</a></div>
+                <ul class="divide-y divide-linha">
+                    @foreach ($agendaHoje as $a)
+                        <li class="flex items-center gap-4 px-5 py-2.5">
+                            <span class="rounded-md bg-marca-claro px-2 py-1 text-sm font-bold text-marca">{{ $a->inicio->format('H:i') }}</span>
+                            @if ($a->placa)<x-placa :placa="$a->placa" />@endif
+                            <span class="min-w-0 flex-1 truncate">{{ $a->nome }} · {{ $a->servico }}</span>
+                            <span class="text-sm text-suave">{{ \App\Models\Agendamento::STATUS[$a->status] }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+    @endcan
+
     @can('os.ver')
         @php
             $estiloSit = fn ($st) => match ($st) {
@@ -282,4 +178,83 @@
         </section>
     @endcan
 
+    @can('financeiro.ver')
+        @php
+            $diasMes = now()->daysInMonth;
+            $maxDia = max(1, collect(range(1, $diasMes))->map(fn ($d) => max($mes['recebidoDia'][$d] ?? 0, $mes['pagoDia'][$d] ?? 0))->max());
+            $maxResp = max(1, $mes['responsaveis']->map(fn ($r) => $r['servico'] + $r['peca'])->max() ?? 1);
+        @endphp
+        <div class="mb-5 grid gap-4 lg:grid-cols-2">
+            <section class="card card-corpo" aria-label="Recebimentos e pagamentos do mês">
+                <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                    <h2>Recebido × pago no mês</h2>
+                    <a href="{{ route('relatorio.index') }}" class="text-sm font-semibold text-marca">Ver resumo</a>
+                </div>
+                <div class="mb-3 grid grid-cols-3 gap-2 text-sm">
+                    <div><div class="text-suave">Recebido</div><div class="font-semibold text-ok">{{ $din($mes['recebidoMes']) }}</div></div>
+                    <div><div class="text-suave">Pago</div><div class="font-semibold text-erro">{{ $din($mes['pagoMes']) }}</div></div>
+                    <div><div class="text-suave">Diferença</div><div @class(['font-semibold', 'text-erro' => $mes['recebidoMes'] < $mes['pagoMes']])>{{ $din($mes['recebidoMes'] - $mes['pagoMes']) }}</div></div>
+                </div>
+                <div class="flex h-32 items-end gap-[2px]" role="img" aria-label="Recebido e pago por dia">
+                    @foreach (range(1, $diasMes) as $d)
+                        @php $r = $mes['recebidoDia'][$d] ?? 0; $pg = $mes['pagoDia'][$d] ?? 0; @endphp
+                        <div class="flex h-full min-w-0 flex-1 items-end gap-px" title="Dia {{ $d }}: recebido {{ $din($r) }} · pago {{ $din($pg) }}">
+                            <div class="flex-1 rounded-t-sm bg-ok" style="height: {{ round($r / $maxDia * 100) }}%"></div>
+                            <div class="flex-1 rounded-t-sm bg-erro/70" style="height: {{ round($pg / $maxDia * 100) }}%"></div>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="mt-1 flex justify-between text-xs text-suave"><span>1</span><span>{{ intdiv($diasMes, 2) }}</span><span>{{ $diasMes }}</span></div>
+                <p class="mt-2 text-sm">Hoje: recebido <strong>{{ $din($mes['recebidoHoje']) }}</strong> · pago <strong>{{ $din($mes['pagoHoje']) }}</strong></p>
+            </section>
+
+            <section class="card card-corpo" aria-label="Vendas por responsável no mês">
+                <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                    <h2>Vendas por responsável</h2>
+                    <span class="flex gap-3 text-xs text-suave"><span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-marca"></span>Serviços</span><span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-sinal/60"></span>Peças</span></span>
+                </div>
+                @forelse ($mes['responsaveis'] as $r)
+                    <div class="mb-2">
+                        <div class="flex justify-between text-sm"><span class="truncate font-medium">{{ $r['nome'] }}</span><span class="text-suave">{{ $din($r['servico'] + $r['peca']) }}</span></div>
+                        <div class="mt-0.5 flex h-3 overflow-hidden rounded-sm bg-fundo" title="Serviços {{ $din($r['servico']) }} · Peças {{ $din($r['peca']) }}">
+                            <div class="bg-marca" style="width: {{ round($r['servico'] / $maxResp * 100, 1) }}%"></div>
+                            <div class="bg-sinal/60" style="width: {{ round($r['peca'] / $maxResp * 100, 1) }}%"></div>
+                        </div>
+                    </div>
+                @empty
+                    <p class="py-6 text-center text-sm text-suave">Nenhuma OS entregue neste mês ainda.</p>
+                @endforelse
+                <p class="mt-2 text-xs text-suave">Pelo mecânico de cada item (ou o da OS), nas OS entregues no mês.</p>
+            </section>
+        </div>
+    @endcan
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        @can('os.ver')
+            <div class="card card-corpo"><div class="text-sm text-suave">Carros entregues no mês</div><div class="mt-1 text-3xl font-semibold">{{ $entreguesMes }}</div>@can('financeiro.ver')<div class="text-sm text-suave">R$ {{ number_format($valorEntreguesMes / 100, 2, ',', '.') }} em serviços</div>@endcan</div>
+        @endcan
+        <div class="card card-corpo"><div class="text-sm text-suave">Clientes</div><div class="mt-1 text-3xl font-semibold">{{ number_format($totalClientes, 0, ',', '.') }}</div><div class="text-sm text-suave">+{{ $clientesMes }} neste mês</div></div>
+        <div class="card card-corpo"><div class="text-sm text-suave">Veículos</div><div class="mt-1 text-3xl font-semibold">{{ number_format($totalVeiculos, 0, ',', '.') }}</div><div class="text-sm text-suave">+{{ $veiculosMes }} neste mês</div></div>
+        <div class="card card-corpo"><div class="text-sm text-suave">OS do sistema antigo</div><div class="mt-1 text-3xl font-semibold">{{ number_format($osAntigas, 0, ',', '.') }}</div><div class="text-sm text-suave">no histórico dos carros</div></div>
+    </div>
+
+    <div class="card mt-6">
+        <div class="flex items-center justify-between border-b border-linha px-5 py-4">
+            <h2>Últimos veículos cadastrados</h2>
+            <a href="{{ route('veiculos.index') }}" class="text-sm font-semibold text-marca hover:underline">Ver todos</a>
+        </div>
+        @if ($ultimosVeiculos->isEmpty())
+            <p class="px-5 py-10 text-center text-suave">Nenhum veículo ainda.@can('os.editar') Use <a class="font-semibold underline" href="{{ route('recepcao') }}">Receber um carro</a> para cadastrar o primeiro pela placa.@endcan</p>
+        @else
+            <ul class="divide-y divide-linha">
+                @foreach ($ultimosVeiculos as $v)
+                    <li><a href="{{ route('veiculos.show', $v) }}" class="flex items-center gap-4 px-5 py-3 hover:bg-[#fafbfc]">
+                        <x-placa :placa="$v->placa" />
+                        <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ $v->descricao() ?: 'Sem modelo' }}</span><span class="block truncate text-sm text-suave">{{ $v->cliente?->nome ?? 'Sem dono cadastrado' }}</span></span>
+                        <span class="hidden text-sm text-suave sm:block">{{ $v->created_at->diffForHumans() }}</span>
+                    </a></li>
+                @endforeach
+            </ul>
+        @endif
+    </div>
 </x-app>

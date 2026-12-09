@@ -53,11 +53,11 @@ class BuscaEPainelTest extends TestCase
         });
 
         $this->actingAs($dono)->get('/')->assertOk()
-            ->assertSee('Tk. médio')->assertSee('R$ 260,00', false)
+            ->assertSee('Ticket médio')->assertSee('R$ 260,00', false)
             ->assertSee('Serviços R$ 200,00', false)->assertSee('Peças R$ 60,00', false)
             ->assertSee('Vendas por responsável')->assertSee($mec->name);
 
-        $this->actingAs($mec)->get('/')->assertOk()->assertDontSee('Tk. médio')->assertDontSee('Vendas por responsável');
+        $this->actingAs($mec)->get('/')->assertOk()->assertDontSee('Ticket médio')->assertDontSee('Vendas por responsável');
     }
 
     public function test_busca_do_topo_acha_pecas_do_estoque_e_servicos_so_da_propria_oficina(): void

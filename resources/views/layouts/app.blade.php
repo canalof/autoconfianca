@@ -77,7 +77,7 @@
         'Ajustes' => $ajustes,
     ];
 @endphp
-<div @class(['lg:flex', 'torque-classico' => $areaAtual === 'oficina'])>
+<div class="lg:flex">
     {{-- Menu lateral: no computador fica fixo; no celular abre pelo ☰. --}}
     @php
         $empresaMenu = auth()->user()->empresa;
@@ -88,10 +88,7 @@
         $iniciaisUsuario = mb_strtoupper(mb_substr($partesNome[0] ?? '', 0, 1).(count($partesNome) > 1 ? mb_substr(end($partesNome), 0, 1) : ''));
         $ajustesMenu = $visiveisMenu($menu['Ajustes'] ?? []);
     @endphp
-    @if ($areaAtual === 'oficina')
-        @include('partials.torque-classico-menu')
-    @endif
-    <aside class="tc-original-menu fixed inset-y-0 left-0 z-40 flex w-[248px] -translate-x-full flex-col bg-asfalto text-[#94a3b8] transition-transform lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 [.menu-aberto_&]:translate-x-0" aria-label="Menu principal">
+    <aside class="fixed inset-y-0 left-0 z-40 flex w-[248px] -translate-x-full flex-col bg-asfalto text-[#94a3b8] transition-transform lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 [.menu-aberto_&]:translate-x-0" aria-label="Menu principal">
         <div class="shrink-0 px-5 pb-3 pt-5">
             <a href="{{ route($areaAtual === 'locadora' ? 'locadora.painel' : 'painel') }}" class="block w-fit" aria-label="{{ config('oficina.nome') }} — início">
                 <img src="/sistema/marca-branco.svg" width="168" height="48" alt="{{ config('oficina.nome') }}" class="h-auto w-[168px]">
@@ -157,7 +154,7 @@
 
     <div class="min-w-0 flex-1">
         {{-- Barra de cima (computador): busca geral (Ctrl+K) e as ações do balcão. --}}
-        <header class="tc-original-header sticky top-0 z-30 hidden h-16 items-center gap-3 border-b border-linha bg-white/90 px-6 backdrop-blur lg:flex">
+        <header class="sticky top-0 z-30 hidden h-16 items-center gap-3 border-b border-linha bg-white/90 px-6 backdrop-blur lg:flex">
             @if (auth()->user()->can('veiculos.ver') || auth()->user()->can('clientes.ver'))
                 <form method="get" action="{{ route('buscar') }}" role="search" class="flex w-full max-w-[460px] items-center gap-2.5 rounded-xl border border-linha bg-[#f1f4f9] px-3 text-suave focus-within:border-marca focus-within:bg-white focus-within:ring-4 focus-within:ring-marca/10">
                     <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -191,7 +188,7 @@
                 @can('os.editar')<a href="{{ route('recepcao') }}" class="btn-primario btn-sm">Receber carro</a>@endcan
             @endif
         </header>
-        <main class="tc-main mx-auto max-w-[1440px] px-4 py-6 lg:px-8 lg:py-7">
+        <main class="mx-auto max-w-[1440px] px-4 py-6 lg:px-8 lg:py-7">
             @include('partials.mensalidade')
             @include('partials.flash')
             @isset($slot)

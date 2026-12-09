@@ -65,7 +65,7 @@ class FormasPagamentoTest extends TestCase
         $this->assertSame(StatusOs::Entregue, $os->fresh()->status);
         $this->get("/os/{$os->id}/imprimir")->assertSee('Mercado Pago = Visa (Crédito)')->assertSee('Desconto');
         // desconto não entra como recebido no painel
-        $this->get('/')->assertSee('Recebimentos × pagamentos');
+        $this->get('/')->assertSee('Recebido × pago no mês');
     }
 
     public function test_dinheiro_vai_para_o_caixa_e_isolamento(): void

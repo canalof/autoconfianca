@@ -25,7 +25,7 @@ Código de domínio, telas, mensagens e testes em português. Textos de tela cur
 
 ## Visual
 
-Layout "Torque Clássico" (área Oficina, computador): barra azul de cima `partials/torque-classico-menu` com submenus como o Oficina Inteligente, tabelas e quadros no estilo antigo (bloco `TORQUE CLASSICO` no fim do `app.css`, classe `torque-classico` no layout). Celular e Locadora usam o menu lateral de sempre. Início em quadros (`painel-caixa`, `quadro`, `painel-tile`). Tokens em `resources/css/app.css`: identidade AutoConfiança (grafite `asfalto`, azul `marca` para estrutura, links e ação principal; vermelho `sinal` para destaque e chamadas como recepção/novo contrato; fundo papel quente). Fonte Inter; placas em Barlow Condensed. Componente `<x-placa>` para mostrar placas.
+Tokens em `resources/css/app.css`: identidade AutoConfiança (grafite `asfalto`, azul `marca` para estrutura, links e ação principal; vermelho `sinal` para destaque e chamadas como recepção/novo contrato; fundo papel quente). Fonte Inter; placas em Barlow Condensed. Componente `<x-placa>` para mostrar placas.
 
 ## Módulos
 
