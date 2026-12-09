@@ -36,7 +36,11 @@ class AoEntregar
             if ($item->situacao !== 'aprovado' || $item->estoque_baixado || $item->tipo !== 'peca') {
                 continue;
             }
-            if (! $item->produto_id || ! $item->produto) {
+            // Peça avulsa (digitada sem escolher do estoque): não baixa estoque.
+            if (! $item->produto_id) {
+                continue;
+            }
+            if (! $item->produto) {
                 throw new \DomainException('Peça aprovada não encontrada no estoque. Regularize o cadastro antes da entrega.');
             }
             $quantidade = (float) $item->quantidade;
@@ -52,7 +56,7 @@ class AoEntregar
         // entregas simultâneas que utilizam as mesmas peças.
         $pendentes = $os->itens->filter(fn ($item) =>
             $item->situacao === 'aprovado' && $item->tipo === 'peca'
-            && ! $item->estoque_baixado
+            && ! $item->estoque_baixado && $item->produto_id
         );
         if ($pendentes->isEmpty()) {
             return;

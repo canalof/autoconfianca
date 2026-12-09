@@ -157,6 +157,22 @@ class OrdemServicoTest extends TestCase
         $this->get('/orcamento/'.$os->token)->assertOk()->assertDontSee('Aprovar itens marcados');
     }
 
+    public function test_peca_avulsa_digitada_entrega_sem_mexer_no_estoque(): void
+    {
+        $u = $this->novaEmpresa();
+        $os = $this->abrirOs($u);
+        $this->item($u, $os, 'Óleo 5W30 (avulso)', '167,40', '1', 'peca');
+        Tenant::com($u->empresa_id, function () use ($os) {
+            $os->itens()->update(['situacao' => 'aprovado']);
+            $os->forceFill(['status' => StatusOs::Pronta])->saveQuietly();
+        });
+        $r = $this->post("/os/{$os->id}/receber", ['pagamentos' => [['forma' => 'pix', 'valor' => '167,40'], ['forma' => 'dinheiro', 'valor' => '']], 'entregar' => 1]);
+        $this->assertNull(session('erro'), (string) session('erro').' | status '.$this->recarregar($os)->status->value);
+        $os = $this->recarregar($os);
+        $this->assertSame(StatusOs::Entregue, $os->status);
+        $this->assertFalse((bool) $os->itens->first()->estoque_baixado);
+    }
+
     public function test_cliente_recusando_tudo_volta_para_orcamento(): void
     {
         $u = $this->novaEmpresa();
