@@ -17,6 +17,11 @@ class RecebimentoController extends Controller
         $this->authorize('caixa.operar');
         $linhas = [];
         foreach ((array) $request->input('pagamentos', []) as $p) {
+            // Linhas extras que ficaram escondidas/vazias ("+ dividir em outra forma" não usado) não contam.
+            // Valor digitado como zero continua chegando e sendo recusado pelo Financeiro.
+            if (trim((string) ($p['valor'] ?? '')) === '') {
+                continue;
+            }
             $forma = (string) ($p['forma'] ?? '');
             $linha = [
                 'forma' => $forma,

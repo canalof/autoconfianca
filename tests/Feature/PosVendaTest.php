@@ -18,11 +18,14 @@ class PosVendaTest extends TestCase
 {
     use RefreshDatabase;
 
+    private int $seq = 10;
+
     private function entregue($dono, int $diasAtras, bool $aceita = true): OrdemServico
     {
-        return Tenant::com($dono->empresa_id, function () use ($diasAtras, $aceita) {
+        $final = $this->seq++;
+        return Tenant::com($dono->empresa_id, function () use ($diasAtras, $aceita, $final) {
             $c = Cliente::create(['nome' => 'Maria Pós', 'whatsapp' => '19988887777', 'aceita_whatsapp' => $aceita]);
-            $v = Veiculo::create(['placa' => 'POS1A'.random_int(10, 99), 'modelo' => 'Onix', 'cliente_id' => $c->id]);
+            $v = Veiculo::create(['placa' => 'POS1A'.$final, 'modelo' => 'Onix', 'cliente_id' => $c->id]);
             $os = OrdemServico::abrir(['cliente_id' => $c->id, 'veiculo_id' => $v->id]);
             $os->forceFill(['status' => StatusOs::Entregue, 'entregue_em' => now()->subDays($diasAtras)])->saveQuietly();
 

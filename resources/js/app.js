@@ -371,6 +371,8 @@ if (pag) {
         r.className = 'text-sm font-semibold ' + (falta === 0 ? 'text-ok' : 'text-erro');
     };
     pag.querySelectorAll('[data-vencimento] input').forEach((i) => i.addEventListener('input', () => { i.dataset.mexeu = '1'; }));
+    // Linhas escondidas não vão no envio.
+    pag.addEventListener('submit', () => linhas.forEach((l) => l.querySelectorAll('input, select').forEach((c) => { c.disabled = l.hidden; })));
     pag.addEventListener('input', atualizar);
     pag.addEventListener('change', atualizar);
     pag.querySelector('[data-mais-forma]')?.addEventListener('click', () => {
