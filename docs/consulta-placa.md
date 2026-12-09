@@ -10,7 +10,15 @@ Provedor em produção: **API Placas** (apiplacas.com.br, servidor `wdapi2.com.b
 3. O cadastro do carro (`veiculos.create?placa=`) já vem preenchido com a mesma consulta (reaproveitada por 30 dias, sem pagar de novo).
 4. Toda consulta fica em `placa_consultas` (com custo), para o relatório de gastos. Só perfis com `placa.consultar` consultam.
 
-## Configuração (só no .env do servidor; nunca no Git)
+## Ligar (jeito fácil)
+
+```bash
+cd /var/www/autoconfianca && sudo -u $(stat -c %U .env) php artisan autoconfianca:placa-configurar
+```
+Pede o token (não aparece na tela), o custo por consulta e, se quiser, uma placa para testar. Grava no `.env`
+(guarda cópia do anterior), recarrega a configuração e já fica valendo.
+
+## Configuração manual (só no .env do servidor; nunca no Git)
 
 ```
 PLACA_PROVEDOR=apiplacas

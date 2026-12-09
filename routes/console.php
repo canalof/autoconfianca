@@ -479,6 +479,58 @@ Artisan::command('autoconfianca:placas-conferir', function () {
     });
 })->purpose('Mostra o provedor da consulta de placa e os carros cadastrados com dados de demonstração');
 
+/*
+ * Liga a consulta de placa pela API Placas: pede só o token (não aparece na tela),
+ * grava no .env, recarrega a configuração e, se quiser, testa uma placa.
+ * Rodar com o dono do .env:  sudo -u $(stat -c %U .env) php artisan autoconfianca:placa-configurar
+ */
+Artisan::command('autoconfianca:placa-configurar {--sem-cache}', function () {
+    $arquivo = $this->laravel->environmentFilePath();
+    if (! is_file($arquivo) || ! is_writable($arquivo)) {
+        $this->error('Não consigo gravar em '.$arquivo.'. Rode com o dono do arquivo: sudo -u $(stat -c %U .env) php artisan autoconfianca:placa-configurar');
+
+        return 1;
+    }
+    $token = trim((string) $this->secret('Cole o token da API Placas (ele não aparece na tela) e aperte Enter'));
+    if ($token === '' || preg_match('/\s/', $token)) {
+        $this->error('Token vazio ou com espaço. Nada foi alterado.');
+
+        return 1;
+    }
+    $custoAtual = (int) config('placa.apiplacas.custo_centavos', 0);
+    $custo = $this->ask('Quanto custa cada consulta, em centavos? (ex.: 35 para R$ 0,35; Enter mantém '.$custoAtual.')', (string) $custoAtual);
+    $custo = is_numeric($custo) ? max(0, (int) $custo) : $custoAtual;
+
+    $env = file_get_contents($arquivo);
+    copy($arquivo, $arquivo.'.antes-placa-'.date('YmdHis'));
+    foreach (['PLACA_PROVEDOR' => 'apiplacas', 'APIPLACAS_TOKEN' => $token, 'APIPLACAS_URL' => config('placa.apiplacas.url') ?: 'https://wdapi2.com.br', 'APIPLACAS_CUSTO_CENTAVOS' => (string) $custo] as $chave => $valor) {
+        $linha = $chave.'='.$valor;
+        $env = preg_match('/^'.$chave.'=.*$/m', $env)
+            ? preg_replace('/^'.$chave.'=.*$/m', str_replace(['\\', '$'], ['\\\\', '\\$'], $linha), $env)
+            : rtrim($env)."\n".$linha."\n";
+    }
+    file_put_contents($arquivo, $env);
+    $this->info('Token gravado no .env (cópia do .env anterior ao lado, com final .antes-placa-...).');
+
+    if (! $this->option('sem-cache')) {
+        $this->call('config:cache');
+    }
+
+    $placa = trim((string) $this->ask('Placa de um carro real para testar agora (gasta 1 consulta; Enter para pular)', ''));
+    if ($placa !== '') {
+        $provedor = new \App\Services\Placa\ApiPlacas($token, config('placa.apiplacas.url') ?: 'https://wdapi2.com.br', $custo);
+        try {
+            $d = $provedor->consultar(\App\Support\Placa::normalizar($placa));
+            $d ? $this->info('Funcionou: '.trim($d->marca.' '.$d->modelo.' '.$d->anoModelo.' '.$d->cor)) : $this->warn('A API respondeu, mas não achou essa placa.');
+        } catch (\App\Services\Placa\ConsultaPlacaIndisponivel $e) {
+            $this->error($e->getMessage());
+
+            return 1;
+        }
+    }
+    $this->info('Pronto. A recepção já consulta pela API Placas.');
+})->purpose('Liga a consulta de placa pela API Placas pedindo só o token');
+
 /* Testa a consulta de placa com o provedor configurado (mostra o que veio, sem cadastrar nada). */
 Artisan::command('autoconfianca:placa-testar {placa}', function () {
     $placa = \App\Support\Placa::normalizar($this->argument('placa'));

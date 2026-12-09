@@ -100,4 +100,39 @@ class ApiPlacasTest extends TestCase
             ->assertOk()->assertJsonPath('status', 'novo')->json('html');
         $this->assertStringContainsString('à mão', $html);
     }
+
+    public function test_comando_pede_so_o_token_e_grava_no_env(): void
+    {
+        $dir = sys_get_temp_dir().'/env-'.uniqid();
+        mkdir($dir);
+        file_put_contents($dir.'/.env', "APP_NAME=Teste\nPLACA_PROVEDOR=demonstracao\nAPIPLACAS_TOKEN=\n");
+        $this->app->useEnvironmentPath($dir);
+        Http::fake(['wdapi2.com.br/consulta/ABC1D23/novo-token-ficticio' => Http::response($this->resposta())]);
+
+        $this->artisan('autoconfianca:placa-configurar', ['--sem-cache' => true])
+            ->expectsQuestion('Cole o token da API Placas (ele não aparece na tela) e aperte Enter', 'novo-token-ficticio')
+            ->expectsQuestion('Quanto custa cada consulta, em centavos? (ex.: 35 para R$ 0,35; Enter mantém 0)', '35')
+            ->expectsQuestion('Placa de um carro real para testar agora (gasta 1 consulta; Enter para pular)', 'abc1d23')
+            ->expectsOutputToContain('Funcionou: Vw Gol 2011 Prata')
+            ->assertSuccessful();
+
+        $env = file_get_contents($dir.'/.env');
+        $this->assertStringContainsString("PLACA_PROVEDOR=apiplacas\n", $env);
+        $this->assertStringContainsString("APIPLACAS_TOKEN=novo-token-ficticio\n", $env);
+        $this->assertStringContainsString('APIPLACAS_CUSTO_CENTAVOS=35', $env);
+        $this->assertStringContainsString('APP_NAME=Teste', $env);
+        $this->assertNotEmpty(glob($dir.'/.env.antes-placa-*'));
+    }
+
+    public function test_comando_recusa_token_vazio_sem_mexer_no_env(): void
+    {
+        $dir = sys_get_temp_dir().'/env-'.uniqid();
+        mkdir($dir);
+        file_put_contents($dir.'/.env', "PLACA_PROVEDOR=demonstracao\n");
+        $this->app->useEnvironmentPath($dir);
+        $this->artisan('autoconfianca:placa-configurar', ['--sem-cache' => true])
+            ->expectsQuestion('Cole o token da API Placas (ele não aparece na tela) e aperte Enter', '')
+            ->assertFailed();
+        $this->assertSame("PLACA_PROVEDOR=demonstracao\n", file_get_contents($dir.'/.env'));
+    }
 }
