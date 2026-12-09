@@ -95,3 +95,18 @@ Importações antigas colavam a aplicação no nome ("PASTILHA - ONIX"). Para se
 php artisan autoconfianca:separar-aplicacao /root/importacao/Estoque_Completo_AAAA-MM-DD.xlsx --simular
 php artisan autoconfianca:separar-aplicacao /root/importacao/Estoque_Completo_AAAA-MM-DD.xlsx
 ```
+
+## Planilha de estoque da oficina (ESTOQUE.xlsx)
+
+Abas PNEU, FILTROS, ÓLEOS e PEÇAS, com blocos lado a lado. Comando:
+
+```bash
+sudo -u $(stat -c %U .env) php artisan autoconfianca:importar-estoque /tmp/ESTOQUE.xlsx --simular
+sudo -u $(stat -c %U .env) php artisan autoconfianca:importar-estoque /tmp/ESTOQUE.xlsx --ok=1
+```
+
+- Preço de venda e custo da planilha passam a valer. Produto já cadastrado (mesma referência, código ou nome) não muda de nome; só completa marca, referência, aplicação e categoria vazias.
+- Peça repetida para outro carro (mesma referência) vira um produto só, com as aplicações somadas.
+- Quantidade só entra em produto com saldo zero (pneus têm número). "ok" = tem, sem contar: com `--ok=1` recebe 1 unidade; o balanço acerta depois.
+- Coluna "GUTO (30%)" é ignorada. Óleo de motor fica em litro (L).
+- O arquivo é dado real: não entra no repositório. Apague do /tmp depois.

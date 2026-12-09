@@ -71,6 +71,68 @@ class LeitorXlsx
         }
     }
 
+    /** Nomes das abas, na ordem. @return list<string> */
+    public static function abas(string $arquivo): array
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($arquivo) !== true) {
+            throw new RuntimeException("Não consegui abrir {$arquivo}.");
+        }
+        $wb = simplexml_load_string((string) $zip->getFromName('xl/workbook.xml'));
+        $zip->close();
+        $nomes = [];
+        foreach ($wb?->sheets->sheet ?? [] as $s) {
+            $nomes[] = (string) $s['name'];
+        }
+
+        return $nomes;
+    }
+
+    /**
+     * Aba inteira como grade (linha => [coluna => valor]), para planilhas com vários blocos
+     * lado a lado. Linhas e colunas começam em 1. Células vazias não aparecem.
+     *
+     * @return array<int, array<int, string>>
+     */
+    public static function grade(string $arquivo, string $nomeAba): array
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($arquivo) !== true) {
+            throw new RuntimeException("Não consegui abrir {$arquivo}.");
+        }
+        $textos = [];
+        if (($xml = $zip->getFromName('xl/sharedStrings.xml')) !== false) {
+            foreach (simplexml_load_string($xml)->si as $si) {
+                $textos[] = isset($si->t) ? (string) $si->t : implode('', array_map(fn ($r) => (string) $r->t, iterator_to_array($si->r, false)));
+            }
+        }
+        $aba = self::abaPorNome($zip, $nomeAba);
+        $xml = $aba ? $zip->getFromName($aba) : false;
+        $zip->close();
+        if ($xml === false) {
+            return [];
+        }
+        $grade = [];
+        foreach (simplexml_load_string($xml)->sheetData->row as $row) {
+            foreach ($row->c as $c) {
+                $t = (string) $c['t'];
+                $v = match ($t) {
+                    's' => $textos[(int) $c->v] ?? null,
+                    'inlineStr' => (string) $c->is->t,
+                    default => isset($c->v) ? (string) $c->v : null,
+                };
+                if ($v === null || trim($v) === '') {
+                    continue;
+                }
+                $ref = (string) $c['r'];
+                $grade[(int) preg_replace('/\D/', '', $ref)][self::coluna(preg_replace('/\d+/', '', $ref)) + 1] = trim($v);
+            }
+        }
+        ksort($grade);
+
+        return $grade;
+    }
+
     /** Número de série do Excel ou "dd/mm/aaaa" → "aaaa-mm-dd". */
     public static function data(?string $v): ?string
     {

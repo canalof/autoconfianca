@@ -538,6 +538,52 @@ Artisan::command('autoconfianca:placa-configurar {--sem-cache} {--url= : endere�
     $this->info('Pronto. A recepção já consulta pela API Placas.');
 })->purpose('Liga a consulta de placa pela API Placas pedindo só o token');
 
+/*
+ * Importa a planilha de estoque da oficina (abas PNEU, FILTROS, ÓLEOS, PEÇAS).
+ * Preço e custo da planilha valem; produto já cadastrado só completa campos vazios; quantidade só entra
+ * em produto com saldo zero. --ok=1 dá 1 unidade aos itens marcados "ok" (tem, sem contar).
+ * Sempre rode antes com --simular.
+ */
+Artisan::command('autoconfianca:importar-estoque {arquivo} {--ok= : quantidade para itens marcados "ok"} {--simular} {--empresa=}', function () {
+    $arquivo = $this->argument('arquivo');
+    if (! is_file($arquivo)) {
+        $this->error('Arquivo não encontrado: '.$arquivo);
+
+        return 1;
+    }
+    $empresa = $this->option('empresa') ? \App\Models\Empresa::find($this->option('empresa')) : \App\Models\Empresa::orderBy('id')->first();
+    if (! $empresa) {
+        $this->error('Oficina não encontrada.');
+
+        return 1;
+    }
+    $itens = \App\Services\Importacao\PlanilhaEstoque::ler($arquivo);
+    $this->info(count($itens).' itens lidos da planilha para '.$empresa->nome.'.');
+    $ok = $this->option('ok') !== null ? (float) str_replace(',', '.', $this->option('ok')) : null;
+
+    \Illuminate\Support\Facades\DB::beginTransaction();
+    try {
+        $r = \App\Support\Tenant::com($empresa->id, fn () => \App\Services\Importacao\PlanilhaEstoque::aplicar($itens, $ok, 'Planilha de estoque ('.basename($arquivo).')'));
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\DB::rollBack();
+        $this->error('Nada foi gravado: '.$e->getMessage());
+
+        return 1;
+    }
+    $this->option('simular') ? \Illuminate\Support\Facades\DB::rollBack() : \Illuminate\Support\Facades\DB::commit();
+
+    $porCategoria = collect($r['itens'])->groupBy('categoria')->map(fn ($g, $c) => [$c, $g->where('acao', 'criado')->count(), $g->where('acao', 'atualizado')->count()])->values()->all();
+    $this->table(['Categoria', 'Novos', 'Já existiam (preço atualizado)'], $porCategoria);
+    $this->line('Produtos novos: '.$r['criados'].' · atualizados: '.$r['atualizados'].' · receberam saldo: '.$r['com_saldo'].' · sem preço de venda na planilha: '.$r['sem_preco']);
+    if ($r['saldo_mantido']) {
+        $this->warn('Saldo NÃO alterado (o sistema já tinha quantidade):');
+        foreach ($r['saldo_mantido'] as $m) {
+            $this->line('  - '.$m);
+        }
+    }
+    $this->{$this->option('simular') ? 'warn' : 'info'}($this->option('simular') ? 'SIMULAÇÃO: nada foi gravado. Rode sem --simular para valer.' : 'Pronto. Confira em Estoque > Produtos.');
+})->purpose('Importa a planilha de estoque (pneus, filtros, óleos, peças)');
+
 /* Testa a consulta de placa com o provedor configurado (mostra o que veio, sem cadastrar nada). */
 Artisan::command('autoconfianca:placa-testar {placa}', function () {
     $placa = \App\Support\Placa::normalizar($this->argument('placa'));
