@@ -117,6 +117,7 @@ Route::middleware('auth')->group(function () {
     // Recepção por placa
     Route::get('/recepcao', [RecepcaoController::class, 'index'])->name('recepcao');
     Route::get('/buscar', \App\Http\Controllers\BuscaController::class)->name('buscar');
+    Route::post('/produtos/{produto}/juntar', [\App\Http\Controllers\ProdutoController::class, 'juntar'])->name('produtos.juntar');
     Route::post('/os/rapido', [\App\Http\Controllers\OrdemServicoController::class, 'rapido'])->name('os.rapido');
     Route::post('/os/balcao', [\App\Http\Controllers\OrdemServicoController::class, 'balcao'])->name('os.balcao');
     Route::view('/tutorial', 'tutorial')->name('tutorial');

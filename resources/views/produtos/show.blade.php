@@ -20,6 +20,31 @@
         <div class="card card-corpo"><div class="text-sm text-suave">Onde fica</div><div class="mt-1 text-xl font-semibold">{{ $produto->localizacao ?: '—' }}</div></div>
     </div>
 
+    @if ($repetidos->isNotEmpty())
+        <section class="card card-corpo mb-6 space-y-3 border-l-4 border-l-[#f0b400]">
+            <div>
+                <h2>Mesma peça cadastrada mais de uma vez</h2>
+                <p class="text-sm text-suave">Mesma referência{{ $produto->marcaNome() ? ' e marca' : '' }} ({{ $produto->referencia_fabricante }}). Ao juntar, este cadastro fica (com este preço e nome), recebe o saldo e os carros da aplicação, e o outro fica inativo. O histórico não se perde.</p>
+            </div>
+            <ul class="divide-y divide-linha rounded-md border border-linha">
+                @foreach ($repetidos as $r)
+                    <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                        <span class="min-w-0 flex-1"><a href="{{ route('produtos.show', $r) }}" class="font-semibold hover:underline">{{ $r->nome }}</a> <span class="text-sm text-suave">#{{ $r->id }}{{ $r->codigo ? ' · cód. '.$r->codigo : '' }}</span>
+                            @if ($r->aplicacao)<span class="block text-sm"><span class="text-suave">Aplicação:</span> {{ $r->aplicacao }}</span>@endif</span>
+                        <span class="text-sm">{{ $r->estoqueFormatado() }}</span>
+                        <span class="w-24 text-right font-semibold">{{ Dinheiro::formatar($r->preco_centavos) }}</span>
+                        @can('estoque.editar')
+                            <form method="post" action="{{ route('produtos.juntar', $produto) }}" data-confirmar="Juntar o cadastro #{{ $r->id }} neste? Este fica com o preço {{ Dinheiro::formatar($produto->preco_centavos) }}; o outro fica inativo.">
+                                @csrf <input type="hidden" name="outro_id" value="{{ $r->id }}">
+                                <button class="btn btn-sm">Juntar neste cadastro</button>
+                            </form>
+                        @endcan
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     @if ($produto->grupo_equivalencia)
         <section class="card card-corpo mb-6 space-y-2">
             <h2>Peças equivalentes · {{ $produto->grupo_equivalencia }}</h2>

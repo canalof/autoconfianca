@@ -30,6 +30,7 @@ Tokens em `resources/css/app.css`: identidade AutoConfiança (grafite `asfalto`,
 ## Módulos
 
 - Estoque: `Produto::movimentar()` é o único jeito de mexer no saldo (grava o histórico). Notas de compra: `Services/Estoque`.
+- Peça repetida (mesma referência/marca): `Services/Estoque/JuntarProdutos` (`POST /produtos/{produto}/juntar`). O que fica mantém preço e nome e recebe saldo (por `movimentar`), aplicação e campos vazios; OS não entregues, códigos de fornecedor e modelos de OS passam para ele; o outro fica inativo. Filtro `repetidos` na lista de produtos.
 - Dinheiro: `Services/Financeiro/Financeiro` (receber OS, receber/pagar contas, caixa).
 - Entrega da OS: `Services/Os/AoEntregar` (baixa estoque, comissão, lembretes).
 - Serviço rápido: `POST /os/rapido` (recepção) abre OS balcão com `rapido = true`, `placa_avulsa` e `nome_avulso`, sem cadastrar cliente/veículo; item já aprovado. Placa cadastrada liga ao dono.

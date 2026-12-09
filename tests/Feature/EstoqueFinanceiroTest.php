@@ -315,17 +315,52 @@ class EstoqueFinanceiroTest extends TestCase
         $this->get("/os/{$os->id}")->assertSee('Receber '.$os->totalFormatado());
     }
 
-    public function test_filtro_mostra_peca_com_mesmo_nome_cadastrada_mais_de_uma_vez(): void
+    public function test_filtro_mostra_peca_com_mesma_referencia_cadastrada_mais_de_uma_vez(): void
     {
         $u = $this->novaEmpresa();
         \App\Support\Tenant::com($u->empresa_id, function () {
-            \App\Models\Produto::create(['nome' => 'PASTILHA TESTE DIANT', 'aplicacao' => 'CARRO UM', 'ativo' => true]);
-            \App\Models\Produto::create(['nome' => 'PASTILHA TESTE DIANT', 'aplicacao' => 'CARRO DOIS', 'ativo' => true]);
-            \App\Models\Produto::create(['nome' => 'FILTRO UNICO TESTE', 'ativo' => true]);
+            \App\Models\Produto::create(['nome' => 'VELA TESTE', 'referencia_fabricante' => 'REF-T1', 'aplicacao' => 'CARRO UM 2014', 'ativo' => true]);
+            \App\Models\Produto::create(['nome' => 'VELA TESTE', 'referencia_fabricante' => 'REF-T1', 'aplicacao' => 'CARRO UM 2015', 'ativo' => true]);
+            \App\Models\Produto::create(['nome' => 'FILTRO UNICO TESTE', 'referencia_fabricante' => 'REF-U9', 'ativo' => true]);
         });
         $outro = $this->novaEmpresa('Outra');
-        \App\Support\Tenant::com($outro->empresa_id, fn () => \App\Models\Produto::create(['nome' => 'FILTRO UNICO TESTE', 'ativo' => true]));
+        \App\Support\Tenant::com($outro->empresa_id, fn () => \App\Models\Produto::create(['nome' => 'FILTRO UNICO TESTE', 'referencia_fabricante' => 'REF-U9', 'ativo' => true]));
 
-        $this->actingAs($u)->get('/produtos?filtro=repetidos')->assertOk()->assertSee('CARRO UM')->assertSee('CARRO DOIS')->assertDontSee('FILTRO UNICO TESTE');
+        $this->actingAs($u)->get('/produtos?filtro=repetidos')->assertOk()->assertSee('CARRO UM 2014')->assertSee('CARRO UM 2015')->assertDontSee('FILTRO UNICO TESTE');
+    }
+
+    public function test_juntar_cadastros_repetidos_passa_saldo_aplicacao_e_os_aberta(): void
+    {
+        $u = $this->novaEmpresa();
+        [$fica, $sai, $os] = \App\Support\Tenant::com($u->empresa_id, function () {
+            $fica = \App\Models\Produto::create(['nome' => 'VELA DE IGNIÇÃO', 'marca' => 'MARCA V', 'referencia_fabricante' => 'LZ-TESTE1', 'aplicacao' => 'CARRO X 1.6 2014', 'preco_centavos' => 20260, 'unidade' => 'JG', 'ativo' => true]);
+            $sai = \App\Models\Produto::create(['nome' => 'VELA DE IGNIÇÃO', 'marca' => 'Marca V', 'referencia_fabricante' => 'lzteste1', 'aplicacao' => 'CARRO X 1.6 2015', 'preco_centavos' => 21000, 'unidade' => 'JG', 'localizacao' => 'B3', 'ativo' => true]);
+            $sai->movimentar(2, 'entrada', 'ajuste', null, null, 'teste');
+            $cli = \App\Models\Cliente::create(['nome' => 'Cliente Teste']);
+            $v = \App\Models\Veiculo::create(['cliente_id' => $cli->id, 'placa' => 'TST1A23', 'modelo' => 'Carro X']);
+            $os = \App\Models\OrdemServico::abrir(['veiculo_id' => $v->id, 'cliente_id' => $cli->id]);
+            $os->itens()->create(['tipo' => 'peca', 'produto_id' => $sai->id, 'descricao' => 'VELA', 'quantidade' => 1, 'valor_unitario_centavos' => 21000]);
+
+            return [$fica, $sai, $os];
+        });
+
+        $this->actingAs($u)->get(route('produtos.show', $fica))->assertOk()->assertSee('Mesma peça cadastrada mais de uma vez')->assertSee('CARRO X 1.6 2015');
+        $this->post(route('produtos.juntar', $fica), ['outro_id' => $sai->id])->assertRedirect(route('produtos.show', $fica));
+
+        $fica->refresh();
+        $sai->refresh();
+        $this->assertSame(2.0, (float) $fica->estoque);
+        $this->assertSame(0.0, (float) $sai->estoque);
+        $this->assertFalse($sai->ativo);
+        $this->assertSame(20260, $fica->preco_centavos);
+        $this->assertSame('CARRO X 1.6 2014 / CARRO X 1.6 2015', $fica->aplicacao);
+        $this->assertSame('B3', $fica->localizacao);
+        $this->assertSame($fica->id, \App\Support\Tenant::com($u->empresa_id, fn () => $os->itens()->first()->produto_id));
+
+        // Outra oficina não junta cadastro desta.
+        $outro = $this->novaEmpresa('Outra');
+        $p = \App\Support\Tenant::com($outro->empresa_id, fn () => \App\Models\Produto::create(['nome' => 'X', 'ativo' => true]));
+        $this->actingAs($outro)->post(route('produtos.juntar', $p), ['outro_id' => $fica->id])->assertSessionHasErrors('outro_id');
+        $this->actingAs($outro)->get(route('produtos.show', $fica))->assertNotFound();
     }
 }

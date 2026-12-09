@@ -42,7 +42,7 @@ class ProdutoController extends Controller
                 ->when($filtro === 'minimo', fn ($q) => $q->abaixoDoMinimo())
                 ->when($filtro === 'negativo', fn ($q) => $q->where('estoque', '<', 0))
                 // Mesma peça cadastrada mais de uma vez (ex.: uma para cada carro): lado a lado para conferir.
-                ->when($filtro === 'repetidos', fn ($q) => $q->where('ativo', true)->whereIn('nome', Produto::where('ativo', true)->select('nome')->groupBy('nome')->havingRaw('count(*) > 1')))
+                ->when($filtro === 'repetidos', fn ($q) => $q->where('ativo', true)->whereIn('referencia_fabricante', Produto::where('ativo', true)->whereNotNull('referencia_fabricante')->whereRaw('length(referencia_fabricante) >= 4')->select('referencia_fabricante')->groupBy('referencia_fabricante')->havingRaw('count(*) > 1'))->reorder('referencia_fabricante')->orderBy('id'))
                 ->orderBy('nome')->paginate(40)->withQueryString(),
             'busca' => $busca,
             'filtro' => $filtro,
@@ -102,7 +102,25 @@ class ProdutoController extends Controller
                 ->where('ativo', true)->where('unidade', $produto->unidade)->orderByDesc('estoque')->limit(30)->get()
             : collect();
 
-        return view('produtos.show', ['produto' => $produto->load(['categoria', 'fabricante']), 'movimentos' => $produto->movimentos()->with('user')->limit(60)->get(), 'precos' => $precos, 'similares' => $similares]);
+        return view('produtos.show', ['produto' => $produto->load(['categoria', 'fabricante']), 'movimentos' => $produto->movimentos()->with('user')->limit(60)->get(), 'precos' => $precos, 'similares' => $similares,
+            'repetidos' => $produto->ativo ? \App\Services\Estoque\JuntarProdutos::repetidosDe($produto) : collect()]);
+    }
+
+    /** Junta outro cadastro da mesma peça neste (este fica; o outro passa o saldo e fica inativo). */
+    public function juntar(Request $request, Produto $produto)
+    {
+        $this->authorize('estoque.editar');
+        $dados = $request->validate([
+            'outro_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('produtos', 'id')->where('empresa_id', \App\Support\Tenant::id())->where('ativo', true)],
+        ]);
+        $outro = Produto::findOrFail($dados['outro_id']);
+        try {
+            \App\Services\Estoque\JuntarProdutos::juntar($produto, $outro);
+        } catch (\DomainException $e) {
+            return back()->with('erro', $e->getMessage());
+        }
+
+        return redirect()->route('produtos.show', $produto)->with('ok', 'Cadastro #'.$outro->id.' juntado neste. Saldo e carros da aplicação vieram para cá; o outro ficou inativo.');
     }
 
     public function edit(Produto $produto)
