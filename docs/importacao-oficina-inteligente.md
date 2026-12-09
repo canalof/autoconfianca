@@ -113,7 +113,7 @@ sudo -u $(stat -c %U .env) php artisan autoconfianca:importar-estoque /tmp/ESTOQ
 
 ## Planilha de fechamento de caixa (feita à mão)
 
-`php artisan autoconfianca:importar-fechamento /tmp/FECHAMENTO_DE_CAIXA.xlsx --simular` mostra dia a dia (cartão, dinheiro, pix, total e se bate com o TOTAL da planilha). Sem `--simular`, cada dia vira um caixa já fechado em Financeiro > Caixa:
+`php artisan autoconfianca:importar-fechamento /tmp/FECHAMENTO_DE_CAIXA.xlsx --ate=03/12/2026 --simular` (o `--ate` é opcional e limita o último dia) mostra dia a dia (cartão, dinheiro, pix, total e se bate com o TOTAL da planilha). Sem `--simular`, cada dia vira um caixa já fechado em Financeiro > Caixa:
 
 - um recebimento por forma; cartão vem somado (débito e crédito juntos) e entra como crédito, com isso escrito na descrição;
 - a coluna Saída ("50,00 uber") vira pagamento em dinheiro;

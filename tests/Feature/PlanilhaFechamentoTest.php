@@ -70,6 +70,14 @@ class PlanilhaFechamentoTest extends TestCase
         $this->assertSame(3, Tenant::com($u->empresa_id, fn () => Caixa::count()));
     }
 
+    public function test_ate_limita_os_dias_importados(): void
+    {
+        $u = $this->novaEmpresa();
+        $this->artisan('autoconfianca:importar-fechamento', ['arquivo' => $this->arquivo, '--ate' => '01/12/2026'])->assertSuccessful();
+        $this->assertSame(['2026-12-01'], Tenant::com($u->empresa_id, fn () => Caixa::orderBy('aberto_em')->get()->map(fn ($c) => $c->aberto_em->toDateString())->all()));
+        $this->artisan('autoconfianca:importar-fechamento', ['arquivo' => $this->arquivo, '--ate' => '2026-12-01'])->assertFailed();
+    }
+
     public function test_importa_so_na_oficina_escolhida(): void
     {
         $a = $this->novaEmpresa('A');

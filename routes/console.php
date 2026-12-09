@@ -584,7 +584,7 @@ Artisan::command('autoconfianca:importar-estoque {arquivo} {--ok= : quantidade p
     $this->{$this->option('simular') ? 'warn' : 'info'}($this->option('simular') ? 'SIMULAÇÃO: nada foi gravado. Rode sem --simular para valer.' : 'Pronto. Confira em Estoque > Produtos.');
 })->purpose('Importa a planilha de estoque (pneus, filtros, óleos, peças)');
 
-Artisan::command('autoconfianca:importar-fechamento {arquivo} {--simular} {--empresa=}', function () {
+Artisan::command('autoconfianca:importar-fechamento {arquivo} {--ate= : último dia a importar (dd/mm/aaaa)} {--simular} {--empresa=}', function () {
     $arquivo = $this->argument('arquivo');
     if (! is_file($arquivo)) {
         $this->error('Arquivo não encontrado: '.$arquivo);
@@ -598,6 +598,16 @@ Artisan::command('autoconfianca:importar-fechamento {arquivo} {--simular} {--emp
         return 1;
     }
     $dias = \App\Services\Importacao\PlanilhaFechamento::ler($arquivo);
+    if ($this->option('ate')) {
+        try {
+            $ate = \Carbon\Carbon::createFromFormat('d/m/Y', $this->option('ate'))->toDateString();
+        } catch (\Throwable) {
+            $this->error('Data inválida em --ate. Use dd/mm/aaaa.');
+
+            return 1;
+        }
+        $dias = array_values(array_filter($dias, fn ($d) => $d['data'] <= $ate));
+    }
     $reais = fn ($c) => \App\Support\Dinheiro::formatar($c);
     $linhas = [];
     foreach ($dias as $d) {
