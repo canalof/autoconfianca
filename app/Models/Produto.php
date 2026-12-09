@@ -178,7 +178,7 @@ class Produto extends Model
         $termo = trim((string) $termo);
 
         return $termo === '' ? $q : $q->where(fn ($w) => $w->where('nome', 'like', "%{$termo}%")->orWhere('aplicacao', 'like', "%{$termo}%")
-            ->orWhere('codigo', $termo)->orWhere('codigo_barras', $termo)->orWhere('referencia_fabricante', $termo)
+            ->orWhere('codigo', $termo)->orWhere('codigo_barras', $termo)->orWhere('referencia_fabricante', 'like', "%{$termo}%")
             ->orWhere('marca', 'like', "%{$termo}%")->orWhereHas('fabricante', fn ($f) => $f->where('nome', 'like', "%{$termo}%")));
     }
 

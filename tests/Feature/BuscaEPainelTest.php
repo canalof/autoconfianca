@@ -59,4 +59,23 @@ class BuscaEPainelTest extends TestCase
 
         $this->actingAs($mec)->get('/')->assertOk()->assertDontSee('Ticket médio')->assertDontSee('Vendas por responsável');
     }
+
+    public function test_busca_do_topo_acha_pecas_do_estoque_e_servicos_so_da_propria_oficina(): void
+    {
+        $u = $this->novaEmpresa();
+        \App\Support\Tenant::com($u->empresa_id, function () {
+            $p = \App\Models\Produto::create(['nome' => 'ÓLEO MOTOR TESTE 5W30', 'marca' => 'MARCATESTE', 'referencia_fabricante' => 'REFX 123', 'preco_centavos' => 8300, 'unidade' => 'L', 'ativo' => true]);
+            $p->movimentar(2, 'entrada', 'ajuste', null, null, 'teste');
+            \App\Models\Produto::create(['nome' => 'ÓLEO MOTOR TESTE INATIVO', 'ativo' => false]);
+            \App\Models\Servico::create(['nome' => 'Troca de óleo teste', 'preco_centavos' => 5000, 'ativo' => true]);
+        });
+
+        $this->actingAs($u)->get('/buscar?q=MOTOR TESTE')->assertOk()->assertSee('ÓLEO MOTOR TESTE 5W30')->assertSee('2 L')->assertSee('R$ 83,00')
+            ->assertDontSee('TESTE INATIVO');
+        $this->get('/buscar?q=REFX')->assertOk()->assertSee('ÓLEO MOTOR TESTE 5W30');
+        $this->get('/buscar?q=óleo teste')->assertOk()->assertSee('Troca de óleo teste');
+
+        $outro = $this->novaEmpresa('Outra');
+        $this->actingAs($outro)->get('/buscar?q=MOTOR TESTE')->assertOk()->assertDontSee('ÓLEO MOTOR TESTE 5W30');
+    }
 }
