@@ -100,9 +100,10 @@ class ConsultaPlacaTest extends TestCase
             ->consultar('BRA2E19');
     }
 
-    public function test_recepcao_nunca_consulta_servico_externo_e_usa_so_o_historico_do_sistema(): void
+    public function test_sem_consulta_externa_ligada_recepcao_usa_so_o_historico_do_sistema(): void
     {
         \Illuminate\Support\Facades\Http::preventStrayRequests();
+        $this->app->bind(\App\Services\Placa\ProvedorPlaca::class, fn () => new \App\Services\Placa\PlacaDesligada);
         $u = $this->novaEmpresa();
         \App\Support\Tenant::com($u->empresa_id, fn () => \App\Models\HistoricoOsAnterior::create(['numero' => 1500, 'data' => '2025-03-10', 'cliente_nome' => 'CLIENTE ANTIGO', 'placa' => 'BRA2E19', 'veiculo' => 'ONIX LT', 'status' => 'Finalizada', 'total_centavos' => 10000, 'itens' => []]));
 

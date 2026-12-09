@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Placa\ConsultaPlaca;
 use App\Models\Veiculo;
 use App\Models\HistoricoOsAnterior;
 use App\Services\Placa\ConsultaPlacaIndisponivel;
@@ -21,7 +22,7 @@ class RecepcaoController extends Controller
         return view('recepcao.index', ['placa' => Placa::normalizar($request->query('placa'))]);
     }
 
-    public function buscar(Request $request)
+    public function buscar(Request $request, ConsultaPlaca $consulta)
     {
         $this->authorize('veiculos.ver');
         $placa = Placa::normalizar($request->query('placa'));
@@ -40,13 +41,22 @@ class RecepcaoController extends Controller
             ]);
         }
 
-        // Sem consulta externa: placa que não está no cadastro só é reconhecida pelo
-        // histórico do próprio sistema (OS antigas importadas). Senão, cadastro à mão.
+        // Fora do cadastro: primeiro o histórico do próprio sistema (OS antigas importadas);
+        // depois a consulta externa (API Placas), que guarda o resultado por 30 dias.
         $anterior = HistoricoOsAnterior::whereIn('placa', Placa::equivalentes($placa))->orderByDesc('data')->orderByDesc('numero')->first();
+        [$dados, $aviso] = [null, null];
+        if ($request->user()->can('placa.consultar') && app(\App\Services\Placa\ProvedorPlaca::class)->nome() !== 'desligada') {
+            try {
+                $dados = $consulta->buscar($placa)['dados'];
+                $aviso = $dados?->rouboFurto ? 'Atenção: a consulta indica registro de roubo ou furto para esta placa.' : null;
+            } catch (ConsultaPlacaIndisponivel $e) {
+                $aviso = $e->getMessage().' Preencha marca e modelo à mão.';
+            }
+        }
 
         return response()->json([
             'status' => 'novo',
-            'html' => view('recepcao._novo', ['placa' => $placa, 'anterior' => $anterior])->render(),
+            'html' => view('recepcao._novo', ['placa' => $placa, 'anterior' => $anterior, 'dados' => $dados, 'aviso' => $aviso])->render(),
         ]);
     }
 }

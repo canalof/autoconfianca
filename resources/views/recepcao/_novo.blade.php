@@ -2,11 +2,21 @@
     <div class="flex flex-wrap items-center gap-4 border-b border-linha px-5 py-4">
         <x-placa :placa="$placa" tamanho="md" />
         <div class="min-w-0 flex-1">
-            <div class="text-lg font-semibold">{{ $anterior?->veiculo ?: 'Placa nova' }}</div>
-            <div class="text-sm text-suave">Este carro ainda não está no cadastro da oficina. Preencha marca e modelo no cadastro.</div>
+            @if ($dados ?? null)
+                <div class="text-lg font-semibold">{{ trim($dados->marca.' '.$dados->modelo) }}{{ $dados->anoModelo ? ' '.($dados->anoFabricacao && $dados->anoFabricacao !== $dados->anoModelo ? $dados->anoFabricacao.'/' : '').$dados->anoModelo : '' }}</div>
+                <div class="text-sm text-suave">{{ collect([$dados->versao !== $dados->modelo ? $dados->versao : null, $dados->cor, $dados->combustivel, $dados->municipio ? $dados->municipio.($dados->uf ? '/'.$dados->uf : '') : null])->filter()->implode(' · ') }}</div>
+                <div class="text-xs text-suave">Dados da consulta de placa. Ainda não está no cadastro da oficina: confira com o cliente ao cadastrar.</div>
+            @else
+                <div class="text-lg font-semibold">{{ $anterior?->veiculo ?: 'Placa nova' }}</div>
+                <div class="text-sm text-suave">Este carro ainda não está no cadastro da oficina. Preencha marca e modelo no cadastro.</div>
+            @endif
         </div>
         <span class="rotulo border-[#f0d58a] bg-[#fff7df] text-sinal-escuro">{{ $anterior ? 'Já veio no sistema antigo' : 'Primeira visita' }}</span>
     </div>
+
+    @if ($aviso ?? null)
+        <p class="border-b border-linha bg-[#fff7df] px-5 py-3 text-[15px] text-sinal-escuro">{{ $aviso }}</p>
+    @endif
 
     @if ($anterior)
         <p class="border-b border-linha bg-[#eff6ff] px-5 py-3 text-[15px] text-[#1e3a8a]">

@@ -21,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(ProvedorPlaca::class, function () {
             $cfg = config('placa');
+            if ($cfg['provedor'] === 'apiplacas' && ! empty($cfg['apiplacas']['token'])) {
+                return new \App\Services\Placa\ApiPlacas($cfg['apiplacas']['token'], $cfg['apiplacas']['url'], $cfg['apiplacas']['custo_centavos']);
+            }
             if ($cfg['provedor'] === 'consultadeplaca' && ! empty($cfg['consultadeplaca']['chave'])) {
                 return new ConsultaDePlacaNet(
                     $cfg['consultadeplaca']['chave'],

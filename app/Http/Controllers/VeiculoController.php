@@ -29,9 +29,21 @@ class VeiculoController extends Controller
         $placa = Placa::normalizar($request->query('placa'));
         $veiculo = new Veiculo(['placa' => $placa, 'cliente_id' => $request->query('cliente_id')]);
 
-        // Só dados do próprio sistema: o modelo que aparece nas OS antigas desta placa.
-        if ($placa && Placa::valida($placa) && ($h = \App\Models\HistoricoOsAnterior::whereIn('placa', Placa::equivalentes($placa))->whereNotNull('veiculo')->orderByDesc('data')->first())) {
-            $veiculo->modelo = $h->veiculo;
+        // Preenche pela consulta de placa (reaproveita a da recepção, sem novo custo);
+        // sem ela, usa o modelo que aparece nas OS antigas desta placa.
+        if ($placa && Placa::valida($placa)) {
+            $dados = null;
+            if ($request->user()->can('placa.consultar') && app(\App\Services\Placa\ProvedorPlaca::class)->nome() !== 'desligada') {
+                try {
+                    $dados = app(\App\Services\Placa\ConsultaPlaca::class)->buscar($placa)['dados'];
+                } catch (\App\Services\Placa\ConsultaPlacaIndisponivel) {
+                }
+            }
+            if ($dados) {
+                $veiculo->fill($dados->paraVeiculo());
+            } elseif ($h = \App\Models\HistoricoOsAnterior::whereIn('placa', Placa::equivalentes($placa))->whereNotNull('veiculo')->orderByDesc('data')->first()) {
+                $veiculo->modelo = $h->veiculo;
+            }
         }
 
         return view('veiculos.form', ['veiculo' => $veiculo, 'clientes' => $this->clientes()]);

@@ -455,7 +455,7 @@ Artisan::command('autoconfianca:importar {pasta : pasta com Estoque_Completo, Cl
  */
 Artisan::command('autoconfianca:placas-conferir', function () {
     $provedor = app(\App\Services\Placa\ProvedorPlaca::class)->nome();
-    $temChave = filled(config('placa.consultadeplaca.chave'));
+    $temChave = filled(config('placa.apiplacas.token')) || filled(config('placa.consultadeplaca.chave'));
     $this->line('Provedor configurado: '.config('placa.provedor').' | chave preenchida: '.($temChave ? 'sim' : 'não').' | em uso: '.$provedor);
     $empresa = Empresa::query()->orderBy('id')->first();
     Tenant::com($empresa->id, function () {
@@ -478,6 +478,27 @@ Artisan::command('autoconfianca:placas-conferir', function () {
         $this->table(['Placa', 'Cadastrado como', 'Cadastro', 'OS'], array_values($suspeitos));
     });
 })->purpose('Mostra o provedor da consulta de placa e os carros cadastrados com dados de demonstração');
+
+/* Testa a consulta de placa com o provedor configurado (mostra o que veio, sem cadastrar nada). */
+Artisan::command('autoconfianca:placa-testar {placa}', function () {
+    $placa = \App\Support\Placa::normalizar($this->argument('placa'));
+    $provedor = app(\App\Services\Placa\ProvedorPlaca::class);
+    $this->line('Provedor em uso: '.$provedor->nome());
+    try {
+        $d = $provedor->consultar($placa);
+    } catch (\App\Services\Placa\ConsultaPlacaIndisponivel $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+    if (! $d) {
+        $this->warn('Placa sem dados no provedor.');
+
+        return 0;
+    }
+    $this->table(['Campo', 'Valor'], collect($d->toArray())->map(fn ($v, $k) => [$k, is_bool($v) ? ($v ? 'sim' : 'não') : (string) $v])->values()->all());
+    $this->line('Esta consulta não foi gravada no sistema (só teste).');
+})->purpose('Testa a consulta de placa com o provedor configurado');
 
 Artisan::command('autoconfianca:atualizar {arquivo : planilha .xlsx do backup} {--simular}', function () {
     $arquivo = $this->argument('arquivo');
