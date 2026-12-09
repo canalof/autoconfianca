@@ -36,6 +36,7 @@
     @if (auth()->user()->can('veiculos.ver') || auth()->user()->can('clientes.ver'))
         <form action="{{ route('buscar') }}" method="get" role="search"><input name="q" type="search" value="{{ request()->routeIs('buscar') ? request('q') : '' }}" placeholder="Buscar placa, cliente ou OS" aria-label="Buscar placa ou nome" data-busca-geral></form>
     @endif
+    <a href="{{ route('tema') }}" class="tc-tema" title="Trocar o tema da tela">Tema</a>
     @can('os.editar')<a href="{{ route('recepcao') }}" class="tc-receber">Receber carro</a>@endcan
     <details name="tc-menu" class="tc-dropdown tc-account"><summary>{{ auth()->user()->empresa->nome_fantasia }}</summary><div class="tc-mega">
         <section><h2>Conta</h2><a href="{{ route('tutorial') }}">Ajuda</a><a href="{{ route('senha') }}">Senha</a><a href="{{ route('seguranca') }}">Segurança</a><a href="{{ route('tema') }}">Tema da tela</a>

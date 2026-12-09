@@ -19,10 +19,10 @@ class TemaTelaTest extends TestCase
         $this->get('/conta/tema')->assertOk()->assertSee('Clássico')->assertSee('Premium');
 
         $this->post('/conta/tema', ['tema' => 'classico'])->assertRedirect(route('painel'));
-        $this->get('/')->assertOk()->assertSee('torque-classico', false)->assertSee('Ponto de equilíbrio');
+        $this->get('/')->assertOk()->assertSee('torque-classico', false)->assertSee('Ponto de equilíbrio')->assertSee('class="tc-tema"', false);
 
         $this->post('/conta/tema', ['tema' => 'premium'])->assertRedirect(route('painel'));
-        $this->get('/')->assertOk()->assertSee('torque-premium', false)->assertSee('Receber carro');
+        $this->get('/')->assertOk()->assertSee('torque-premium', false)->assertSee('Receber carro')->assertSee('class="tc-tema"', false);
         $this->get('/os')->assertOk()->assertSee('torque-premium', false);
 
         $this->post('/conta/tema', ['tema' => 'qualquer'])->assertSessionHasErrors('tema');

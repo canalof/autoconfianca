@@ -202,3 +202,9 @@
 .torque-premium .tc-receber {background:#2563eb;color:#fff;border-radius:8px;padding:10px 16px;font-weight:700;white-space:nowrap;}
 .torque-premium .tc-receber:hover {background:#1d4ed8;}
 }
+@media(min-width:1024px){
+.torque-classico .tc-tema {border:1px solid #fff;border-radius:3px;padding:6px 12px;font-weight:bold;white-space:nowrap;}
+.torque-classico .tc-tema:hover {background:#fff;color:#164d6b;}
+.torque-premium .tc-tema {border:1px solid #40556d;border-radius:8px;padding:9px 14px;font-weight:600;white-space:nowrap;}
+.torque-premium .tc-tema:hover {background:#263e58;}
+}
