@@ -41,6 +41,8 @@ class ProdutoController extends Controller
                 ->when($situacao === 'com_saldo', fn ($q) => $q->where('estoque', '>', 0))
                 ->when($filtro === 'minimo', fn ($q) => $q->abaixoDoMinimo())
                 ->when($filtro === 'negativo', fn ($q) => $q->where('estoque', '<', 0))
+                // Mesma peça cadastrada mais de uma vez (ex.: uma para cada carro): lado a lado para conferir.
+                ->when($filtro === 'repetidos', fn ($q) => $q->where('ativo', true)->whereIn('nome', Produto::where('ativo', true)->select('nome')->groupBy('nome')->havingRaw('count(*) > 1')))
                 ->orderBy('nome')->paginate(40)->withQueryString(),
             'busca' => $busca,
             'filtro' => $filtro,

@@ -53,6 +53,11 @@ class AgendaSolicitacao extends Model
         return $this->nome ?: ($this->cliente?->nome ?? 'Cliente');
     }
 
+    public function contato(): array
+    {
+        return Agendamento::chaveContato($this->cliente_id, $this->veiculo?->placa ?? $this->placa, $this->telefoneContato());
+    }
+
     public function telefoneContato(): ?string
     {
         return $this->telefone ?: ($this->cliente?->whatsapp ?: $this->cliente?->telefone);

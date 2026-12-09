@@ -128,6 +128,49 @@ class OrdemServicoController extends Controller
         return redirect()->route('os.show', $os)->withFragment('adicionar-item')->with('ok', 'Venda balcão '.$os->numeroFormatado().' aberta. Lance as peças.');
     }
 
+    /**
+     * Serviço rápido: sem cadastrar cliente nem carro. Escreve placa e nome (opcionais),
+     * o serviço e o valor; já abre pronto para receber. Placa já cadastrada liga ao dono.
+     */
+    public function rapido(Request $request)
+    {
+        $this->authorize('os.editar');
+        $request->merge([
+            'placa' => \App\Support\Placa::normalizar($request->input('placa')) ?: null,
+            'valor' => trim((string) $request->input('valor')) === '' ? null : \App\Support\Dinheiro::paraCentavos($request->input('valor')),
+        ]);
+        $dados = $request->validate([
+            'placa' => ['nullable', function ($a, $v, $falhar) {
+                if ($v && ! \App\Support\Placa::valida($v)) {
+                    $falhar('Placa inválida.');
+                }
+            }],
+            'nome' => ['nullable', 'string', 'max:120'],
+            'servico' => ['required', 'string', 'max:200'],
+            'valor' => ['nullable', 'integer', 'min:0', 'max:99999999'],
+        ], ['servico.required' => 'Escreva o serviço.'], ['servico' => 'serviço']);
+
+        $veiculo = $dados['placa'] ? Veiculo::whereIn('placa', \App\Support\Placa::equivalentes($dados['placa']))->first() : null;
+        $os = DB::transaction(function () use ($dados, $veiculo) {
+            $os = OrdemServico::abrir([
+                'balcao' => true, 'rapido' => true, 'consultor_id' => auth()->id(),
+                'cliente_id' => $veiculo?->cliente_id,
+                'placa_avulsa' => $dados['placa'],
+                'nome_avulso' => trim((string) ($dados['nome'] ?? '')) ?: ($veiculo?->cliente?->nome),
+            ]);
+            $os->itens()->create([
+                'tipo' => 'servico', 'descricao' => trim($dados['servico']), 'quantidade' => 1,
+                'valor_unitario_centavos' => $dados['valor'] ?? 0, 'situacao' => 'aprovado',
+            ]);
+            $os->recalcular();
+            $os->registrar('Item incluído: '.trim($dados['servico']));
+
+            return $os;
+        });
+
+        return redirect()->route('os.show', $os)->with('ok', 'Serviço rápido '.$os->numeroFormatado().' aberto.'.(($dados['valor'] ?? null) === null ? ' Coloque o valor do serviço.' : ' Quando terminar, é só receber e entregar.'));
+    }
+
     public function show(OrdemServico $os)
     {
         $this->authorize('os.ver');

@@ -60,12 +60,12 @@
                                     <div class="rounded-lg border border-l-4 border-linha {{ $corCol[1] }} bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                                     <a href="{{ route('os.show', $os) }}" class="block">
                                         <div class="flex items-center justify-between gap-2">
-                                            <x-placa :placa="$os->veiculo->placa" />
+                                            <x-placa :placa="$os->placaMostrar()" />
                                             <span class="text-sm font-semibold text-suave">#{{ $os->numero }}</span>
                                         </div>
                                         <div class="mt-2 flex items-center gap-1.5">
                                             @if ($os->veiculo->marca)<span class="rounded bg-asfalto px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{{ \Illuminate\Support\Str::limit($os->veiculo->marca, 10, '') }}</span>@endif
-                                            <span class="truncate font-semibold">{{ $os->veiculo->exists ? ($os->veiculo->modelo ?: $os->veiculo->descricao() ?: 'Modelo não informado') : 'Venda balcão' }}</span>
+                                            <span class="truncate font-semibold">{{ $os->veiculo->exists ? ($os->veiculo->modelo ?: $os->veiculo->descricao() ?: 'Modelo não informado') : ($os->tipoBalcao() ?? 'Venda balcão').($os->nome_avulso ? ' · '.$os->nome_avulso : '') }}</span>
                                         </div>
                                         <div class="mt-1"><span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold {{ $corPatio }}"><svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>{{ $diasPatio === 0 ? 'Entrou hoje' : ($diasPatio === 1 ? 'Há 1 dia' : 'Há '.$diasPatio.' dias') }}</span></div>
                                         <div class="truncate text-sm text-suave">{{ $os->cliente?->nome ?? 'Sem cliente' }}</div>
@@ -139,9 +139,9 @@
                             @endif
                         </td>
                         <td class="hidden whitespace-nowrap text-sm sm:table-cell">{{ $os->created_at->format('d/m/y') }}<div class="text-suave">{{ $os->created_at->format('H:i') }}{{ $os->entregue_em ? ' – '.$os->entregue_em->format('H:i') : '' }}</div></td>
-                        <td><x-placa :placa="$os->veiculo->placa" /></td>
-                        <td class="hidden md:table-cell">{{ $os->veiculo->descricao() }}</td>
-                        <td>{{ $os->cliente?->nome ?? '—' }}@if($os->origem)<div class="text-xs text-suave">{{ $os->origem }}</div>@endif</td>
+                        <td><x-placa :placa="$os->placaMostrar()" /></td>
+                        <td class="hidden md:table-cell">{{ $os->veiculo->exists ? $os->veiculo->descricao() : $os->tipoBalcao() }}</td>
+                        <td>{{ $os->cliente?->nome ?? ($os->nome_avulso ?: '—') }}@if($os->origem)<div class="text-xs text-suave">{{ $os->origem }}</div>@endif</td>
                         <td class="hidden text-sm lg:table-cell">{{ $os->mecanico?->name ?? '—' }}</td>
                         <td><span class="rotulo {{ $os->status->cor() }}">{{ $os->status->rotulo() }}</span></td>
                         <td class="whitespace-nowrap text-right font-semibold">{{ Dinheiro::formatar($os->total_centavos) }}</td>

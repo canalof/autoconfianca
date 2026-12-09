@@ -23,7 +23,8 @@
     {{-- Cabeçalho em quadro de campos, como na OS do sistema antigo --}}
     <div id="resumo-os" class="card mb-4 scroll-mt-24 border-t-4 border-t-sinal">
         <div class="flex flex-wrap items-center gap-3 border-b border-linha px-4 py-3">
-            <h1 class="text-xl">{{ $os->balcao ? 'Venda balcão' : ($orcSimples ? 'Orçamento' : 'Ordem de serviço') }} {{ $os->numeroFormatado() }}</h1>
+            <h1 class="text-xl">{{ $os->tipoBalcao() ?? ($orcSimples ? 'Orçamento' : 'Ordem de serviço') }} {{ $os->numeroFormatado() }}</h1>
+            @if ($os->rapido && ($os->placa_avulsa || $os->nome_avulso))<span class="flex items-center gap-2 text-[15px]">@if ($os->placa_avulsa)<x-placa :placa="$os->placa_avulsa" />@endif {{ $os->nome_avulso }} <span class="text-xs text-suave">sem cadastro</span></span>@endif
             <span class="rotulo {{ $st->cor() }}">{{ $st->rotulo() }}</span>
             <div class="ml-auto flex flex-wrap gap-1.5 [&>*]:btn-sm">
                 @if ($os->veiculo->exists)<a href="{{ route('veiculos.show', $os->veiculo) }}" class="btn btn-sm">Histórico placa</a>@endif

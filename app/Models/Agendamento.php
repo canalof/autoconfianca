@@ -36,6 +36,37 @@ class Agendamento extends Model
         return $this->belongsTo(Veiculo::class)->withTrashed();
     }
 
+    /** Dados de contato para achar o mesmo cliente: cadastro, placa (antiga/Mercosul) ou final do telefone. */
+    public static function chaveContato(?int $clienteId, ?string $placa, ?string $telefone): array
+    {
+        $fone = substr(preg_replace('/\D/', '', (string) $telefone), -8);
+        $placa = Placa::normalizar($placa);
+
+        return [
+            'cliente' => $clienteId ?: null,
+            'placas' => $placa !== '' ? Placa::equivalentes($placa) : [],
+            'fone' => strlen($fone) === 8 ? $fone : null,
+        ];
+    }
+
+    public static function mesmoContato(array $a, array $b): bool
+    {
+        return ($a['cliente'] && (int) $a['cliente'] === (int) $b['cliente'])
+            || array_intersect($a['placas'], $b['placas']) !== []
+            || ($a['fone'] && $a['fone'] === $b['fone']);
+    }
+
+    public function contato(): array
+    {
+        return static::chaveContato($this->cliente_id, $this->placa ?: $this->veiculo?->placa, $this->telefone ?: ($this->cliente?->whatsapp ?: $this->cliente?->telefone));
+    }
+
+    /** Horários ainda valendo (não cancelados nem faltas) a partir de hoje. */
+    public function scopeValendo($q)
+    {
+        return $q->whereNotIn('status', ['cancelado', 'faltou']);
+    }
+
     public function statusCor(): string
     {
         return match ($this->status) {

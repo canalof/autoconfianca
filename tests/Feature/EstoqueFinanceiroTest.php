@@ -314,4 +314,18 @@ class EstoqueFinanceiroTest extends TestCase
         }
         $this->get("/os/{$os->id}")->assertSee('Receber '.$os->totalFormatado());
     }
+
+    public function test_filtro_mostra_peca_com_mesmo_nome_cadastrada_mais_de_uma_vez(): void
+    {
+        $u = $this->novaEmpresa();
+        \App\Support\Tenant::com($u->empresa_id, function () {
+            \App\Models\Produto::create(['nome' => 'PASTILHA TESTE DIANT', 'aplicacao' => 'CARRO UM', 'ativo' => true]);
+            \App\Models\Produto::create(['nome' => 'PASTILHA TESTE DIANT', 'aplicacao' => 'CARRO DOIS', 'ativo' => true]);
+            \App\Models\Produto::create(['nome' => 'FILTRO UNICO TESTE', 'ativo' => true]);
+        });
+        $outro = $this->novaEmpresa('Outra');
+        \App\Support\Tenant::com($outro->empresa_id, fn () => \App\Models\Produto::create(['nome' => 'FILTRO UNICO TESTE', 'ativo' => true]));
+
+        $this->actingAs($u)->get('/produtos?filtro=repetidos')->assertOk()->assertSee('CARRO UM')->assertSee('CARRO DOIS')->assertDontSee('FILTRO UNICO TESTE');
+    }
 }

@@ -40,6 +40,17 @@
                     <p class="text-sm">{{ $pedido->servico }}{{ $pedido->carro ? ' · '.$pedido->carro : ($pedido->veiculo ? ' · '.$pedido->veiculo->modelo : '') }}{{ $pedido->km ? ' · '.number_format($pedido->km, 0, ',', '.').' km' : '' }}</p>
                     @if ($pedido->observacao)<p class="text-sm text-suave">{{ $pedido->observacao }}</p>@endif
                     <p class="text-sm">Pediu: <strong>{{ $pedido->quandoPedido() }}</strong></p>
+                    @if ($ja = $jaAgendado[$pedido->id] ?? null)
+                        <div class="flex flex-wrap items-center gap-2 rounded border border-[#f0d58a] bg-[#fff7df] px-3 py-2 text-sm">
+                            <span><strong>Já tem horário marcado:</strong> {{ $ja->inicio->translatedFormat('D, d/m \à\s H:i') }} · {{ $ja->servico }}</span>
+                            @can('agenda.editar')
+                                <form method="post" action="{{ route('agenda.solicitacoes.responder', $pedido) }}" class="ml-auto">
+                                    @csrf <input type="hidden" name="agendamento_id" value="{{ $ja->id }}">
+                                    <button class="btn btn-sm" name="decisao" value="ja_agendado">É o mesmo, tirar da lista</button>
+                                </form>
+                            @endcan
+                        </div>
+                    @endif
                     @can('agenda.editar')
                         <form method="post" action="{{ route('agenda.solicitacoes.responder', $pedido) }}" class="flex flex-wrap items-end gap-2">
                             @csrf
@@ -189,6 +200,7 @@
                         @foreach ([30 => '30 min', 60 => '1 hora', 90 => '1h30', 120 => '2 horas', 180 => '3 horas', 240 => '4 horas', 480 => 'Dia todo'] as $m => $r)<option value="{{ $m }}" @selected((int) old('duracao_minutos', $f->duracao_minutos) === $m)>{{ $r }}</option>@endforeach
                     </select>
                 </label>
+                <label class="flex items-center gap-2 text-[15px] sm:col-span-6"><input type="checkbox" name="repetir" value="1" class="h-4 w-4 accent-asfalto" @checked(old('repetir'))> Agendar outro horário mesmo assim (o cliente já tem horário no mesmo dia)</label>
                 <label class="flex items-center gap-2 text-[15px] sm:col-span-6"><input type="checkbox" name="encaixar" value="1" class="h-4 w-4 accent-asfalto"> Encaixar mesmo assim (passa da capacidade de {{ auth()->user()->empresa->agenda_capacidade }} carros no mesmo horário)</label>
                 <label class="campo sm:col-span-6"><span>Observações</span><textarea name="observacoes" rows="2" class="input">{{ old('observacoes', $f->observacoes) }}</textarea></label>
                 <div class="flex flex-wrap gap-2 sm:col-span-6">

@@ -107,6 +107,7 @@ class AgendamentoSiteTest extends TestCase
             return [$c, Veiculo::create(['cliente_id' => $c->id, 'placa' => 'ABC1323', 'modelo' => 'Corolla'])];
         });
         $this->pedir()->assertOk();
+        $this->flushHeaders();
         $pedido = Tenant::com($dono->empresa_id, fn () => AgendaSolicitacao::firstOrFail());
         $this->assertSame([$cliente->id, $carro->id], [$pedido->cliente_id, $pedido->veiculo_id]);
     }
@@ -141,11 +142,61 @@ class AgendamentoSiteTest extends TestCase
     {
         $dono = $this->oficina();
         $this->pedir()->assertOk();
+        $this->flushHeaders();
         $pedido = Tenant::com($dono->empresa_id, fn () => AgendaSolicitacao::firstOrFail());
 
         $outra = $this->novaEmpresa('Outra Oficina');
         $this->actingAs($outra)->get('/agenda')->assertOk()->assertDontSee('Marcos Pereira');
         $this->post("/agenda/solicitacoes/{$pedido->id}", ['decisao' => 'recusar'])->assertNotFound();
         $this->assertSame('pendente', Tenant::com($dono->empresa_id, fn () => $pedido->fresh()->status));
+    }
+
+    public function test_atendente_agenda_na_mao_o_mesmo_cliente_do_site_e_nao_duplica(): void
+    {
+        $dono = $this->oficina(false);
+        $this->pedir()->assertOk();
+        $this->pedir(['nome' => 'Outra Pessoa', 'telefone' => '(11) 97777-1111', 'placa' => 'XYZ9A88'])->assertOk();
+
+        // Na lista de pedidos não aparece aviso ainda.
+        $this->flushHeaders();
+        $this->actingAs($dono)->get('/agenda')->assertOk()->assertDontSee('Já tem horário marcado');
+
+        $dia = $this->terca()->setTime(9, 0);
+        $this->post('/agenda', ['nome' => 'Marcos', 'telefone' => '19 98888-7777', 'placa' => '', 'servico' => 'Óleo',
+            'inicio' => $dia->format('Y-m-d\TH:i'), 'duracao_minutos' => 60])
+            ->assertSessionHas('ok', fn ($m) => str_contains($m, 'não fica duplicado'));
+
+        [$marcos, $outra] = Tenant::com($dono->empresa_id, fn () => [AgendaSolicitacao::where('placa', 'ABC1D23')->first(), AgendaSolicitacao::where('placa', 'XYZ9A88')->first()]);
+        $this->assertSame('confirmada', $marcos->status);
+        $this->assertNotNull($marcos->agendamento_id);
+        $this->assertSame('pendente', $outra->status);
+
+        // Segundo horário no mesmo dia para a mesma placa: barra, a não ser que marque "mesmo assim".
+        $this->post('/agenda', ['nome' => 'Marcos', 'placa' => 'ABC1D23', 'servico' => 'Alinhamento',
+            'inicio' => $dia->copy()->setTime(14, 0)->format('Y-m-d\TH:i'), 'duracao_minutos' => 60])->assertSessionHasErrors('inicio');
+        $this->post('/agenda', ['nome' => 'Marcos', 'placa' => 'ABC1D23', 'servico' => 'Alinhamento', 'repetir' => '1',
+            'inicio' => $dia->copy()->setTime(14, 0)->format('Y-m-d\TH:i'), 'duracao_minutos' => 60])->assertSessionHasNoErrors();
+        $this->assertSame(2, Tenant::com($dono->empresa_id, fn () => Agendamento::count()));
+    }
+
+    public function test_pedido_pendente_com_horario_ja_marcado_mostra_aviso_e_sai_da_lista(): void
+    {
+        $dono = $this->oficina(false);
+        $horario = Tenant::com($dono->empresa_id, fn () => Agendamento::create(['nome' => 'Marcos', 'placa' => 'ABC1D23', 'servico' => 'Óleo',
+            'inicio' => $this->terca()->setTime(10, 0), 'duracao_minutos' => 60, 'status' => 'agendado']));
+        $this->pedir()->assertOk();
+        $this->flushHeaders();
+        $pedido = Tenant::com($dono->empresa_id, fn () => AgendaSolicitacao::firstOrFail());
+
+        $this->actingAs($dono)->get('/agenda')->assertOk()->assertSee('Já tem horário marcado');
+        $this->post(route('agenda.solicitacoes.responder', $pedido), ['decisao' => 'ja_agendado', 'agendamento_id' => $horario->id])
+            ->assertSessionHas('ok');
+        $this->assertSame('confirmada', $pedido->fresh()->status);
+        $this->assertSame([], $this->enviados);
+
+        // Outra oficina não consegue ligar a um horário que não é dela.
+        $outro = $this->novaEmpresa('Outra');
+        $this->actingAs($outro)->post(route('agenda.solicitacoes.responder', $pedido), ['decisao' => 'ja_agendado', 'agendamento_id' => $horario->id])
+            ->assertNotFound();
     }
 }

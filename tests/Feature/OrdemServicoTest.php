@@ -367,4 +367,23 @@ class OrdemServicoTest extends TestCase
         $this->actingAs($dono)->get('/')->assertSee('em serviços')->assertSee('Receber um carro');
         $this->get("/produtos/{$p->id}")->assertSee('Custo médio');
     }
+
+    public function test_servico_rapido_sem_cadastro_abre_com_placa_nome_e_valor(): void
+    {
+        $u = $this->novaEmpresa();
+        $this->actingAs($u)->post('/os/rapido', ['placa' => 'qwe-1234', 'nome' => 'Motorista de passagem', 'servico' => 'Calibrar pneus', 'valor' => '20,00'])
+            ->assertRedirect();
+        $os = \App\Support\Tenant::com($u->empresa_id, fn () => \App\Models\OrdemServico::with('itens')->latest('id')->firstOrFail());
+        $this->assertTrue($os->balcao && $os->rapido);
+        $this->assertSame(['QWE1234', 'Motorista de passagem', null, null], [$os->placa_avulsa, $os->nome_avulso, $os->veiculo_id, $os->cliente_id]);
+        $this->assertSame(2000, $os->total_centavos);
+        $this->assertSame('aprovado', $os->itens->first()->situacao);
+        $this->get(route('os.show', $os))->assertOk()->assertSee('Serviço rápido')->assertSee('sem cadastro');
+        $this->get('/os?visao=lista')->assertOk()->assertSee('Motorista de passagem');
+
+        $this->post('/os/rapido', ['servico' => ''])->assertSessionHasErrors('servico');
+
+        $outro = $this->novaEmpresa('Outra');
+        $this->actingAs($outro)->get(route('os.show', $os))->assertNotFound();
+    }
 }

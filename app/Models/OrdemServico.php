@@ -25,7 +25,7 @@ class OrdemServico extends Model
     protected $fillable = [
         'veiculo_id', 'cliente_id', 'consultor_id', 'mecanico_id', 'km_entrada', 'combustivel',
         'defeito_relatado', 'diagnostico', 'observacoes', 'checklist', 'desconto_centavos',
-        'previsao_entrega', 'garantia_dias', 'origem', 'balcao', 'orcamento_situacao',
+        'previsao_entrega', 'garantia_dias', 'origem', 'balcao', 'orcamento_situacao', 'rapido', 'placa_avulsa', 'nome_avulso',
     ];
 
     /** "Pesquisa" do sistema antigo: de onde veio o cliente. */
@@ -48,6 +48,7 @@ class OrdemServico extends Model
             'aprovado_em' => 'datetime',
             'iniciado_em' => 'datetime',
             'balcao' => 'boolean',
+            'rapido' => 'boolean',
             'concluido_em' => 'datetime',
             'entregue_em' => 'datetime',
             'posvenda_enviado_em' => 'datetime',
@@ -191,7 +192,7 @@ class OrdemServico extends Model
     /** Venda balcão: sem veículo; o cliente é opcional. Chamado dentro da transação de abrir(). */
     private static function abrirBalcao(array $dados): self
     {
-        $os = new static(array_intersect_key($dados, array_flip(['cliente_id', 'consultor_id', 'mecanico_id', 'observacoes', 'origem'])));
+        $os = new static(array_intersect_key($dados, array_flip(['cliente_id', 'consultor_id', 'mecanico_id', 'observacoes', 'origem', 'rapido', 'placa_avulsa', 'nome_avulso'])));
         $os->balcao = true;
         $os->numero = ((int) static::withTrashed()->max('numero')) + 1;
         $os->status = StatusOs::EmServico;
@@ -200,9 +201,21 @@ class OrdemServico extends Model
         $os->token = Str::random(40);
         $os->token_expira_em = now()->addDays(static::validadeDias());
         $os->save();
-        $os->registrar('Venda balcão aberta');
+        $os->registrar($os->rapido ? 'Serviço rápido aberto' : 'Venda balcão aberta');
 
         return $os;
+    }
+
+    /** Placa para mostrar: a do veículo cadastrado ou a escrita no serviço rápido. */
+    public function placaMostrar(): ?string
+    {
+        return $this->veiculo?->placa ?: $this->placa_avulsa;
+    }
+
+    /** "Venda balcão", "Serviço rápido" ou null (OS normal). */
+    public function tipoBalcao(): ?string
+    {
+        return $this->balcao ? ($this->rapido ? 'Serviço rápido' : 'Venda balcão') : null;
     }
 
     public const SITUACOES_ORCAMENTO = ['aguardando' => 'Aguardando cliente', 'enviado' => 'Enviado ao cliente', 'aprovado' => 'Aprovado', 'reprovado' => 'Não aprovado'];

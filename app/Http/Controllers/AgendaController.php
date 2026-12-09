@@ -19,6 +19,8 @@ use Illuminate\Validation\Rule;
 
 class AgendaController extends Controller
 {
+    private int $ligados = 0;
+
     public function index(Request $request)
     {
         $this->authorize('agenda.ver');
@@ -31,14 +33,26 @@ class AgendaController extends Controller
         $inicio = $data->copy()->startOfWeek(Carbon::MONDAY);
         $fim = $inicio->copy()->addDays(5)->endOfDay(); // segunda a sábado
 
+        $solicitacoes = AgendaSolicitacao::with(['veiculo', 'cliente'])->where('status', 'pendente')->oldest('id')->paginate(15, ['*'], 'pedidos')->withQueryString();
+        // Pedido do site/área do cliente que a recepção já marcou na mão: avisa para não duplicar.
+        $jaAgendado = [];
+        if ($solicitacoes->isNotEmpty()) {
+            $futuros = Agendamento::with('cliente')->valendo()->where('inicio', '>=', today())->orderBy('inicio')->get();
+            foreach ($solicitacoes as $pedido) {
+                $chave = $pedido->contato();
+                $jaAgendado[$pedido->id] = $futuros->first(fn ($a) => Agendamento::mesmoContato($a->contato(), $chave));
+            }
+        }
+
         return view('agenda.index', [
             'inicio' => $inicio,
+            'jaAgendado' => $jaAgendado,
             'dias' => collect(range(0, 5))->map(fn ($i) => $inicio->copy()->addDays($i)),
             'porDia' => Agendamento::with(['veiculo', 'cliente'])->whereBetween('inicio', [$inicio, $fim])->orderBy('inicio')->get()
                 ->groupBy(fn ($a) => $a->inicio->toDateString()),
             'extras' => $this->extrasDaSemana($inicio, $fim),
             'novo' => $this->novo($request),
-            'solicitacoes' => AgendaSolicitacao::with(['veiculo', 'cliente'])->where('status', 'pendente')->oldest('id')->paginate(15, ['*'], 'pedidos')->withQueryString(),
+            'solicitacoes' => $solicitacoes,
             'clientes' => Cliente::orderBy('nome')->get(['id', 'nome', 'whatsapp', 'telefone']),
             'editando' => $request->query('editar') ? Agendamento::find($request->query('editar')) : null,
         ]);
@@ -48,10 +62,22 @@ class AgendaController extends Controller
     {
         $this->authorize('agenda.editar');
         $dados = $request->validate([
-            'decisao' => ['required', 'in:confirmar,recusar'],
+            'decisao' => ['required', 'in:confirmar,recusar,ja_agendado'],
+            'agendamento_id' => ['required_if:decisao,ja_agendado', 'nullable', Rule::exists('agendamentos', 'id')->where('empresa_id', Tenant::id())],
             'inicio' => ['required_if:decisao,confirmar', 'nullable', 'date_format:Y-m-d\TH:i', 'after:now'],
             'duracao_minutos' => ['required_if:decisao,confirmar', 'nullable', 'integer', 'between:15,600'],
         ]);
+        if ($dados['decisao'] === 'ja_agendado') {
+            $ligado = DB::transaction(function () use ($solicitacao, $dados) {
+                $atual = AgendaSolicitacao::whereKey($solicitacao->id)->lockForUpdate()->firstOrFail();
+                abort_unless($atual->status === 'pendente', 409);
+                $atual->update(['status' => 'confirmada', 'agendamento_id' => $dados['agendamento_id']]);
+
+                return Agendamento::find($dados['agendamento_id']);
+            });
+
+            return back()->with('ok', 'Pedido ligado ao horário de '.$ligado->inicio->translatedFormat('d/m \à\s H:i').'. Não ficou duplicado.');
+        }
         [$pedido, $agendamento] = DB::transaction(function () use ($request, $solicitacao, $dados) {
             Empresa::whereKey(Tenant::id())->lockForUpdate()->firstOrFail();
             $atual = AgendaSolicitacao::whereKey($solicitacao->id)->lockForUpdate()->firstOrFail();
@@ -185,7 +211,30 @@ class AgendaController extends Controller
         $a = DB::transaction(function () use ($request, $dados) {
             Empresa::whereKey(Tenant::id())->lockForUpdate()->firstOrFail();
             $this->verificarLotacao($request, $dados);
+            $chave = Agendamento::chaveContato($dados['cliente_id'] ?? null, $dados['placa'] ?? null, $dados['telefone'] ?? null);
+            $inicio = Carbon::parse($dados['inicio']);
+            $repetido = Agendamento::with('cliente')->valendo()->whereBetween('inicio', [$inicio->copy()->startOfDay(), $inicio->copy()->endOfDay()])->get()
+                ->first(fn ($a) => Agendamento::mesmoContato($a->contato(), $chave));
+            if ($repetido && ! $request->boolean('repetir')) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'inicio' => $repetido->nome.' já tem horário neste dia: '.$repetido->inicio->format('H:i').' ('.$repetido->servico.'). Para marcar outro mesmo assim, marque "Agendar outro horário mesmo assim".',
+                ]);
+            }
             $agendamento = Agendamento::create($dados + ['user_id' => auth()->id()]);
+
+            // Pedido pendente do mesmo cliente (site ou área do cliente) fica atendido por este horário.
+            $chaveNova = $agendamento->contato();
+            $this->ligados = AgendaSolicitacao::with(['veiculo', 'cliente'])->where('status', 'pendente')->lockForUpdate()->get()
+                ->filter(fn ($p) => Agendamento::mesmoContato($p->contato(), $chaveNova))
+                ->each(function ($p) use ($agendamento) {
+                    $p->update(['status' => 'confirmada', 'agendamento_id' => $agendamento->id]);
+                    // Completa placa e WhatsApp que a recepção não digitou.
+                    $agendamento->fill(array_filter([
+                        'placa' => $agendamento->placa ? null : ($p->veiculo?->placa ?? $p->placa),
+                        'telefone' => $agendamento->telefone ? null : $p->telefoneContato(),
+                    ]))->save();
+                })
+                ->count();
 
             // Vincular lembrete e agendamento na mesma transacao. O formulario
             // aceita lembrete_id e o atalho ?lembrete=ID; ambos sao restritos
@@ -203,7 +252,9 @@ class AgendaController extends Controller
 
             return $agendamento;
         }, 3);
-        return redirect()->route('agenda.index', ['semana' => $a->inicio->toDateString()])->with('ok', 'Agendado para '.$a->inicio->translatedFormat('l, d/m \à\s H:i').'.');
+        $ligados = $this->ligados ? ' O pedido que o cliente tinha feito foi ligado a este horário (não fica duplicado).' : '';
+
+        return redirect()->route('agenda.index', ['semana' => $a->inicio->toDateString()])->with('ok', 'Agendado para '.$a->inicio->translatedFormat('l, d/m \à\s H:i').'.'.$ligados);
     }
 
     public function update(Request $request, Agendamento $agendamento)

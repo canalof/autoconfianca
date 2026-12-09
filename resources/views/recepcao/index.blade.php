@@ -31,6 +31,22 @@
                     <p class="mt-2 text-sm text-[#d6dde3]">A placa é informada depois, no cadastro do veículo. Venda balcão é para vender peça sem o carro na oficina.</p>
                 </div>
             @endcan
+            @can('os.editar')
+                <details class="mt-4 rounded-md border border-asfalto-3 bg-white/5 p-4" @if ($errors->has('servico')) open @endif>
+                    <summary class="cursor-pointer text-base font-semibold">Serviço rápido (sem cadastro)</summary>
+                    <p class="mt-1 text-sm text-[#d6dde3]">Para serviço que passa rápido: não precisa cadastrar cliente nem carro. Placa e nome são opcionais.</p>
+                    <form method="post" action="{{ route('os.rapido') }}" class="mt-3 grid gap-3 sm:grid-cols-[120px_1fr_2fr_130px_auto] sm:items-end">
+                        @csrf
+                        <label class="campo"><span class="text-[#d6dde3]">Placa</span><input name="placa" value="{{ old('placa') }}" class="input uppercase" maxlength="8" placeholder="ABC1D23" autocomplete="off"></label>
+                        <label class="campo"><span class="text-[#d6dde3]">Nome</span><input name="nome" value="{{ old('nome') }}" class="input" maxlength="120" placeholder="Opcional"></label>
+                        <label class="campo"><span class="text-[#d6dde3]">Serviço</span><input name="servico" value="{{ old('servico') }}" class="input @error('servico') input-erro @enderror" maxlength="200" required placeholder="Ex.: Calibrar pneus, trocar lâmpada"></label>
+                        <label class="campo"><span class="text-[#d6dde3]">Valor</span><input name="valor" value="{{ old('valor') }}" class="input text-right" data-mascara="dinheiro" inputmode="decimal" placeholder="0,00"></label>
+                        <button class="btn-sinal">Abrir serviço rápido</button>
+                    </form>
+                    @error('servico')<p class="erro-msg">{{ $message }}</p>@enderror
+                    @error('placa')<p class="erro-msg">{{ $message }}</p>@enderror
+                </details>
+            @endcan
         </div>
     </section>
 
