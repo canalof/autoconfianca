@@ -660,9 +660,9 @@ Artisan::command('autoconfianca:placa-testar {placa}', function () {
     $this->line('Esta consulta não foi gravada no sistema (só teste).');
 })->purpose('Testa a consulta de placa com o provedor configurado');
 
-Artisan::command('autoconfianca:atualizar {arquivo : planilha .xlsx do backup} {--simular}', function () {
+Artisan::command('autoconfianca:atualizar {arquivo : planilha .xlsx do backup ou pasta com a exportação (Exportacao*.xls)} {--simular}', function () {
     $arquivo = $this->argument('arquivo');
-    if (! is_file($arquivo)) {
+    if (! is_file($arquivo) && ! is_dir($arquivo)) {
         $this->error("Arquivo não encontrado: {$arquivo}");
 
         return 1;
@@ -686,7 +686,7 @@ Artisan::command('autoconfianca:atualizar {arquivo : planilha .xlsx do backup} {
         Tenant::com($empresa->id, function () use ($imp, $arquivo, $simular, &$depois) {
             DB::beginTransaction();
             $this->line('Lendo o backup…');
-            $imp->planilhaUnica($arquivo);
+            is_dir($arquivo) ? $imp->exportacao($arquivo) : $imp->planilhaUnica($arquivo);
             $depois = [
                 'clientes' => \App\Models\Cliente::count(), 'produtos' => \App\Models\Produto::count(), 'fornecedores' => \App\Models\Fornecedor::count(),
                 'veiculos' => \App\Models\Veiculo::count(), 'os_anteriores' => \App\Models\HistoricoOsAnterior::count(),

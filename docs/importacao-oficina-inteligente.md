@@ -45,6 +45,18 @@ Vêm do relatório **Financeiro > Relatórios > Contas a Pagar e Pagas por Data*
 - O plano de contas antigo vira uma categoria do sistema (`OficinaInteligente::categoriaPagar`) e fica escrito na descrição.
 - Faturas de cartão vêm com valor previsto zero: se pagas, entram com o valor pago; se em aberto, não entram (relatório `conta_pagar_sem_valor`).
 
+## Atualizar com a exportação nova (arquivos Exportacao*.xls)
+
+O Oficina Inteligente passou a exportar em arquivos `ExportacaoProduto_*.xls`, `ExportacaoCliente_*`, `ExportacaoFornecedor_*`, `ExportacaoOS_*` + `ExportacaoOSItem_*`, `ExportacaoContaReceber_*` e `ExportacaoContaPagar_*` (o .xls é uma página HTML; `Support/LeitorExportacaoOi` lê). Coloque todos numa pasta no servidor e passe a **pasta** para o mesmo comando de atualização:
+
+```bash
+cd /var/www/autoconfianca
+sudo -u $(stat -c %U .env) php artisan autoconfianca:atualizar /root/exportacao --simular
+sudo -u $(stat -c %U .env) php artisan autoconfianca:atualizar /root/exportacao
+```
+
+As regras são as mesmas da planilha única (abaixo): só acrescenta, não sobrescreve, nada duplica. Orçamentos, entradas de nota e funcionários da exportação não são usados. O estoque da exportação continua sem saldo positivo (todos zerados ou negativos), então saldo não é importado. Apague a pasta do servidor depois.
+
 ## Atualizar com um backup mais novo (planilha única)
 
 Quando vier um backup novo do sistema antigo numa planilha só (`dados_sistema_antigo.xlsx`, com as abas Produtos, Clientes, Fornecedores, OS_Itens, Contas_a_Receber e Contas_a_Pagar), use o comando de **atualização**. Ele só acrescenta:

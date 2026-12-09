@@ -41,6 +41,12 @@ class PainelController extends Controller
             'whatsappEstado' => app(\App\Services\WhatsApp\WhatsApp::class)->disponivel(auth()->user()->empresa) ? auth()->user()->empresa->whatsapp_estado : null,
             'pedidosRemarcar' => \App\Models\MensagemRecebida::where('acao', 'pediu_remarcar')->whereNull('vista_em')->count(),
             'caixa' => \App\Models\Caixa::aberto(),
+            'usuariosAtivos' => \App\Models\User::where('ativo', true)->count(),
+            'mecanicos' => \App\Models\User::where('ativo', true)->where('perfil', \App\Support\Perfil::Mecanico)->count(),
+            'lembretesPendentes' => \App\Models\Lembrete::where('status', 'pendente')->whereBetween('data_prevista', [today()->subDays(30), today()->addDays(30)])->count(),
+            'aniversariosMes' => Cliente::whereNotNull('nascimento')->whereMonth('nascimento', now()->month)->count(),
+            'receberAberto' => (int) \App\Models\ContaReceber::where('status', 'aberta')->sum('valor_centavos'),
+            'pagarSemana' => (int) \App\Models\ContaPagar::where('status', 'aberta')->whereBetween('vencimento', [today(), today()->addDays(7)])->sum('valor_centavos'),
             'posVenda' => app(\App\Services\WhatsApp\WhatsApp::class)->disponivel(auth()->user()->empresa) ? 0 : \App\Services\Os\PosVenda::pendentes(auth()->user()->empresa)->count(),
             'aniversariosHoje' => Cliente::whereNotNull('nascimento')->whereMonth('nascimento', now()->month)->whereDay('nascimento', now()->day)->orderBy('nome')->limit(5)->get(['id', 'nome', 'whatsapp', 'telefone']),
             'atrasadas' => OrdemServico::with(['veiculo', 'cliente'])
@@ -102,8 +108,27 @@ class PainelController extends Controller
         $serieFat = $serie->map(fn ($d) => (int) ($ultimos30[$d] ?? collect())->sum('total_centavos'))->values()->all();
         $serieOs = $serie->map(fn ($d) => ($ultimos30[$d] ?? collect())->count())->values()->all();
 
+        // Estoque do mês (como "Entradas × Saídas (CMV)" do sistema antigo): valor a custo, por dia.
+        $movs = \App\Models\EstoqueMovimento::where('created_at', '>=', $inicioMes)->get(['created_at', 'quantidade', 'custo_unitario_centavos', 'origem']);
+        $valorMov = fn ($m) => (int) round(abs((float) $m->quantidade) * (int) $m->custo_unitario_centavos);
+        $entradasDia = $movs->filter(fn ($m) => (float) $m->quantidade > 0 && in_array($m->origem, ['compra', 'manual', 'pedido', 'devolucao_cliente'], true))
+            ->groupBy(fn ($m) => (int) $m->created_at->format('j'))->map(fn ($g) => $g->sum($valorMov));
+        $saidasDia = $movs->filter(fn ($m) => (float) $m->quantidade < 0 && $m->origem === 'os')
+            ->groupBy(fn ($m) => (int) $m->created_at->format('j'))->map(fn ($g) => $g->sum($valorMov));
+        $quebra = (int) $movs->filter(fn ($m) => (float) $m->quantidade < 0 && $m->origem === 'perda')->sum($valorMov);
+        $agendasDia = \App\Models\Agendamento::where('inicio', '>=', $inicioMes)->where('inicio', '<', $inicioMes->copy()->addMonthNoOverflow())
+            ->whereNotIn('status', ['cancelado'])->get(['inicio'])->groupBy(fn ($a) => (int) $a->inicio->format('j'))->map->count();
+        $faturamentoDia = (clone $entregues)->get(['entregue_em', 'total_centavos'])->groupBy(fn ($o) => (int) $o->entregue_em->format('j'))->map->sum('total_centavos');
+
         return [
             'mes' => [
+                'faturamentoDia' => $faturamentoDia,
+                'entradasDia' => $entradasDia,
+                'saidasDia' => $saidasDia,
+                'entradas' => (int) $entradasDia->sum(),
+                'cmv' => (int) $saidasDia->sum(),
+                'quebra' => $quebra,
+                'agendasDia' => $agendasDia,
                 'despesas' => $despesas,
                 'serieFat' => $serieFat,
                 'serieOs' => $serieOs,

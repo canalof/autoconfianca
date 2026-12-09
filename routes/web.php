@@ -247,6 +247,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/os/{os}/receber', [RecebimentoController::class, 'store'])->name('os.receber');
     Route::get('/financeiro/receber', [ContaReceberController::class, 'index'])->name('receber.index');
     Route::get('/financeiro/receber/nova', [ContaReceberController::class, 'create'])->name('receber.create');
+    Route::get('/financeiro/receber/{conta}', [ContaReceberController::class, 'show'])->whereNumber('conta')->name('receber.show');
+    Route::put('/financeiro/receber/{conta}', [ContaReceberController::class, 'update'])->whereNumber('conta')->name('receber.update');
     Route::post('/financeiro/receber', [ContaReceberController::class, 'store'])->name('receber.store');
     Route::post('/financeiro/receber/{conta}/receber', [ContaReceberController::class, 'receber'])->name('receber.receber');
     Route::post('/financeiro/receber/{conta}/estornar', [ContaReceberController::class, 'estornar'])->name('receber.estornar');

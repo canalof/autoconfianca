@@ -25,7 +25,7 @@
                 <tr>
                     <td>@if ($c->status === 'estornada')<div class="whitespace-nowrap font-semibold">{{ $c->vencimento->format('d/m/Y') }}</div><span class="rotulo mt-0.5 border-linha text-suave">Estornada</span>@else<x-vencimento :data="$c->vencimento" :quitada="$c->recebido_em" rotulo-quitada="recebido" />@endif</td>
                     <td>
-                        <div class="font-medium">{{ $c->cliente?->nome ?? 'Sem cliente' }}</div>
+                        <a href="{{ route('receber.show', $c) }}" class="font-medium hover:underline">{{ $c->cliente?->nome ?? 'Sem cliente' }}</a>
                         <div class="text-sm text-suave">{{ $c->descricao }}{{ $c->parcela ? ' · '.$c->parcela : '' }}{{ $c->documento ? ' · doc. '.$c->documento : '' }} · {{ $c->nomeForma() }}</div>
                     </td>
                     <td class="whitespace-nowrap text-right font-semibold">{{ Dinheiro::formatar($c->valor_centavos) }}</td>

@@ -14,7 +14,7 @@ class ContaReceber extends Model
 
     protected $table = 'contas_receber';
 
-    protected $fillable = ['cliente_id', 'ordem_servico_id', 'categoria', 'descricao', 'parcela', 'tipo_documento', 'documento', 'emitido_em', 'codigo_barras', 'observacao', 'valor_centavos', 'vencimento', 'forma', 'forma_pagamento_id', 'status', 'recebido_em', 'forma_recebida', 'area', 'reserva_id'];
+    protected $fillable = ['cliente_id', 'ordem_servico_id', 'categoria', 'descricao', 'parcela', 'grupo', 'tipo_documento', 'documento', 'emitido_em', 'codigo_barras', 'observacao', 'valor_centavos', 'vencimento', 'forma', 'forma_pagamento_id', 'status', 'recebido_em', 'forma_recebida', 'area', 'reserva_id'];
 
     protected function casts(): array
     {
@@ -25,6 +25,14 @@ class ContaReceber extends Model
 
     /** Plano de contas das entradas (a locadora usa "locacao", que tem tela própria). */
     public const CATEGORIAS = ['servicos' => 'Serviços e peças (OS)', 'pecas' => 'Venda de peças', 'acordo' => 'Acordo / renegociação', 'outros' => 'Outras receitas'];
+
+    /** Parcelas do mesmo lançamento (ela mesma, se foi lançada sozinha). */
+    public function parcelasDoGrupo(): \Illuminate\Support\Collection
+    {
+        return $this->grupo
+            ? static::where('grupo', $this->grupo)->orderBy('vencimento')->orderBy('id')->get()
+            : collect([$this]);
+    }
 
     public function cliente(): BelongsTo
     {

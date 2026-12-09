@@ -106,6 +106,7 @@ class ContaReceberController extends Controller
             'ordem_servico_id' => $os?->id,
             'forma' => $forma && isset(Financeiro::FORMAS[$forma->tipo]) ? $forma->tipo : 'prazo',
         ];
+        $base['grupo'] = $n > 1 ? (string) \Illuminate\Support\Str::ulid() : null;
         $contas = DB::transaction(fn () => collect($dados['parcelas_ok'])->map(fn ($p, $i) => ContaReceber::create($base + [
             'parcela' => $n > 1 ? ($i + 1).'/'.$n : null,
             'valor_centavos' => $p['valor_centavos'],
@@ -119,11 +120,55 @@ class ContaReceberController extends Controller
                 $financeiro->receberConta($contas->first(), $dados['forma_recebida']);
                 $msg .= ' '.($n > 1 ? '1ª parcela' : 'Valor').' recebido ('.Financeiro::FORMAS[$dados['forma_recebida']].').';
             } catch (DomainException|\Illuminate\Auth\Access\AuthorizationException $e) {
-                return redirect()->route('receber.index')->with('ok', $msg)->with('erro', 'Não recebeu: '.$e->getMessage());
+                return redirect()->route('receber.show', $contas->first())->with('ok', $msg)->with('erro', 'Não recebeu: '.$e->getMessage());
             }
         }
 
-        return redirect()->route('receber.index')->with('ok', $msg);
+        return redirect()->route('receber.show', $contas->first())->with('ok', $msg);
+    }
+
+    /** Ficha da conta, como no sistema antigo: documento, recebimento, parcelas, histórico e origem. */
+    public function show(ContaReceber $conta)
+    {
+        $this->authorize('financeiro.ver');
+        $conta->load(['cliente', 'ordemServico', 'formaPagamento']);
+
+        return view('financeiro.receber-conta', [
+            'conta' => $conta,
+            'parcelas' => $conta->parcelasDoGrupo(),
+            'historico' => \App\Models\Auditoria::with('usuario')->where('empresa_id', Tenant::id())->where('modelo', 'ContaReceber')->where('modelo_id', $conta->id)->latest('id')->limit(30)->get(),
+            'formas' => \App\Models\FormaPagamento::orderBy('ordem')->get(['id', 'nome', 'tipo']),
+        ]);
+    }
+
+    /** Corrige dados de uma conta ainda em aberto (vencimento, valor, documento...). */
+    public function update(Request $request, ContaReceber $conta)
+    {
+        $this->authorize('financeiro.editar');
+        $request->merge(['valor_centavos' => Dinheiro::paraCentavos($request->input('valor'))]);
+        $dados = $request->validate([
+            'descricao' => ['required', 'string', 'max:200'],
+            'tipo_documento' => ['nullable', Rule::in(array_keys(ContaReceber::TIPOS_DOCUMENTO))],
+            'documento' => ['nullable', 'string', 'max:40'],
+            'emitido_em' => ['nullable', 'date'],
+            'codigo_barras' => ['nullable', 'string', 'max:60'],
+            'categoria' => ['nullable', Rule::in(array_keys(ContaReceber::CATEGORIAS))],
+            'forma_pagamento_id' => ['nullable', Rule::exists('formas_pagamento', 'id')->where('empresa_id', Tenant::id())],
+            'observacao' => ['nullable', 'string', 'max:2000'],
+            'valor_centavos' => ['integer', 'min:1'],
+            'vencimento' => ['required', 'date'],
+        ], ['valor_centavos.min' => 'Informe o valor.']);
+        $ok = DB::transaction(function () use ($conta, $dados) {
+            $atual = ContaReceber::whereKey($conta->id)->lockForUpdate()->firstOrFail();
+            if ($atual->status !== 'aberta') {
+                return false;
+            }
+            $atual->update($dados);
+
+            return true;
+        }, 3);
+
+        return $ok ? back()->with('ok', 'Conta salva.') : back()->with('erro', 'Só dá para alterar conta em aberto.');
     }
 
     public function receber(Request $request, ContaReceber $conta, Financeiro $financeiro)

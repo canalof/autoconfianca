@@ -32,7 +32,7 @@
                 </div>
             @endcan
             @can('os.editar')
-                <details class="mt-4 rounded-md border border-asfalto-3 bg-white/5 p-4" @if ($errors->has('servico')) open @endif>
+                <details id="servico-rapido" class="mt-4 rounded-md border border-asfalto-3 bg-white/5 p-4" @if ($errors->has('servico')) open @endif>
                     <summary class="cursor-pointer text-base font-semibold">Serviço rápido (sem cadastro)</summary>
                     <p class="mt-1 text-sm text-[#d6dde3]">Para serviço que passa rápido: não precisa cadastrar cliente nem carro. Placa e nome são opcionais.</p>
                     <form method="post" action="{{ route('os.rapido') }}" class="mt-3 grid gap-3 sm:grid-cols-[120px_1fr_2fr_130px_auto] sm:items-end">

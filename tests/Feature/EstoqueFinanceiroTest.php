@@ -368,17 +368,23 @@ class EstoqueFinanceiroTest extends TestCase
     {
         $u = $this->novaEmpresa();
         $cli = \App\Support\Tenant::com($u->empresa_id, fn () => \App\Models\Cliente::create(['nome' => 'Cliente Parcelado Teste']));
-        $this->actingAs($u)->get(route('receber.create'))->assertOk()->assertSee('Montar cronograma')->assertSee('Tipo de documento');
+        $this->actingAs($u)->get(route('receber.create'))->assertOk()->assertSee('Montar parcelas')->assertSee('Dados do recebimento');
         $this->post(route('receber.store'), [
             'cliente_id' => $cli->id, 'descricao' => 'Acordo teste', 'valor' => '20,00', 'vencimento' => '2026-12-10',
             'tipo_documento' => 'promissoria', 'documento' => 'NP-77', 'categoria' => 'acordo', 'emitido_em' => '2026-12-09',
             'parcelas' => [['vencimento' => '2026-12-10', 'valor' => '10,00'], ['vencimento' => '2027-01-11', 'valor' => '10,00']],
-        ])->assertRedirect(route('receber.index'))->assertSessionHas('ok', fn ($m) => str_contains($m, '2 parcelas'));
+        ])->assertRedirect()->assertSessionHas('ok', fn ($m) => str_contains($m, '2 parcelas'));
 
         $contas = \App\Support\Tenant::com($u->empresa_id, fn () => \App\Models\ContaReceber::orderBy('vencimento')->get());
         $this->assertSame([['1/2', 1000, '2026-12-10'], ['2/2', 1000, '2027-01-11']], $contas->map(fn ($c) => [$c->parcela, $c->valor_centavos, $c->vencimento->toDateString()])->all());
         $this->assertSame(['promissoria', 'NP-77', 'acordo', '2026-12-09'], [$contas[0]->tipo_documento, $contas[0]->documento, $contas[0]->categoria, $contas[0]->emitido_em->toDateString()]);
         $this->get(route('receber.index'))->assertOk()->assertSee('Acordo teste · 1/2 · doc. NP-77');
+
+        // Ficha da conta: dados do documento, aba de parcelas com as duas, e alteração enquanto aberta.
+        $this->assertSame($contas[0]->grupo, $contas[1]->grupo);
+        $this->get(route('receber.show', $contas[1]))->assertOk()->assertSee('Dados do documento')->assertSee('2027')->assertSee('Parcelas (2)')->assertSee('Cliente Parcelado Teste');
+        $this->put(route('receber.update', $contas[1]), ['descricao' => 'Acordo teste', 'valor' => '12,50', 'vencimento' => '2027-01-15'])->assertSessionHas('ok');
+        $this->assertSame([1250, '2027-01-15'], [$contas[1]->fresh()->valor_centavos, $contas[1]->fresh()->vencimento->toDateString()]);
 
         // À vista e já pago no Pix: entra recebida.
         $this->post(route('receber.store'), ['descricao' => 'Serviço pago', 'valor' => '50,00', 'vencimento' => today()->toDateString(), 'ja_recebido' => '1', 'forma_recebida' => 'pix'])
@@ -390,5 +396,7 @@ class EstoqueFinanceiroTest extends TestCase
         $this->actingAs($outro)->post(route('receber.store'), ['cliente_id' => $cli->id, 'descricao' => 'X', 'valor' => '20,00', 'vencimento' => '2026-12-10',
             'parcelas' => [['vencimento' => '2026-12-10', 'valor' => '10,00'], ['vencimento' => '2027-01-11', 'valor' => '10,00']]])->assertSessionHasErrors('cliente_id');
         $this->assertSame(0, \App\Support\Tenant::com($outro->empresa_id, fn () => \App\Models\ContaReceber::count()));
+        $this->get(route('receber.show', $contas[0]))->assertNotFound();
+        $this->put(route('receber.update', $contas[0]), ['descricao' => 'X', 'valor' => '1,00', 'vencimento' => '2027-01-15'])->assertNotFound();
     }
 }

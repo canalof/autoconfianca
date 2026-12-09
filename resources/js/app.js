@@ -542,6 +542,33 @@ document.querySelectorAll('[data-parcelar]').forEach((caixa) => {
     });
 });
 
+// Campo de busca que filtra as opções de um select grande (ex.: cliente) e escolhe a primeira que bate.
+document.querySelectorAll('[data-filtrar-select]').forEach((busca) => {
+    const select = busca.form?.querySelector(`select[name="${busca.dataset.filtrarSelect}"]`);
+    if (!select) return;
+    const tira = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const opcoes = [...select.options];
+    busca.addEventListener('input', () => {
+        const termo = tira(busca.value.trim());
+        let primeira = null;
+        opcoes.forEach((o) => {
+            const bate = !termo || !o.value || tira(o.text).includes(termo);
+            o.hidden = !bate;
+            if (bate && o.value && !primeira) primeira = o;
+        });
+        if (termo && primeira) select.value = primeira.value;
+    });
+});
+
+// Lançamento de conta a receber: "Conta recebida? Sim" exige a forma.
+document.querySelectorAll('[data-lancamento-receber]').forEach((form) => {
+    const forma = form.querySelector('[data-forma-recebida]');
+    const marcar = () => { forma.required = form.querySelector('[name=ja_recebido]:checked')?.value === '1'; };
+    form.querySelectorAll('[name=ja_recebido]').forEach((r) => r.addEventListener('change', marcar));
+    forma.addEventListener('change', () => { if (forma.value) form.querySelector('[name=ja_recebido][value="1"]').checked = true; marcar(); });
+    marcar();
+});
+
 // OS: abas (Peças e serviços, Pagamentos, Entrada...). Uma aba por vez, como no sistema antigo.
 const abasOs = document.querySelector('[data-abas-barra]');
 if (abasOs) {

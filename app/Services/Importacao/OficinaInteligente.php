@@ -11,6 +11,7 @@ use App\Models\HistoricoOsAnterior;
 use App\Models\Produto;
 use App\Models\Veiculo;
 use App\Support\Documento;
+use App\Support\LeitorExportacaoOi;
 use App\Support\LeitorXlsx;
 use App\Support\Placa;
 use Illuminate\Support\Str;
@@ -205,6 +206,9 @@ class OficinaInteligente
                     'placa' => Placa::normalizar($l['Placa'] ?? null), 'veiculo' => self::texto($l['Veículo'] ?? null, 80),
                     'responsavel' => self::texto($l['Responsável'] ?? null, 80), 'status' => self::texto($l['Status'] ?? null, 20), 'itens' => [],
                 ];
+                if (trim((string) ($l['Código'] ?? '')) === '' && trim((string) ($l['Descrição do Produto/Serviço'] ?? '')) === '') {
+                    continue; // OS sem itens (exportação nova): só o cabeçalho
+                }
                 $os[$n]['itens'][] = [
                     'codigo' => trim((string) ($l['Código'] ?? '')), 'descricao' => trim((string) ($l['Descrição do Produto/Serviço'] ?? '')),
                     'grupo' => trim((string) ($l['Grupo'] ?? '')), 'quantidade' => (float) ($l['Qtd'] ?? 0),
@@ -451,6 +455,86 @@ class OficinaInteligente
         $this->contasAReceber($mapa('Contas_a_Receber', $titulo + ['Cliente' => 'Cliente/Fornecedor', 'Valor (R$)' => 'Vl. a Receber', 'Vencimento' => 'Previsão', 'Data Recebimento' => 'Dt. Recbto']));
         $this->contasAPagar($mapa('Contas_a_Pagar', $titulo + ['Fornecedor' => 'Cliente/Fornecedor', 'Nº Documento' => 'Nº Doc.', 'Valor (R$)' => 'Vl. a Pagar',
             'Vencimento/Previsão' => 'Previsão', 'Data Pagamento' => 'Dt. Pgto', 'Valor Pago (R$)' => 'Vl. Pago']));
+    }
+
+    /**
+     * Pasta com a exportação do Oficina Inteligente (ExportacaoProduto_*.xls, ExportacaoCliente_*,
+     * ExportacaoFornecedor_*, ExportacaoOS_* + ExportacaoOSItem_*, ExportacaoContaReceber_*,
+     * ExportacaoContaPagar_*). Traduz as colunas para as dos relatórios e usa a mesma importação.
+     */
+    public function exportacao(string $pasta): void
+    {
+        $arquivo = function (string $prefixo) use ($pasta): ?string {
+            $achados = glob(rtrim($pasta, '/')."/*{$prefixo}*.xls") ?: [];
+            usort($achados, fn ($a, $b) => filemtime($b) <=> filemtime($a));
+
+            return $achados[0] ?? null;
+        };
+        $ler = fn (?string $f) => $f ? LeitorExportacaoOi::linhas($f) : [];
+        $traduzir = fn (iterable $linhas, array $de) => (function () use ($linhas, $de) {
+            foreach ($linhas as $l) {
+                $out = [];
+                foreach ($de as $novo => $velho) {
+                    $out[$novo] = $l[$velho] ?? null;
+                }
+                yield $out;
+            }
+        })();
+        $pessoa = ['Código' => 'Codigo', 'Nome/Fantasia' => 'Nome', 'Razão Social' => 'Razão Social', 'CPF/CNPJ' => 'CPF/CNPJ',
+            'RG/Inscrição Estadual' => 'RG/IE', 'Data de Nascimento' => 'Dt. Nascimento', 'Celular/WhatsApp' => 'Telefone 1',
+            'Telefone 1' => 'Telefone 2', 'Telefone 2' => 'Telefone 3', 'E-mail' => 'e-mail', 'CEP' => 'CEP', 'Logradouro' => 'Endereço',
+            'Bairro' => 'Bairro', 'Cidade' => 'Cidade', 'UF' => 'Estado', 'Observação' => 'Observação', 'Data de Cadastro' => 'Data Do Cadastro'];
+        $faltando = array_filter(['ExportacaoProduto', 'ExportacaoCliente', 'ExportacaoFornecedor', 'ExportacaoOS_', 'ExportacaoOSItem', 'ExportacaoContaReceber', 'ExportacaoContaPagar'], fn ($p) => ! $arquivo($p));
+        if ($faltando) {
+            $this->totais['arquivos_faltando'] = implode(', ', $faltando).' (essas partes não foram atualizadas)';
+        }
+
+        if ($f = $arquivo('ExportacaoProduto')) {
+            $this->produtos($traduzir($ler($f), ['Codigo' => 'Código do Produto', 'Descricao' => 'Descrição do Produto', 'Aplicacao' => 'Aplicação',
+                'NCM' => 'NCM', 'DescricaoDoGrupo' => 'Grupo do Produto', 'PrecoDeCusto' => 'Preço de Custo', 'PrecoDeCompra' => 'Preço de Compra',
+                'Marca' => 'Marca', 'Referencia' => 'Referência', 'CodigoDeBarra' => 'Código de Barra', 'Unidade' => 'Unidade',
+                'Endereco' => 'Endereço', 'PrecoDeVenda' => 'Preço de Venda', 'Ativo' => 'Ativo']));
+        }
+        if ($f = $arquivo('ExportacaoCliente')) {
+            $this->clientes($traduzir($ler($f), $pessoa));
+        }
+        if ($f = $arquivo('ExportacaoFornecedor')) {
+            $this->fornecedores($traduzir($ler($f), $pessoa));
+        }
+        if (($f = $arquivo('ExportacaoOS_')) && ($fi = $arquivo('ExportacaoOSItem'))) {
+            $itens = [];
+            foreach ($ler($fi) as $i) {
+                $itens[(int) ($i['Código da OS'] ?? 0)][] = $i;
+            }
+            $linhas = (function () use ($ler, $f, $itens) {
+                foreach ($ler($f) as $o) {
+                    $n = (int) ($o['Código da OS'] ?? 0);
+                    $cab = ['OS' => $n, 'Data OS' => $o['Data da OS'] ?? null, 'Cliente' => $o['Cliente'] ?? '', 'Placa' => $o['Placa'] ?? '',
+                        'Veículo' => $o['Veículo'] ?? '', 'Responsável' => $o['Responsável'] ?? '', 'Status' => $o['Status da OS'] ?? ''];
+                    if (empty($itens[$n])) {
+                        yield $cab;
+
+                        continue;
+                    }
+                    foreach ($itens[$n] as $i) {
+                        $unit = self::centavos($i['Preço de Venda'] ?? null);
+                        $qtd = (float) str_replace(',', '.', (string) ($i['Quantidade'] ?? '0'));
+                        yield $cab + ['Código' => $i['Código do Produto/Serviço'] ?? '', 'Descrição do Produto/Serviço' => $i['Descrição do Produto/Serviço'] ?? '',
+                            'Qtd' => $qtd, 'RS Venda Unitário' => $unit / 100, 'R$ Total' => round($unit * $qtd) / 100];
+                    }
+                }
+            })();
+            $this->ordensDeServico([], $linhas);
+        }
+        $titulo = ['Código do Título' => 'Codigo', 'Parcela' => 'Parcela', 'Descrição' => 'Descrição da Conta', 'Plano de Conta' => 'Descrição Plano de Conta', 'Status' => 'Status'];
+        if ($f = $arquivo('ExportacaoContaReceber')) {
+            $this->contasAReceber($traduzir($ler($f), $titulo + ['Cliente' => 'Nome do Cliente', 'Valor (R$)' => 'Valor do Documento',
+                'Vencimento' => 'Dt. de Vencimento', 'Data Recebimento' => 'Data de Recebimento']));
+        }
+        if ($f = $arquivo('ExportacaoContaPagar')) {
+            $this->contasAPagar($traduzir($ler($f), $titulo + ['Fornecedor' => 'Nome do Fornecedor', 'Nº Documento' => 'Nº do Documento',
+                'Valor (R$)' => 'Valor do Documento', 'Vencimento/Previsão' => 'Dt. de Vencimento', 'Data Pagamento' => 'Data de Pagamento', 'Valor Pago (R$)' => 'Valor Pago']));
+        }
     }
 
     private function documento(string $tipo, string $codigo, string $nome, ?string $doc): ?string
