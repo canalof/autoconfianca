@@ -56,6 +56,15 @@ class Agendamento extends Model
             || ($a['fone'] && $a['fone'] === $b['fone']);
     }
 
+    /** Mesmo cliente no mesmo dia: contato igual ou o mesmo nome completo. */
+    public function pareceMesmo(self $outro): bool
+    {
+        $nome = fn ($n) => mb_strtolower(preg_replace('/\s+/', ' ', trim(\Illuminate\Support\Str::ascii((string) $n))));
+
+        return static::mesmoContato($this->contato(), $outro->contato())
+            || ($nome($this->nome) !== '' && str_contains($nome($this->nome), ' ') && $nome($this->nome) === $nome($outro->nome));
+    }
+
     public function contato(): array
     {
         return static::chaveContato($this->cliente_id, $this->placa ?: $this->veiculo?->placa, $this->telefone ?: ($this->cliente?->whatsapp ?: $this->cliente?->telefone));

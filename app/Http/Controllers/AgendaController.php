@@ -44,12 +44,26 @@ class AgendaController extends Controller
             }
         }
 
+        $porDia = Agendamento::with(['veiculo', 'cliente'])->whereBetween('inicio', [$inicio, $fim])->orderBy('inicio')->get()
+            ->groupBy(fn ($a) => $a->inicio->toDateString());
+        // Mesmo cliente duas vezes no dia: marca o que sobra (o que não chegou/confirmou) como duplicado.
+        $duplicados = [];
+        $peso = ['chegou' => 0, 'confirmado' => 1, 'agendado' => 2, 'proposto' => 3];
+        foreach ($porDia as $lista) {
+            $validos = $lista->whereNotIn('status', ['cancelado', 'faltou'])->sortBy(fn ($a) => [$peso[$a->status] ?? 9, $a->id])->values();
+            foreach ($validos as $i => $a) {
+                if (! isset($duplicados[$a->id]) && $validos->slice(0, $i)->contains(fn ($b) => ! isset($duplicados[$b->id]) && $b->pareceMesmo($a))) {
+                    $duplicados[$a->id] = true;
+                }
+            }
+        }
+
         return view('agenda.index', [
             'inicio' => $inicio,
+            'duplicados' => $duplicados,
             'jaAgendado' => $jaAgendado,
             'dias' => collect(range(0, 5))->map(fn ($i) => $inicio->copy()->addDays($i)),
-            'porDia' => Agendamento::with(['veiculo', 'cliente'])->whereBetween('inicio', [$inicio, $fim])->orderBy('inicio')->get()
-                ->groupBy(fn ($a) => $a->inicio->toDateString()),
+            'porDia' => $porDia,
             'extras' => $this->extrasDaSemana($inicio, $fim),
             'novo' => $this->novo($request),
             'solicitacoes' => $solicitacoes,
@@ -213,8 +227,9 @@ class AgendaController extends Controller
             $this->verificarLotacao($request, $dados);
             $chave = Agendamento::chaveContato($dados['cliente_id'] ?? null, $dados['placa'] ?? null, $dados['telefone'] ?? null);
             $inicio = Carbon::parse($dados['inicio']);
+            $novo = new Agendamento($dados);
             $repetido = Agendamento::with('cliente')->valendo()->whereBetween('inicio', [$inicio->copy()->startOfDay(), $inicio->copy()->endOfDay()])->get()
-                ->first(fn ($a) => Agendamento::mesmoContato($a->contato(), $chave));
+                ->first(fn ($a) => Agendamento::mesmoContato($a->contato(), $chave) || $a->pareceMesmo($novo));
             if ($repetido && ! $request->boolean('repetir')) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
                     'inicio' => $repetido->nome.' já tem horário neste dia: '.$repetido->inicio->format('H:i').' ('.$repetido->servico.'). Para marcar outro mesmo assim, marque "Agendar outro horário mesmo assim".',

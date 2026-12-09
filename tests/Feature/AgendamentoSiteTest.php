@@ -199,4 +199,21 @@ class AgendamentoSiteTest extends TestCase
         $this->actingAs($outro)->post(route('agenda.solicitacoes.responder', $pedido), ['decisao' => 'ja_agendado', 'agendamento_id' => $horario->id])
             ->assertNotFound();
     }
+
+    public function test_calendario_marca_duplicado_do_mesmo_cliente_no_dia_e_deixa_cancelar(): void
+    {
+        $dono = $this->oficina(false);
+        $dia = $this->terca();
+        [$chegou, $proposto, $outro] = Tenant::com($dono->empresa_id, fn () => [
+            Agendamento::create(['nome' => 'Cliente Teste Silva', 'servico' => 'Troca de óleo', 'inicio' => $dia->copy()->setTime(8, 0), 'duracao_minutos' => 60, 'status' => 'chegou']),
+            Agendamento::create(['nome' => 'CLIENTE TESTE SILVA', 'placa' => 'ABC1D23', 'servico' => 'Troca de óleo', 'inicio' => $dia->copy()->setTime(8, 0), 'duracao_minutos' => 60, 'status' => 'proposto']),
+            Agendamento::create(['nome' => 'Outra Pessoa Teste', 'servico' => 'Freio', 'inicio' => $dia->copy()->setTime(10, 0), 'duracao_minutos' => 60, 'status' => 'agendado']),
+        ]);
+        $this->flushHeaders();
+        $this->actingAs($dono)->get('/agenda?semana='.$dia->toDateString())->assertOk()
+            ->assertSee('Parece duplicado')->assertSee('2 agendamento(s)');
+        $this->put(route('agenda.update', $proposto), ['status' => 'cancelado'])->assertRedirect();
+        $this->assertSame('cancelado', $proposto->fresh()->status);
+        $this->get('/agenda?semana='.$dia->toDateString())->assertDontSee('Parece duplicado');
+    }
 }

@@ -101,7 +101,7 @@
                     <div class="mb-2 flex items-center justify-between gap-2 px-1">
                         <div>
                             <h3 class="text-[15px]">{{ ucfirst($dia->translatedFormat('D d/m')) }}</h3>
-                            <p class="text-xs text-suave">{{ $lista->whereIn('status', ['agendado', 'confirmado', 'chegou'])->count() }} agendamento(s)</p>
+                            <p class="text-xs text-suave">{{ $lista->whereIn('status', ['agendado', 'confirmado', 'chegou', 'proposto'])->reject(fn ($a) => isset($duplicados[$a->id]))->count() }} agendamento(s)</p>
                         </div>
                         @if ($dia->isToday())<span class="rotulo border-sinal">Hoje</span>@endif
                     </div>
@@ -115,6 +115,11 @@
                                 <div class="mt-1 truncate font-medium">{{ $a->nome }}</div>
                                 <div class="truncate text-suave">{{ $a->servico }}</div>
                                 <div class="mt-1 text-xs text-suave">{{ Agendamento::STATUS[$a->status] }}</div>
+                                @if (isset($duplicados[$a->id]))
+                                    <div class="mt-1.5 rounded border border-[#f0d58a] bg-[#fff7df] px-2 py-1 text-xs"><strong>Parece duplicado:</strong> o mesmo cliente tem outro horário neste dia.
+                                        @can('agenda.editar')<form method="post" action="{{ route('agenda.update', $a) }}" class="mt-1" data-confirmar="Cancelar este horário duplicado?">@csrf @method('put')<input type="hidden" name="status" value="cancelado"><button class="rounded border border-linha bg-white px-1.5 py-0.5 font-semibold hover:border-erro">Cancelar duplicado</button></form>@endcan
+                                    </div>
+                                @endif
                                 @can('agenda.editar')
                                     <div class="mt-2 flex flex-wrap gap-1">
                                         @if (in_array($a->status, ['agendado', 'confirmado']))
