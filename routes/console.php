@@ -558,7 +558,7 @@ Artisan::command('autoconfianca:importar-estoque {arquivo} {--ok= : quantidade p
         return 1;
     }
     $itens = \App\Services\Importacao\PlanilhaEstoque::ler($arquivo);
-    $this->info(count($itens).' itens lidos da planilha para '.$empresa->nome.'.');
+    $this->info(count($itens).' itens lidos da planilha para '.($empresa->nome_fantasia ?: $empresa->razao_social).'.');
     $ok = $this->option('ok') !== null ? (float) str_replace(',', '.', $this->option('ok')) : null;
 
     \Illuminate\Support\Facades\DB::beginTransaction();
