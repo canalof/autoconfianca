@@ -7,7 +7,7 @@
         'Funcionários' => ['Equipe' => ['usuarios.index','comissoes.index']],
         'Marketing' => ['Relacionamento' => ['pos-venda.index','whatsapp.index']],
         'Resultados' => ['Relatórios' => ['relatorio.index','dre.index','relatorios.index']],
-        'Ajustes' => ['Configurações' => ['empresa.edit','cnh.integracoes.index','mensalidade.index']],
+        'Ajustes' => ['Configurações' => ['tema', 'empresa.edit','cnh.integracoes.index','mensalidade.index']],
     ];
 @endphp
 <header class="tc-header hidden lg:flex">

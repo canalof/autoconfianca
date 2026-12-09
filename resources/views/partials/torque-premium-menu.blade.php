@@ -7,7 +7,7 @@
         'Funcionários' => ['Equipe' => ['usuarios.index','comissoes.index']],
         'Marketing' => ['Relacionamento' => ['pos-venda.index','whatsapp.index']],
         'Resultados' => ['Relatórios' => ['relatorio.index','dre.index','relatorios.index']],
-        'Ajustes' => ['Configurações' => ['empresa.edit','cnh.integracoes.index','mensalidade.index']],
+        'Ajustes' => ['Configurações' => ['tema', 'empresa.edit','cnh.integracoes.index','mensalidade.index']],
     ];
     $usadas = collect($grupos)->flatMap(fn ($g) => collect($g)->flatten())->all();
     $grupos['Ajustes']['Outros acessos'] = $todos->keys()->reject(fn ($r) => in_array($r, $usadas) || $r === 'painel')->all();

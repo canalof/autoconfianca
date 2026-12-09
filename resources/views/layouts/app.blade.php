@@ -29,6 +29,7 @@
     ];
     $ajustes = [
         ['empresa.edit', 'Empresa e módulos', 'M4 21V5l8-2 8 2v16M9 21v-4h6v4M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01', 'empresa.configurar', null],
+        ['tema', 'Tema da tela', 'M12 3a9 9 0 1 0 9 9c0-1.7-1.3-3-3-3h-1.5a1.5 1.5 0 0 1 0-3H18a3 3 0 0 0 0-6zM7.5 10.5h.01M10.5 7.5h.01M14.5 7.5h.01', null, null],
         ['formas.index', 'Formas de pagamento', 'M3 7h18v12H3zM3 11h18M7 15h4', 'empresa.configurar', null],
         ['usuarios.index', 'Usuários', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 0 0 0-6M21 20c0-2-1.5-4-4-4.7', 'usuarios.gerenciar', null],
         ['cnh.integracoes.index', 'Integrações de CNH', 'M8 12h8M10 8l2-2a4 4 0 0 1 6 6l-2 2M14 16l-2 2a4 4 0 0 1-6-6l2-2', 'empresa.configurar', 'condutores'],
@@ -173,6 +174,7 @@
                 @if ($areaAtual === 'locadora')
                     @can('locacao.editar')<a href="{{ route('locacao.novo') }}" class="btn-primario btn-sm py-2"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo contrato</a>@endcan
                 @else
+                    <a href="{{ route('tema') }}" class="btn btn-sm py-2" title="Trocar o tema da tela"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-1.7-1.3-3-3-3h-1.5a1.5 1.5 0 0 1 0-3H18a3 3 0 0 0 0-6zM7.5 10.5h.01M10.5 7.5h.01M14.5 7.5h.01"/></svg>Tema</a>
                     @can('os.editar')
                         <form method="post" action="{{ route('os.balcao') }}">@csrf<button class="btn btn-sm py-2"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8"/></svg>Venda balcão</button></form>
                         <a href="{{ route('recepcao') }}" class="btn-primario btn-sm py-2"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Receber carro</a>
