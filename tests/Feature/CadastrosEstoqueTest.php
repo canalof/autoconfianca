@@ -288,4 +288,19 @@ class CadastrosEstoqueTest extends TestCase
         $this->actingAs($mec)->get('/exportar/clientes')->assertForbidden();
         $this->get('/clientes')->assertOk()->assertDontSee('/exportar/clientes');
     }
+
+    public function test_produto_parecido_ou_com_erro_avisa_no_alto_que_nao_foi_salvo(): void
+    {
+        $u = $this->novaEmpresa();
+        $this->actingAs($u)->post('/produtos', ['nome' => 'Filtro de óleo', 'unidade' => 'UN'])->assertRedirect();
+        $this->from('/produtos/create')->post('/produtos', ['nome' => 'FILTRO DE OLEO', 'unidade' => 'UN'])->assertSessionHas('duplicados');
+        $this->get('/produtos/create')->assertSee('Ainda não foi salvo.')->assertSee('É outro cadastro, salvar mesmo assim')->assertSee('data-ir-erro', false);
+
+        $this->from('/produtos/create')->followingRedirects()->post('/produtos', ['nome' => '', 'unidade' => 'UN'])
+            ->assertSee('Ainda não foi salvo.')->assertSee('Corrija o campo marcado');
+
+        // Outra oficina: o mesmo nome não é parecido com nada
+        $outro = $this->novaEmpresa('Outra');
+        $this->actingAs($outro)->post('/produtos', ['nome' => 'Filtro de óleo', 'unidade' => 'UN'])->assertSessionMissing('duplicados');
+    }
 }

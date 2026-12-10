@@ -670,3 +670,11 @@ document.addEventListener('keydown', (e) => {
         busca.select();
     }
 });
+
+// Formulário voltou sem salvar: leva a pessoa até o aviso e põe o cursor no primeiro campo com problema.
+document.addEventListener('DOMContentLoaded', () => {
+    if (!document.querySelector('[data-ir-erro]')) return;
+    const alvo = document.querySelector('.input-erro, [aria-invalid="true"]') || document.querySelector('[name="confirmar_duplicado"]');
+    (document.querySelector('[data-ir-erro]')).scrollIntoView({ block: 'start' });
+    if (alvo) setTimeout(() => { alvo.scrollIntoView({ block: 'center' }); alvo.focus({ preventScroll: true }); }, 50);
+});

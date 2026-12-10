@@ -13,3 +13,18 @@
         <span>{{ session('erro') }}</span>
     </div>
 @endif
+@if ($errors->any() || session('duplicados'))
+    {{-- Formulário voltou sem salvar: avisa no alto e leva até o primeiro ponto a corrigir (app.js, data-ir-erro). --}}
+    <div class="mb-5 flex items-start gap-3 rounded-xl border border-[#ecc3bf] bg-[#fcf0ef] px-4 py-3 text-[15px] text-[#8c241d]" role="alert" data-ir-erro>
+        <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+        <div>
+            <strong>Ainda não foi salvo.</strong>
+            @if (session('duplicados'))
+                Já existe um cadastro parecido (aviso amarelo abaixo). Se for outro, marque <strong>"É outro cadastro, salvar mesmo assim"</strong> e salve de novo.
+            @else
+                Corrija {{ $errors->count() === 1 ? 'o campo marcado' : 'os campos marcados' }} em vermelho e salve de novo:
+                <ul class="mt-1 list-disc pl-5">@foreach (collect($errors->all())->unique()->take(5) as $m)<li>{{ $m }}</li>@endforeach</ul>
+            @endif
+        </div>
+    </div>
+@endif
