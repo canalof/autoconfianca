@@ -85,4 +85,27 @@ class FormasPagamentoTest extends TestCase
         $mec = $this->usuarioNaMesmaEmpresa($dono, Perfil::Mecanico);
         $this->actingAs($mec)->get('/formas-pagamento')->assertForbidden();
     }
+
+    public function test_os_reaberta_recebe_no_credito_parcelado_e_entrega(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        $this->actingAs($dono)->post('/formas-pagamento', ['nome' => 'Mercado Pago = Mastercard (Crédito)', 'tipo' => 'credito', 'dias_para_receber' => 30, 'parcelas_mensais' => 1])->assertSessionHasNoErrors();
+        $mc = Tenant::com($dono->empresa_id, fn () => FormaPagamento::where('tipo', 'credito')->first());
+        $os = $this->osAberta($dono, 362960);
+        $this->post("/os/{$os->id}/receber", ['pagamentos' => [['forma' => 'aberto', 'valor' => '3.629,60']], 'entregar' => 1])->assertSessionHasNoErrors();
+        $this->post("/os/{$os->id}/acao/ajustar", ['motivo' => 'Cliente vai pagar no cartão'])->assertSessionHas('ok');
+        $this->post("/os/{$os->id}/receber", ['pagamentos' => [['forma' => 'f:'.$mc->id, 'valor' => '3.629,60', 'parcelas' => 10]], 'entregar' => 1])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(StatusOs::Entregue, Tenant::com($dono->empresa_id, fn () => $os->fresh()->status));
+        // O texto da parcela cabe na coluna (no MySQL, parcela(10) derrubava "10x no cartão")
+        $this->assertGreaterThanOrEqual(mb_strlen('24x no cartão'), $this->tamanhoColuna('contas_receber', 'parcela'));
+    }
+
+    private function tamanhoColuna(string $tabela, string $coluna): int
+    {
+        $sql = \Illuminate\Support\Facades\DB::selectOne("select sql from sqlite_master where type = 'table' and name = ?", [$tabela])->sql;
+        preg_match('/"'.$coluna.'" varchar(?:\((\d+)\))?/', $sql, $m);
+
+        return isset($m[1]) ? (int) $m[1] : PHP_INT_MAX;
+    }
 }

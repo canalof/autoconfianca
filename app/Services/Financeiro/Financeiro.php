@@ -117,7 +117,7 @@ class Financeiro
                 if (in_array($forma, self::IMEDIATAS, true)) {
                     $conta = ContaReceber::create([
                         'cliente_id' => $os->cliente_id, 'ordem_servico_id' => $os->id, 'descricao' => $desc,
-                        'parcela' => $forma === 'credito' && ($l['parcelas'] ?? 1) > 1 ? $l['parcelas'].'x no cartão' : null,
+                        'parcela' => $forma === 'credito' && ($l['parcelas'] ?? 1) > 1 ? ((int) $l['parcelas']).'x no cartão' : null,
                         'valor_centavos' => $l['valor'], 'vencimento' => today(), 'forma' => $forma, 'forma_pagamento_id' => $fp,
                         'status' => 'recebida', 'recebido_em' => now(), 'forma_recebida' => $forma,
                     ]);
