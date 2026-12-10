@@ -469,10 +469,10 @@
                 <section class="card card-corpo" data-aba="pagamentos">
                     <h2 class="mb-3">Pagamento</h2>
                     <ul class="space-y-1 text-[15px]">
-                        @foreach ($os->contasReceber as $cr)
-                            <li class="flex flex-wrap justify-between gap-3">
+                        @foreach ($os->contasReceber->sortBy(fn ($c) => in_array($c->status, ['estornada', 'cancelada'], true)) as $cr)
+                            <li @class(['flex flex-wrap justify-between gap-3', 'text-suave line-through' => in_array($cr->status, ['estornada', 'cancelada'], true)])>
                                 <span>{{ $cr->nomeForma() }}{{ $cr->parcela ? ' · '.$cr->parcela : '' }}</span>
-                                <span>{{ Dinheiro::formatar($cr->valor_centavos) }} · @if($cr->status === 'recebida')<span class="text-ok">recebido</span>@else<span @class(['text-erro' => $cr->vencida(), 'text-sinal-escuro' => ! $cr->vencida()])>vence {{ $cr->vencimento->format('d/m/Y') }}</span>@endif</span>
+                                <span>{{ Dinheiro::formatar($cr->valor_centavos) }} · @if(in_array($cr->status, ['estornada', 'cancelada'], true))<span class="no-underline">{{ $cr->status === 'estornada' ? 'estornado' : 'cancelado' }}</span>@elseif($cr->status === 'recebida')<span class="text-ok">recebido</span>@else<span @class(['text-erro' => $cr->vencida(), 'text-sinal-escuro' => ! $cr->vencida()])>vence {{ $cr->vencimento->format('d/m/Y') }}</span>@endif</span>
                             </li>
                         @endforeach
                     </ul>

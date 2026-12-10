@@ -431,6 +431,17 @@ class OrdemServicoTest extends TestCase
         $this->assertSame(StatusOs::EmServico, $os->status);
         $this->assertNull($os->recebido_em);
         $this->assertNull($os->entregue_em);
-        $this->assertSame(0, $os->contasReceber()->where('status', 'recebida')->count());
+        $contas = fn () => Tenant::com($u->empresa_id, fn () => $os->contasReceber()->get());
+        $this->assertSame(['estornada'], $contas()->pluck('status')->all());
+
+        // Arruma o valor e recebe de novo: o estornado não trava o desconto nem conta duas vezes
+        $this->put("/os/{$os->id}/desconto", ['desconto' => '10,00'])->assertSessionMissing('erro');
+        $this->post("/os/{$os->id}/acao/concluir");
+        $this->post("/os/{$os->id}/receber", ['pagamentos' => [['forma' => 'pix', 'valor' => '80,00']], 'entregar' => 1])->assertSessionHasNoErrors();
+        $os = $this->recarregar($os);
+        $this->assertSame(StatusOs::Entregue, $os->status);
+        $this->assertSame(8000, (int) $contas()->where('status', 'recebida')->sum('valor_centavos'));
+        $this->assertSame(['estornada', 'recebida'], $contas()->sortBy('id')->pluck('status')->values()->all());
+        $this->get("/os/{$os->id}")->assertSee('estornado');
     }
 }

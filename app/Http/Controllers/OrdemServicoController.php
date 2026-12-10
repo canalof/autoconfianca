@@ -268,7 +268,7 @@ class OrdemServicoController extends Controller
             DB::transaction(function () use ($os, $novoDesconto) {
                 $atual = OrdemServico::whereKey($os->id)->lockForUpdate()->firstOrFail();
                 abort_unless($atual->status->aceitaItens() || $atual->status === StatusOs::Pronta, 403);
-                if ($atual->recebido_em !== null || $atual->contasReceber()->exists()) {
+                if ($atual->recebido_em !== null || $atual->cobrancasValendo()->exists()) {
                     throw new DomainException('Não é possível alterar o desconto após registrar cobrança ou recebimento da OS.');
                 }
                 $atual->desconto_centavos = $novoDesconto;
@@ -398,7 +398,7 @@ class OrdemServicoController extends Controller
         $os->load(['veiculo', 'cliente', 'consultor', 'mecanico', 'itens']);
 
         // Recebimento de OS é sempre da área oficina (mesmo se a pessoa estiver na locadora).
-        $pagamentos = \App\Support\Area::com(\App\Support\Area::OFICINA, fn () => $os->contasReceber()->get());
+        $pagamentos = \App\Support\Area::com(\App\Support\Area::OFICINA, fn () => $os->cobrancasValendo()->get());
 
         return view('os.imprimir', ['os' => $os, 'empresa' => auth()->user()->empresa, 'loja' => auth()->user()->loja, 'pagamentos' => $pagamentos]);
     }

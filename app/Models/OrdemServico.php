@@ -174,6 +174,12 @@ class OrdemServico extends Model
         return $this->hasMany(ContaReceber::class)->orderBy('vencimento');
     }
 
+    /** Cobranças que valem (em aberto ou recebidas): estornadas e canceladas ficam fora. */
+    public function cobrancasValendo(): HasMany
+    {
+        return $this->contasReceber()->whereIn('status', ['aberta', 'recebida']);
+    }
+
     public function notas(): HasMany
     {
         return $this->hasMany(NotaFiscal::class)->orderByDesc('id');
@@ -491,7 +497,7 @@ class OrdemServico extends Model
                 $atual->reabrir('para ajuste: '.$motivo);
                 $atual->refresh();
             }
-            if ($atual->recebido_em !== null || $atual->contasReceber()->whereIn('status', ['aberta', 'recebida'])->exists()) {
+            if ($atual->recebido_em !== null || $atual->cobrancasValendo()->exists()) {
                 $atual->estornarRecebimentos('Reaberta para ajuste: '.$motivo);
                 $atual->recebido_em = null;
             }
@@ -565,7 +571,7 @@ class OrdemServico extends Model
         DB::transaction(function () use ($motivo) {
             $atual = self::whereKey($this->getKey())->lockForUpdate()->firstOrFail();
             $atual->exigir([StatusOs::Orcamento, StatusOs::Aguardando, StatusOs::Aprovada, StatusOs::EmServico, StatusOs::Pronta], 'Esta OS já foi encerrada.');
-            if ($atual->recebido_em !== null || $atual->contasReceber()->exists()) {
+            if ($atual->recebido_em !== null || $atual->cobrancasValendo()->exists()) {
                 throw new DomainException('Esta OS já possui cobrança ou recebimento. Regularize os títulos e estornos antes de cancelar.');
             }
             $atual->mudar(StatusOs::Cancelada, 'OS cancelada: '.$motivo, [
