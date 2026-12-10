@@ -8,6 +8,7 @@
         <a class="btn btn-sm" href="#pedidos">Pedidos de agendamento</a>
         <a class="btn btn-sm" href="#area-cliente">Área do cliente</a>
         <a class="btn btn-sm" href="#atendimento">Atendimento</a>
+        <a class="btn btn-sm" href="#corrigir-os">Corrigir OS ou pagamento</a>
         <a class="btn btn-sm" href="#caixa">Caixa</a>
         <a class="btn btn-sm" href="#produtos">Produtos e estoque</a>
         <a class="btn btn-sm" href="#bancos">Bancos</a>
@@ -111,6 +112,21 @@
             <p class="mt-2">Na retirada, use o botão <strong>Retirada</strong> na OS para registrar o condutor e a autorização antes de entregar o veículo.</p>
             <p class="mt-2">Para compartilhar o acompanhamento, clique em <strong>Portal do cliente</strong> na OS ou na ficha em <strong>Clientes</strong>. Clique em <strong>Criar link do portal</strong> e copie ou envie o link pelo WhatsApp, quando disponível. O cliente abre o link sem senha para ver os veículos, o andamento, os orçamentos disponíveis, as garantias e as próximas revisões. Envie apenas ao titular e use <strong>Desativar</strong> se precisar revogar o acesso.</p>
             @can('caixa.operar')<a class="btn btn-sm mt-3" href="{{ route('caixa.index') }}">Abrir Caixa</a>@endcan
+        </li>
+        <li id="corrigir-os" class="card card-corpo">
+            <h2>Corrigir uma OS fechada ou cancelar um pagamento</h2>
+            <p class="mt-2"><strong>Faltou uma peça, o valor ficou errado ou precisa mudar o desconto:</strong> abra a OS e clique em <strong>Reabrir para ajustar</strong> (fica ao lado de Entregar carro ou embaixo de "Entregue em"). Escreva o que precisa arrumar e clique em <strong>Reabrir O.S.</strong></p>
+            <ul class="mt-2 list-disc space-y-1 pl-5">
+                <li>A OS volta para <strong>Em aberto</strong> e aceita itens de novo.</li>
+                <li>Se já tinha sido paga, o pagamento é estornado sozinho: aparece riscado na aba <strong>Pagamentos</strong> e o caixa registra a saída. Pagamento em aberto (a receber) só é cancelado, sem mexer no caixa.</li>
+                <li>Se o carro já tinha sido entregue, as peças voltam ao estoque e as comissões ainda não pagas saem.</li>
+                <li>Depois é só arrumar, clicar em <strong>Fechar O.S.</strong> e receber de novo com o valor certo.</li>
+            </ul>
+            <p class="mt-2"><strong>Só cancelar um pagamento, sem mexer na OS:</strong> em <strong>Financeiro → Contas a receber</strong>, abra a conta. Se está em aberto, use <strong>Cancelar</strong>. Se já foi recebida, use <strong>Estornar recebimento</strong> e escreva o motivo: o caixa registra a saída.</p>
+            <p class="mt-2"><strong>Quem pode:</strong> reabrir a OS, Dono, Gerente e Consultor. Estornar ou cancelar no financeiro, Dono, Gerente e Caixa.</p>
+            <p class="mt-2"><strong>Quando não deixa:</strong> OS com nota fiscal emitida (cancele a nota antes) ou com comissão já paga. Para devolver dinheiro em espécie, o caixa precisa estar aberto e ter esse valor; se não tiver, o recebimento é anulado e fica anotado no histórico da OS.</p>
+            <p class="mt-2">No caixa aparecem três linhas: o recebimento antigo, o estorno dele e o recebimento novo. O saldo fica só com o valor certo. Tudo fica no histórico da OS com quem fez, quando e por quê.</p>
+            <p class="mt-2"><strong>Garantia:</strong> toda OS sai com 6 meses (180 dias), contados da entrega. Para outro prazo, mude em <strong>Editar</strong>, no campo Garantia (dias).</p>
         </li>
         <li id="mobilidade" class="card card-corpo">
             <h2>Condutores, CNH e retirada</h2>
