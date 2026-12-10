@@ -28,6 +28,7 @@ class PendenciasHoje
         $nReceberHoje = $receberHoje ? (clone $receberHoje)->count() : 0;
         $pedidos = $u->can('agenda.ver') ? AgendaSolicitacao::where('status', 'pendente')->count() : 0;
         $atrasadas = $d['atrasadas'] ?? collect();
+        $semZap = $u->can('clientes.editar') ? self::clientesSemWhatsapp() : collect();
 
         return collect([
             $u->can('agenda.ver') && ($d['whatsappEstado'] ?? null) && $d['whatsappEstado'] !== 'open'
@@ -38,6 +39,10 @@ class PendenciasHoje
                 ? ['caixa', 'alerta', 'O caixa está fechado', 'Abra para receber em dinheiro', route('caixa.index'), 'Abrir'] : null,
             $u->can('agenda.ver') && ($d['pedidosRemarcar'] ?? 0)
                 ? ['zap', 'alerta', $plural($d['pedidosRemarcar'], '1 cliente quer remarcar', 'clientes querem remarcar'), 'Pedido recebido pelo WhatsApp', route('whatsapp.index'), 'Ver'] : null,
+            $semZap->isNotEmpty()
+                ? ['zap', 'alerta', $semZap->count() === 1 ? '1 cliente com número sem WhatsApp' : $semZap->count().' clientes com número sem WhatsApp',
+                    'Os avisos não chegam: corrija o celular no cadastro · '.$semZap->take(3)->pluck('nome')->join(', '),
+                    $semZap->count() === 1 ? route('clientes.edit', $semZap->first()) : route('whatsapp.index'), 'Corrigir'] : null,
             $pedidos
                 ? ['agenda', 'alerta', $plural($pedidos, '1 pedido de agendamento sem resposta', 'pedidos de agendamento sem resposta'), 'Do site, da área do cliente ou do WhatsApp', route('agenda.index').'#pedidos', 'Responder'] : null,
             $prontas->isNotEmpty()
@@ -61,5 +66,21 @@ class PendenciasHoje
             $u->can('clientes.ver') && ($d['aniversariosHoje'] ?? collect())->isNotEmpty()
                 ? ['bolo', 'marca', $d['aniversariosHoje']->count() === 1 ? 'Aniversário de '.$d['aniversariosHoje']->first()->nome : $d['aniversariosHoje']->count().' aniversariantes hoje', $d['aniversariosHoje']->pluck('nome')->join(', '), route('agenda.index'), 'Parabéns'] : null,
         ])->filter()->values();
+    }
+
+    /** Clientes cujo celular a Evolution recusou nos últimos 30 dias (e que ainda estão com o mesmo número). */
+    private static function clientesSemWhatsapp(): Collection
+    {
+        $falhas = \App\Models\MensagemWhatsapp::where('status', 'falhou')->where('created_at', '>', now()->subDays(30))
+            ->where(fn ($q) => $q->where('erro', \App\Services\WhatsApp\WhatsApp::SEM_WHATSAPP)->orWhere(fn ($w) => $w->where('erro', 'like', 'HTTP 400%')->where('tentativas', '>=', 3)))
+            ->whereNotNull('referencia_id')->latest('id')->limit(50)->get(['tipo', 'referencia_id', 'destino']);
+        $modelos = ['lembrete' => \App\Models\Lembrete::class, 'pos_venda' => OrdemServico::class, 'agenda_vespera' => \App\Models\Agendamento::class,
+            'cobranca_vencimento' => ContaReceber::class, 'cobranca_atraso' => ContaReceber::class];
+
+        return $falhas->map(function ($m) use ($modelos) {
+            $cliente = isset($modelos[$m->tipo]) ? $modelos[$m->tipo]::with('cliente')->find($m->referencia_id)?->cliente : null;
+
+            return $cliente && \App\Services\WhatsApp\WhatsApp::numero($cliente->whatsapp ?: $cliente->telefone) === $m->destino ? $cliente : null;
+        })->filter()->unique('id')->values();
     }
 }

@@ -60,7 +60,7 @@ class WhatsApp
     public function enviar(Empresa $empresa, ?string $telefone, string $texto, string $tipo = 'outro', ?int $referencia = null): bool
     {
         $numero = self::numero($telefone);
-        if (! $numero || ! $this->disponivel($empresa)) {
+        if (! $numero || ! $this->disponivel($empresa) || self::semWhatsapp($numero)) {
             return false;
         }
         $msg = MensagemWhatsapp::create([
@@ -68,6 +68,19 @@ class WhatsApp
         ]);
 
         return $this->tentar($empresa, $msg);
+    }
+
+    public const SEM_WHATSAPP = 'Número sem WhatsApp';
+
+    /**
+     * Número que a Evolution recusou nos últimos 60 dias (sem WhatsApp, ou 400 repetido): não tenta de novo todo dia.
+     * Corrigido o telefone no cadastro, o número muda e volta a enviar.
+     */
+    public static function semWhatsapp(string $numero): bool
+    {
+        return MensagemWhatsapp::where('destino', $numero)->where('status', 'falhou')->where('created_at', '>', now()->subDays(60))
+            ->where(fn ($q) => $q->where('erro', self::SEM_WHATSAPP)->orWhere(fn ($w) => $w->where('erro', 'like', 'HTTP 400%')->where('tentativas', '>=', 3)))
+            ->exists();
     }
 
     /**
@@ -99,7 +112,7 @@ class WhatsApp
     public function reenviarFalhas(Empresa $empresa, int $horas = 24, int $maxTentativas = 3): int
     {
         $ok = 0;
-        foreach (MensagemWhatsapp::where('status', 'falhou')->where('tentativas', '<', $maxTentativas)
+        foreach (MensagemWhatsapp::where('status', 'falhou')->where('tentativas', '<', $maxTentativas)->where(fn ($q) => $q->whereNull('erro')->orWhere('erro', '!=', self::SEM_WHATSAPP))
             ->where('created_at', '>', now()->subHours($horas))->orderBy('id')->get() as $m) {
             $ok += (int) $this->tentar($empresa, $m);
         }
@@ -192,7 +205,10 @@ class WhatsApp
                 ]));
 
             if (! $r->successful()) {
-                $erro = 'HTTP '.$r->status();
+                // A Evolution responde 400 com exists=false quando o número não tem WhatsApp.
+                $existe = $r->json('response.message.0.exists');
+                $erro = $existe === false ? self::SEM_WHATSAPP
+                    : 'HTTP '.$r->status().(($msg = $r->json('response.message.0') ?? $r->json('message')) && is_string($msg) ? ': '.preg_replace('/\d{6,}/', '…', mb_substr($msg, 0, 120)) : '');
                 Log::warning('WhatsApp não enviado', ['empresa' => $empresa->id, 'status' => $r->status()]);
             } else {
                 $id = ($v = $r->json('key.id')) ? mb_substr((string) $v, 0, 80) : null;

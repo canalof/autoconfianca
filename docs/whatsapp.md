@@ -82,3 +82,7 @@ Além do webhook, `torque:whatsapp-estado` confere a conexão a cada 10 minutos.
 
 - Mande só mensagens que o cliente espera. Mensagem em massa pode bloquear o número.
 - Um número por negócio. A Evolution deve ficar em HTTPS e com a porta liberada só para os servidores que usam.
+
+## Número sem WhatsApp
+
+Quando a Evolution responde 400 com `exists: false`, a mensagem fica com erro "Número sem WhatsApp" e o número não é tentado de novo por 60 dias (`WhatsApp::semWhatsapp`; também vale para 400 repetido 3 vezes). O cliente aparece em "Pendências de hoje" (Início) para a equipe corrigir o celular; com o número novo, os envios voltam no dia seguinte.

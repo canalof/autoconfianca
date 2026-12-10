@@ -41,6 +41,9 @@ class WhatsappEvolutionTest extends TestCase
                     ? ['pairingCode' => 'ABCD1234', 'code' => 'x']
                     : ['base64' => 'data:image/png;base64,QRQR', 'code' => 'x']);
             }
+            if (($r->data()['number'] ?? null) === '5519911112222') {
+                return Http::response(['status' => 400, 'error' => 'Bad Request', 'response' => ['message' => [['exists' => false, 'jid' => '5519911112222@s.whatsapp.net', 'number' => '5519911112222']]]], 400);
+            }
             $this->enviados[] = $r->data();
 
             return Http::response(['key' => ['id' => 'MSG'.count($this->enviados), 'fromMe' => true]], 201);
@@ -372,5 +375,32 @@ class WhatsappEvolutionTest extends TestCase
         $outra = $this->novaEmpresa('Outra');
         $this->actingAs($outra)->post('/financeiro/receber/cobranca-automatica', ['ligar' => 0]);
         $this->assertTrue((bool) Empresa::find($dono->empresa_id)->cobranca_whatsapp);
+    }
+
+    public function test_numero_sem_whatsapp_nao_e_tentado_todo_dia_e_aparece_nas_pendencias(): void
+    {
+        $dono = $this->oficina();
+        [$c, $v] = $this->carro($dono, '(19) 91111-2222');
+        $this->em($dono, fn () => Lembrete::create(['veiculo_id' => $v->id, 'cliente_id' => $c->id, 'descricao' => 'Troca de óleo', 'data_prevista' => today()->addDays(2)]));
+
+        $this->artisan('torque:lembretes')->assertSuccessful();
+        $m = $this->em($dono, fn () => \App\Models\MensagemWhatsapp::where('tipo', 'lembrete')->firstOrFail());
+        $this->assertSame(['falhou', 'Número sem WhatsApp'], [$m->status, $m->erro]);
+
+        // Amanhã não tenta de novo o mesmo número
+        $this->travel(1)->days();
+        $this->artisan('torque:lembretes')->assertSuccessful();
+        $this->assertSame(1, $this->em($dono, fn () => \App\Models\MensagemWhatsapp::where('tipo', 'lembrete')->count()));
+
+        $this->actingAs($dono)->get('/')->assertSee('1 cliente com número sem WhatsApp')->assertSee('Marcos Pereira');
+
+        // Corrigiu o celular: volta a enviar
+        $this->em($dono, fn () => $c->update(['whatsapp' => '(19) 98888-7777']));
+        $this->artisan('torque:lembretes')->assertSuccessful();
+        $this->assertTrue(collect($this->enviados)->contains(fn ($e) => $e['number'] === '5519988887777' && str_contains($e['text'], 'Troca de óleo')));
+        $this->get('/')->assertDontSee('número sem WhatsApp');
+
+        // Outra oficina não vê o aviso
+        $this->actingAs($this->novaEmpresa('Outra'))->get('/')->assertDontSee('número sem WhatsApp');
     }
 }

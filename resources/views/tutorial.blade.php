@@ -123,6 +123,7 @@
                 <li><strong>Carros prontos esperando entrega:</strong> mostra as placas; fica vermelho quando algum está pronto desde antes de hoje.</li>
                 <li><strong>A receber hoje e a receber vencido:</strong> contas de clientes. Dá para cobrar pelo WhatsApp na própria conta.</li>
                 <li><strong>Pedidos de agendamento sem resposta</strong> e <strong>clientes que querem remarcar</strong>.</li>
+                <li><strong>Clientes com número sem WhatsApp:</strong> o lembrete, o pós-venda ou a cobrança não chegou porque o celular do cadastro não tem WhatsApp (ou está errado). Clique em <strong>Corrigir</strong>, arrume o celular no cadastro do cliente e o sistema volta a enviar no dia seguinte. Enquanto não corrigir, o sistema não fica tentando de novo todo dia.</li>
                 <li>Também: OS que passaram da previsão, contas a pagar, estoque mínimo, revisões e pós-venda para avisar e aniversariantes.</li>
             </ul>
             <p class="mt-2">Quando não tem nada, aparece "Tudo em dia por aqui".</p>
