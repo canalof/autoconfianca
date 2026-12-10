@@ -35,21 +35,10 @@
         </div>
     </div>
 
-    {{-- Precisa de atenção --}}
+    {{-- Pendências de hoje --}}
     @php
         $din0 = fn ($c) => 'R$ '.number_format($c / 100, 2, ',', '.');
-        $atencao = collect([
-            $u->can('agenda.ver') && $whatsappEstado && $whatsappEstado !== 'open' ? ['zap', 'erro', 'WhatsApp da oficina desconectado', 'As mensagens automáticas não estão saindo', route('whatsapp.index'), 'Ver'] : null,
-            $u->can('agenda.ver') && $pedidosRemarcar ? ['zap', 'alerta', $pedidosRemarcar.' '.($pedidosRemarcar === 1 ? 'cliente quer' : 'clientes querem').' remarcar', 'Pedido recebido pelo WhatsApp', route('whatsapp.index'), 'Ver'] : null,
-            $u->can('caixa.operar') && ! $caixa ? ['caixa', 'alerta', 'O caixa está fechado', 'Abra para receber em dinheiro', route('caixa.index'), 'Abrir'] : null,
-            $u->can('os.ver') && $atrasadas->isNotEmpty() ? ['relogio', 'erro', $atrasadas->count().' '.($atrasadas->count() === 1 ? 'OS passou' : 'OS passaram').' da previsão', $atrasadas->map(fn ($o) => $o->veiculo->placaFormatada() ?: 'Balcão')->join(', '), route('os.index'), 'Ver'] : null,
-            $u->can('financeiro.ver') && $receberVencido ? ['dinheiro', 'erro', $din0($receberVencido).' a receber vencido', 'Clientes com pagamento atrasado', route('receber.index', ['filtro' => 'vencidas']), 'Cobrar'] : null,
-            $u->can('financeiro.ver') && $pagarHoje ? ['dinheiro', 'alerta', $din0($pagarHoje).' para pagar até hoje', 'Contas vencendo ou vencidas', route('pagar.index', ['filtro' => 'abertas']), 'Pagar'] : null,
-            $u->can('estoque.ver') && $estoqueBaixo ? ['caixa-estoque', 'alerta', $estoqueBaixo.' '.($estoqueBaixo === 1 ? 'produto' : 'produtos').' no estoque mínimo', 'Hora de fazer pedido', route('produtos.index', ['filtro' => 'minimo']), 'Ver'] : null,
-            $u->can('agenda.ver') && $lembretesSemana ? ['chave', 'marca', $lembretesSemana.' '.($lembretesSemana === 1 ? 'revisão' : 'revisões').' para avisar', 'Lembretes de revisão vencendo', route('lembretes.index'), 'Avisar'] : null,
-            $u->can('agenda.ver') && $posVenda ? ['zap', 'marca', $posVenda.' '.($posVenda === 1 ? 'pós-venda' : 'pós-vendas').' para enviar', 'Perguntar como ficou o carro', route('pos-venda.index'), 'Enviar'] : null,
-            $u->can('clientes.ver') && $aniversariosHoje->isNotEmpty() ? ['bolo', 'marca', $aniversariosHoje->count() === 1 ? 'Aniversário de '.$aniversariosHoje->first()->nome : $aniversariosHoje->count().' aniversariantes hoje', $aniversariosHoje->pluck('nome')->join(', '), route('agenda.index'), 'Parabéns'] : null,
-        ])->filter();
+        // $atencao vem pronto do PainelController (App\Support\PendenciasHoje).
         $corAt = ['erro' => 'bg-[#fff1f2] text-[#e11d48]', 'alerta' => 'bg-[#fffbeb] text-[#d97706]', 'marca' => 'bg-[#eff6ff] text-[#2563eb]'];
     @endphp
     @php

@@ -2,6 +2,20 @@
 <x-app titulo="Contas a receber">
     <x-titulo titulo="Contas a receber" :sub="'Em aberto '.Dinheiro::formatar($totalAberto).($totalVencido ? ' · vencido '.Dinheiro::formatar($totalVencido) : '')" icone="M12 3v18M17 8l-5-5-5 5" cor="bg-[#e6f4ec] text-ok" />
     @include('financeiro._abas', ['abas' => ['abertas' => 'Em aberto', 'vencidas' => 'Vencidas', 'recebidas' => 'Recebidas']])
+    @php $empresaCob = auth()->user()->empresa; $zapAuto = app(\App\Services\WhatsApp\WhatsApp::class)->disponivel($empresaCob); @endphp
+    @can('financeiro.editar')
+        <div class="card card-corpo mb-4 flex flex-wrap items-center justify-between gap-3 text-[15px]">
+            <div>
+                <strong>Cobrança automática pelo WhatsApp:</strong> {{ $empresaCob->cobranca_whatsapp ? 'ligada' : 'desligada' }}.
+                <span class="text-suave">No dia do vencimento e 3 dias depois, o cliente recebe um lembrete com o valor{{ $empresaCob->temModulo('bancos') ? ' e o Pix da oficina' : '' }}. Cartão e desconto não são cobrados.</span>
+                @unless ($zapAuto)<span class="text-suave">Precisa do WhatsApp automático conectado; sem ele, use o botão <strong>Cobrar</strong> de cada conta.</span>@endunless
+            </div>
+            <form method="post" action="{{ route('receber.cobranca-automatica') }}">@csrf
+                <input type="hidden" name="ligar" value="{{ $empresaCob->cobranca_whatsapp ? 0 : 1 }}">
+                <button class="{{ $empresaCob->cobranca_whatsapp ? 'btn' : 'btn-primario' }}">{{ $empresaCob->cobranca_whatsapp ? 'Desligar' : 'Ligar cobrança automática' }}</button>
+            </form>
+        </div>
+    @endcan
     <form class="filtros" role="search">
         <input type="hidden" name="filtro" value="{{ $filtro }}">
         <label class="campo lg:col-span-2"><span>Cliente ou descrição</span><input name="busca" value="{{ $f['busca'] }}" class="input"></label>
@@ -51,7 +65,7 @@
                                         <button class="btn btn-sm">Recebi</button>
                                     </form>
                                 @endcan
-                                @if ($c->cliente && ($l = $c->cliente->linkWhatsapp('Olá, '.explode(' ', $c->cliente->nome)[0].'! Passando para lembrar do pagamento de '.Dinheiro::formatar($c->valor_centavos).' com vencimento em '.$c->vencimento->format('d/m/Y').'. '.auth()->user()->empresa->nome_fantasia)))
+                                @if (\App\Services\Financeiro\Cobranca::cobravel($c) && ($l = $c->cliente->linkWhatsapp(\App\Services\Financeiro\Cobranca::texto($c, auth()->user()->empresa))))
                                     <a href="{{ $l }}" target="_blank" rel="noopener" class="btn btn-sm">Cobrar</a>
                                 @endif
                             </div>

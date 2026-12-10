@@ -371,8 +371,45 @@ if (pag) {
         r.className = 'text-sm font-semibold ' + (falta === 0 ? 'text-ok' : 'text-erro');
     };
     pag.querySelectorAll('[data-vencimento] input').forEach((i) => i.addEventListener('input', () => { i.dataset.mexeu = '1'; }));
+    // Conferência antes de fechar: mostra total, formas, o que fica a receber e o que faltou preencher.
+    const dlg = pag.parentElement.querySelector('[data-conferir-dialogo]');
+    pag.addEventListener('submit', (e) => {
+        if (!dlg || pag.dataset.conferido || typeof dlg.showModal !== 'function') return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const aReceber = ['aberto', 'boleto', 'prazo'];
+        let soma = 0; let fica = 0;
+        const html = [];
+        linhas.filter((l) => !l.hidden).forEach((l) => {
+            const sel = l.querySelector('[data-forma]');
+            const tipo = sel.selectedOptions[0]?.dataset.tipo || sel.value;
+            const v = centavos(l.querySelector('[data-valor]').value);
+            const parc = parseInt(l.querySelector('[data-parcelas] input')?.value || '1', 10);
+            const venc = l.querySelector('[data-vencimento] input')?.value;
+            soma += v;
+            let extra = '';
+            if (['credito', 'boleto', 'prazo'].includes(tipo) && parc > 1) extra += ' em ' + parc + 'x';
+            if (aReceber.includes(tipo)) { fica += v; extra += ' · fica a receber' + (venc ? ' (vence ' + venc.split('-').reverse().join('/') + ')' : ''); }
+            html.push('<div class="flex justify-between gap-3"><dt>' + esc(sel.selectedOptions[0]?.text || tipo) + esc(extra) + '</dt><dd class="font-semibold">' + reais(v) + '</dd></div>');
+        });
+        html.push('<div class="flex justify-between gap-3 border-t border-linha pt-1"><dt class="font-semibold">Total da OS</dt><dd class="font-bold">' + reais(total) + '</dd></div>');
+        if (fica > 0) html.push('<div class="text-sm text-suave">' + reais(fica) + ' vira conta a receber em Financeiro e não entra no caixa agora.</div>');
+        const entregar = pag.querySelector('[name=entregar]');
+        html.push('<div class="text-sm text-suave">' + (entregar?.checked ? 'O carro será marcado como entregue (a garantia começa hoje).' : 'O carro fica como pronto, sem entregar.') + '</div>');
+        dlg.querySelector('[data-conferir-titulo]').textContent = pag.dataset.tituloConferir || 'Conferir';
+        dlg.querySelector('[data-conferir-linhas]').innerHTML = html.join('');
+        const avisos = JSON.parse(pag.dataset.avisos || '[]');
+        if (soma !== total) avisos.unshift('A soma das formas (' + reais(soma) + ') é diferente do total.');
+        const ul = dlg.querySelector('[data-conferir-avisos]');
+        ul.innerHTML = avisos.map((a) => '<li>• ' + esc(a) + '</li>').join('');
+        ul.hidden = avisos.length === 0;
+        dlg.showModal();
+    });
+    dlg?.querySelector('[data-conferir-voltar]').addEventListener('click', () => dlg.close());
+    dlg?.querySelector('[data-conferir-ok]').addEventListener('click', () => { pag.dataset.conferido = '1'; dlg.close(); pag.requestSubmit(); });
     // Linhas escondidas não vão no envio.
-    pag.addEventListener('submit', () => linhas.forEach((l) => l.querySelectorAll('input, select').forEach((c) => { c.disabled = l.hidden; })));
+    pag.addEventListener('submit', (e) => { if (e.defaultPrevented) return; linhas.forEach((l) => l.querySelectorAll('input, select').forEach((c) => { c.disabled = l.hidden; })); });
     pag.addEventListener('input', atualizar);
     pag.addEventListener('change', atualizar);
     pag.querySelector('[data-mais-forma]')?.addEventListener('click', () => {

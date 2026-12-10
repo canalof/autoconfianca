@@ -185,6 +185,18 @@ class ContaReceberController extends Controller
         return back()->with('ok', Dinheiro::formatar($conta->valor_centavos).' recebido.');
     }
 
+    /** Liga/desliga a cobrança automática pelo WhatsApp (no vencimento e 3 dias depois). */
+    public function cobrancaAutomatica(Request $request)
+    {
+        $this->authorize('financeiro.editar');
+        $empresa = auth()->user()->empresa;
+        $empresa->update(['cobranca_whatsapp' => $request->boolean('ligar')]);
+
+        return back()->with('ok', $empresa->cobranca_whatsapp
+            ? 'Cobrança automática ligada: o cliente recebe aviso no dia do vencimento e 3 dias depois.'
+            : 'Cobrança automática desligada.');
+    }
+
     public function estornar(Request $request, ContaReceber $conta, Financeiro $financeiro)
     {
         $this->authorize('financeiro.editar');

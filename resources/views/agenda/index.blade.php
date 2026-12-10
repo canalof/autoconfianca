@@ -21,7 +21,7 @@
     </div>
 
     @if ($solicitacoes->isNotEmpty())
-        <section class="card card-corpo mb-5 space-y-3">
+        <section id="pedidos" class="card card-corpo mb-5 space-y-3">
             <h2>Pedidos de agendamento</h2>
             @foreach ($solicitacoes as $pedido)
                 @php

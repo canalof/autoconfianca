@@ -19,7 +19,7 @@ class PainelController extends Controller
 
         $tema = auth()->user()->temaTela();
 
-        return view(match ($tema) { 'classico' => 'painel-classico', 'premium' => 'painel-premium', default => 'painel' }, $this->resumoDoMes($inicioMes) + [
+        $dados = $this->resumoDoMes($inicioMes) + [
             'totalClientes' => Cliente::count(),
             'clientesMes' => Cliente::where('created_at', '>=', $inicioMes)->count(),
             'totalVeiculos' => Veiculo::count(),
@@ -54,7 +54,10 @@ class PainelController extends Controller
             'atrasadas' => OrdemServico::with(['veiculo', 'cliente'])
                 ->whereIn('status', [StatusOs::Aprovada->value, StatusOs::EmServico->value, StatusOs::Orcamento->value, StatusOs::Aguardando->value])
                 ->whereNotNull('previsao_entrega')->where('previsao_entrega', '<', now())->orderBy('previsao_entrega')->limit(5)->get(),
-        ]);
+        ];
+        $dados['atencao'] = \App\Support\PendenciasHoje::para(auth()->user(), $dados);
+
+        return view(match ($tema) { 'classico' => 'painel-classico', 'premium' => 'painel-premium', default => 'painel' }, $dados);
     }
 
     /** Números do mês no estilo do painel antigo: vendas, financeiro por dia e vendas por responsável. */

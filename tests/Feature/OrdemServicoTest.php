@@ -396,7 +396,7 @@ class OrdemServicoTest extends TestCase
         $this->post("/os/{$os->id}/acao/aprovar", ['itens' => [$os->itens[0]->id]]);
         $this->post("/os/{$os->id}/acao/concluir");
         $this->assertSame(StatusOs::Pronta, $this->recarregar($os)->status);
-        $this->get("/os/{$os->id}")->assertSee('Reabrir para ajustar');
+        $this->get("/os/{$os->id}")->assertSee('Reabrir para ajustar')->assertSee('data-conferir-dialogo', false)->assertSee('Voltar e corrigir');
 
         $this->post("/os/{$os->id}/acao/ajustar", ['motivo' => ''])->assertSessionHas('erro');
         $this->post("/os/{$os->id}/acao/ajustar", ['motivo' => 'Faltou o fluido'])->assertSessionHas('ok');

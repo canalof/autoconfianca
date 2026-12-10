@@ -251,6 +251,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/financeiro/receber/{conta}', [ContaReceberController::class, 'update'])->whereNumber('conta')->name('receber.update');
     Route::post('/financeiro/receber', [ContaReceberController::class, 'store'])->name('receber.store');
     Route::post('/financeiro/receber/{conta}/receber', [ContaReceberController::class, 'receber'])->name('receber.receber');
+    Route::post('/financeiro/receber/cobranca-automatica', [ContaReceberController::class, 'cobrancaAutomatica'])->name('receber.cobranca-automatica');
     Route::post('/financeiro/receber/{conta}/estornar', [ContaReceberController::class, 'estornar'])->name('receber.estornar');
     Route::post('/financeiro/receber/{conta}/cancelar', [ContaReceberController::class, 'cancelar'])->name('receber.cancelar');
     Route::get('/financeiro/pagar', [ContaPagarController::class, 'index'])->name('pagar.index');

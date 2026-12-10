@@ -339,4 +339,38 @@ class WhatsappEvolutionTest extends TestCase
         $this->assertSame('2026-12-10 13:00', $pedido->preferencia->format('Y-m-d H:i'));
         $this->assertTrue(collect($this->enviados)->contains(fn ($e) => str_contains($e['text'], '13:00')));
     }
+
+    public function test_cobranca_automatica_no_vencimento_e_tres_dias_depois_so_uma_vez(): void
+    {
+        $dono = $this->oficina();
+        [$c] = $this->carro($dono);
+        $this->em($dono, function () use ($c) {
+            \App\Models\ContaReceber::create(['cliente_id' => $c->id, 'descricao' => 'Serviço fictício', 'valor_centavos' => 25000, 'vencimento' => today(), 'forma' => 'aberto', 'status' => 'aberta']);
+            \App\Models\ContaReceber::create(['cliente_id' => $c->id, 'descricao' => 'Atrasada fictícia', 'valor_centavos' => 8000, 'vencimento' => today()->subDays(3), 'forma' => 'prazo', 'status' => 'aberta']);
+            // Cartão a receber da operadora: o cliente já pagou, não cobra.
+            \App\Models\ContaReceber::create(['cliente_id' => $c->id, 'descricao' => 'Cartão fictício', 'valor_centavos' => 9900, 'vencimento' => today(), 'forma' => 'credito', 'status' => 'aberta']);
+        });
+
+        // Desligada: nada sai
+        $this->artisan('torque:lembretes')->assertSuccessful();
+        $this->assertFalse(collect($this->enviados)->contains(fn ($e) => str_contains($e['text'] ?? '', 'lembrar do pagamento')));
+
+        $this->actingAs($dono)->get('/financeiro/receber')->assertSee('Ligar cobrança automática');
+        $this->post('/financeiro/receber/cobranca-automatica', ['ligar' => 1])->assertSessionHas('ok');
+        $this->artisan('torque:lembretes')->assertSuccessful();
+        $cobrancas = collect($this->enviados)->filter(fn ($e) => str_contains($e['text'] ?? '', 'lembrar do pagamento'))->values();
+        $this->assertCount(2, $cobrancas);
+        $this->assertTrue($cobrancas->contains(fn ($e) => str_contains($e['text'], 'R$ 250,00') && str_contains($e['text'], 'vence hoje')));
+        $this->assertTrue($cobrancas->contains(fn ($e) => str_contains($e['text'], 'R$ 80,00') && str_contains($e['text'], 'venceu em')));
+        $this->assertFalse($cobrancas->contains(fn ($e) => str_contains($e['text'], 'R$ 99,00')));
+
+        // Rodar de novo no mesmo dia não repete
+        $this->artisan('torque:lembretes')->assertSuccessful();
+        $this->assertCount(2, collect($this->enviados)->filter(fn ($e) => str_contains($e['text'] ?? '', 'lembrar do pagamento')));
+
+        // Outra oficina não pode ligar a cobrança desta (cada uma muda só a sua)
+        $outra = $this->novaEmpresa('Outra');
+        $this->actingAs($outra)->post('/financeiro/receber/cobranca-automatica', ['ligar' => 0]);
+        $this->assertTrue((bool) Empresa::find($dono->empresa_id)->cobranca_whatsapp);
+    }
 }

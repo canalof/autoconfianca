@@ -98,6 +98,8 @@ Artisan::command('torque:lembretes', function (\App\Services\WhatsApp\WhatsApp $
                     $enviados++;
                 }
             }
+            // Cobrança do que ficou a receber (se a oficina ligou)
+            $enviados += app(\App\Services\Financeiro\Cobranca::class)->executar($empresa, $whatsapp);
             // Pós-venda: "como ficou o carro?" alguns dias depois da entrega
             $enviados += app(\App\Services\Os\PosVenda::class)->executar($empresa, $whatsapp);
             // Nova tentativa das que falharam nas últimas 24 h (até 3 tentativas)

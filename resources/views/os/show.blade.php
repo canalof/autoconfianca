@@ -440,7 +440,14 @@
                         <h2>{{ $simples && $aberta ? 'Fechar O.S. · ' : '' }}Receber {{ $os->totalFormatado() }}</h2>
                         <p class="text-sm text-suave">Pode dividir em até 3 formas (ex.: parte no PIX e o resto em Desconto). Boleto, a prazo e pagamento em aberto viram contas a receber.@unless($caixaAberto) <strong>O caixa está fechado:</strong> dinheiro só depois de abrir.@endunless</p>
                     </div>
-                    <form method="post" action="{{ route('os.receber', $os) }}" class="space-y-3 px-5 py-4" data-pagamento="{{ $os->total_centavos }}">
+                    @php
+                        $avisosFechar = array_values(array_filter([
+                            $os->veiculo->exists && ! $os->km_entrada ? 'Km do carro não foi informado.' : null,
+                            ! $os->mecanico_id && ! $os->balcao ? 'Responsável pelo serviço está "a definir".' : null,
+                            ! $os->cliente_id ? 'OS sem cliente cadastrado: pagamento em aberto não terá para quem cobrar.' : null,
+                        ]));
+                    @endphp
+                    <form method="post" action="{{ route('os.receber', $os) }}" class="space-y-3 px-5 py-4" data-pagamento="{{ $os->total_centavos }}" data-conferir data-avisos='@json($avisosFechar)' data-titulo-conferir="{{ $simples && $aberta ? 'Conferir antes de fechar' : 'Conferir o pagamento' }}">
                         @csrf
                         @for ($i = 0; $i < 3; $i++)
                             <div class="grid items-end gap-2 sm:grid-cols-[1.3fr_1fr_90px_1.2fr]" data-linha @if($i > 0 && ! old('pagamentos.'.$i.'.valor')) hidden @endif>
@@ -465,6 +472,17 @@
                         <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" name="entregar" value="1" checked class="h-5 w-5 accent-asfalto"> Entregar o carro agora</label>
                         <button class="btn-primario px-6 py-3 text-base">{{ $simples && $aberta ? 'Fechar O.S.' : 'Registrar pagamento' }}</button>
                     </form>
+                    <dialog class="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-xl border border-linha p-0 shadow-xl backdrop:bg-black/40" data-conferir-dialogo>
+                        <div class="space-y-3 p-5">
+                            <h2 data-conferir-titulo>Conferir</h2>
+                            <dl class="space-y-1 text-[15px]" data-conferir-linhas></dl>
+                            <ul class="space-y-1 rounded-lg bg-[#fffbeb] p-3 text-sm text-[#92400e]" data-conferir-avisos hidden></ul>
+                            <div class="flex flex-wrap justify-end gap-2 pt-1">
+                                <button type="button" class="btn" data-conferir-voltar>Voltar e corrigir</button>
+                                <button type="button" class="btn-primario" data-conferir-ok>Confirmar</button>
+                            </div>
+                        </div>
+                    </dialog>
                 </section>
             @endif
 

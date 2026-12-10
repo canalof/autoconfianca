@@ -8,7 +8,9 @@
         <a class="btn btn-sm" href="#pedidos">Pedidos de agendamento</a>
         <a class="btn btn-sm" href="#area-cliente">Área do cliente</a>
         <a class="btn btn-sm" href="#atendimento">Atendimento</a>
+        <a class="btn btn-sm" href="#pendencias">Pendências de hoje</a>
         <a class="btn btn-sm" href="#corrigir-os">Corrigir OS ou pagamento</a>
+        <a class="btn btn-sm" href="#cobranca">Cobrar o que ficou a receber</a>
         <a class="btn btn-sm" href="#caixa">Caixa</a>
         <a class="btn btn-sm" href="#produtos">Produtos e estoque</a>
         <a class="btn btn-sm" href="#bancos">Bancos</a>
@@ -113,6 +115,18 @@
             <p class="mt-2">Para compartilhar o acompanhamento, clique em <strong>Portal do cliente</strong> na OS ou na ficha em <strong>Clientes</strong>. Clique em <strong>Criar link do portal</strong> e copie ou envie o link pelo WhatsApp, quando disponível. O cliente abre o link sem senha para ver os veículos, o andamento, os orçamentos disponíveis, as garantias e as próximas revisões. Envie apenas ao titular e use <strong>Desativar</strong> se precisar revogar o acesso.</p>
             @can('caixa.operar')<a class="btn btn-sm mt-3" href="{{ route('caixa.index') }}">Abrir Caixa</a>@endcan
         </li>
+        <li id="pendencias" class="card card-corpo">
+            <h2>Pendências de hoje</h2>
+            <p class="mt-2">No <strong>Início</strong>, a caixa <strong>Pendências de hoje</strong> junta o que está parado e precisa de alguém. Clique na linha para ir direto à tela certa. Cada pessoa só vê o que pode resolver (o mecânico, por exemplo, não vê caixa nem dinheiro).</p>
+            <ul class="mt-2 list-disc space-y-1 pl-5">
+                <li><strong>Caixa aberto desde ontem ou antes:</strong> feche o caixa do dia anterior e abra o de hoje, senão os totais dos dias se misturam.</li>
+                <li><strong>Carros prontos esperando entrega:</strong> mostra as placas; fica vermelho quando algum está pronto desde antes de hoje.</li>
+                <li><strong>A receber hoje e a receber vencido:</strong> contas de clientes. Dá para cobrar pelo WhatsApp na própria conta.</li>
+                <li><strong>Pedidos de agendamento sem resposta</strong> e <strong>clientes que querem remarcar</strong>.</li>
+                <li>Também: OS que passaram da previsão, contas a pagar, estoque mínimo, revisões e pós-venda para avisar e aniversariantes.</li>
+            </ul>
+            <p class="mt-2">Quando não tem nada, aparece "Tudo em dia por aqui".</p>
+        </li>
         <li id="corrigir-os" class="card card-corpo">
             <h2>Corrigir uma OS fechada ou cancelar um pagamento</h2>
             <p class="mt-2"><strong>Faltou uma peça, o valor ficou errado ou precisa mudar o desconto:</strong> abra a OS e clique em <strong>Reabrir para ajustar</strong> (fica ao lado de Entregar carro ou embaixo de "Entregue em"). Escreva o que precisa arrumar e clique em <strong>Reabrir O.S.</strong></p>
@@ -126,7 +140,19 @@
             <p class="mt-2"><strong>Quem pode:</strong> reabrir a OS, Dono, Gerente e Consultor. Estornar ou cancelar no financeiro, Dono, Gerente e Caixa.</p>
             <p class="mt-2"><strong>Quando não deixa:</strong> OS com nota fiscal emitida (cancele a nota antes) ou com comissão já paga. Para devolver dinheiro em espécie, o caixa precisa estar aberto e ter esse valor; se não tiver, o recebimento é anulado e fica anotado no histórico da OS.</p>
             <p class="mt-2">No caixa aparecem três linhas: o recebimento antigo, o estorno dele e o recebimento novo. O saldo fica só com o valor certo. Tudo fica no histórico da OS com quem fez, quando e por quê.</p>
+            <p class="mt-2"><strong>Para evitar reabrir:</strong> ao clicar em <strong>Fechar O.S.</strong> ou <strong>Registrar pagamento</strong>, o sistema mostra uma conferência com o total, cada forma de pagamento, o que fica a receber (e quando vence) e se o carro vai ser entregue. Também avisa se faltou o km, se o responsável está "a definir" ou se a soma não bate. Confira e clique em <strong>Confirmar</strong>, ou em <strong>Voltar e corrigir</strong>.</p>
             <p class="mt-2"><strong>Garantia:</strong> toda OS sai com 6 meses (180 dias), contados da entrega. Para outro prazo, mude em <strong>Editar</strong>, no campo Garantia (dias).</p>
+        </li>
+        <li id="cobranca" class="card card-corpo">
+            <h2>Cobrar o que ficou a receber</h2>
+            <p class="mt-2">OS fechada com <strong>Pagamento em aberto</strong>, a prazo ou boleto vira conta em <strong>Financeiro → Contas a receber</strong>.</p>
+            <ul class="mt-2 list-disc space-y-1 pl-5">
+                <li><strong>Na mão:</strong> na lista ou dentro da conta, clique em <strong>Cobrar</strong> / <strong>Cobrar pelo WhatsApp</strong>. Abre o WhatsApp com a mensagem pronta: valor, número da OS e placa, vencimento e o Pix da oficina (quando tem conta bancária com chave Pix cadastrada em Bancos). É só conferir e enviar.</li>
+                <li><strong>Automático:</strong> no alto de Contas a receber, clique em <strong>Ligar cobrança automática</strong>. Com o WhatsApp automático conectado, o cliente recebe a mensagem às 9h <strong>no dia do vencimento</strong> e de novo <strong>3 dias depois</strong>, uma vez cada. Para desligar, clique em <strong>Desligar</strong> no mesmo lugar.</li>
+                <li>Não são cobrados: cartão que a maquininha paga depois e desconto/garantia (o cliente já acertou), nem cliente que pediu para não receber mensagens.</li>
+                <li>Quando o cliente pagar, abra a conta e clique em <strong>Receber</strong> com a forma usada: entra no caixa de hoje.</li>
+            </ul>
+            <p class="mt-2">Lembrete de horário: com o WhatsApp automático, quem tem horário marcado recebe às 9h do dia anterior um "Lembrando do seu horário amanhã". Se responder SIM, confirma; se pedir para remarcar, aparece em Pendências de hoje.</p>
         </li>
         <li id="mobilidade" class="card card-corpo">
             <h2>Condutores, CNH e retirada</h2>

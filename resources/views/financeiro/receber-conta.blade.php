@@ -81,6 +81,9 @@
                     @else
                         <p class="text-suave">Em aberto. Quem opera o caixa registra o recebimento.</p>
                     @endcan
+                    @if (\App\Services\Financeiro\Cobranca::cobravel($conta) && ($linkCobrar = $conta->cliente->linkWhatsapp(\App\Services\Financeiro\Cobranca::texto($conta, auth()->user()->empresa))))
+                        <a href="{{ $linkCobrar }}" target="_blank" rel="noopener" class="btn mt-3">Cobrar pelo WhatsApp</a>
+                    @endif
                 @else
                     <p class="text-suave">Conta cancelada.</p>
                 @endif
