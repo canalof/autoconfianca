@@ -397,7 +397,7 @@
                             <select name="produto_id" class="input" data-estoque>
                                 <option value="">Peça fora do estoque (escrever à mão)</option>
                                 @foreach ($produtos as $p)
-                                    <option value="{{ $p->id }}" data-preco="{{ Dinheiro::campo($p->preco_centavos) }}" data-nome="{{ $p->nome }}" data-busca="{{ $p->nome }} {{ $p->aplicacao }} {{ $p->codigo }}">{{ $p->nome }}{{ $p->aplicacao ? ' ('.\Illuminate\Support\Str::limit($p->aplicacao, 40).')' : '' }} · {{ Dinheiro::formatar($p->preco_centavos) }} · disponível {{ \App\Models\Produto::formatarQtd(round((float) $p->estoque - (float) ($reservados[$p->id] ?? 0), 3)) }} {{ $p->unidade }}</option>
+                                    <option value="{{ $p->id }}" data-preco="{{ Dinheiro::campo($p->preco_centavos) }}" data-nome="{{ $p->nome }}" data-busca="{{ collect([$p->nome, $p->aplicacao, $p->codigo, $p->referencia_fabricante, $p->codigo_barras, $p->grupo_equivalencia, ($codigosFornecedor ?? collect())[$p->id] ?? null])->filter()->join(' ') }}">{{ $p->nome }}{{ $p->aplicacao ? ' ('.\Illuminate\Support\Str::limit($p->aplicacao, 40).')' : '' }} · {{ Dinheiro::formatar($p->preco_centavos) }} · disponível {{ \App\Models\Produto::formatarQtd(round((float) $p->estoque - (float) ($reservados[$p->id] ?? 0), 3)) }} {{ $p->unidade }}</option>
                                 @endforeach
                             </select>
                         </label>

@@ -195,7 +195,9 @@ class OrdemServicoController extends Controller
             'oleoAnterior' => $os->veiculo->ordens()->whereKeyNot($os->id)->where('status', StatusOs::Entregue)
                 ->whereHas('trocaOleo')->with('trocaOleo')->first()?->trocaOleo,
             'mensagens' => $mensagens->reverse(),
-            'produtos' => \App\Models\Produto::where('ativo', true)->orderBy('nome')->get(['id', 'nome', 'aplicacao', 'codigo', 'preco_centavos', 'estoque', 'unidade']),
+            'produtos' => \App\Models\Produto::where('ativo', true)->orderBy('nome')->get(['id', 'nome', 'aplicacao', 'codigo', 'referencia_fabricante', 'codigo_barras', 'grupo_equivalencia', 'preco_centavos', 'estoque', 'unidade']),
+            // Códigos dos fornecedores também acham a peça na busca da OS.
+            'codigosFornecedor' => \App\Models\ProdutoFornecedorCodigo::query()->get(['produto_id', 'codigo'])->groupBy('produto_id')->map(fn ($c) => $c->pluck('codigo')->join(' ')),
             // Reservado em OS de todos os produtos numa consulta só (antes era uma por produto).
             'reservados' => \App\Models\OrdemServicoItem::where('situacao', 'aprovado')->where('tipo', 'peca')->where('estoque_baixado', false)->whereNotNull('produto_id')
                 ->whereHas('ordemServico', fn ($q) => $q->whereIn('status', ['aprovada', 'em_servico', 'pronta']))

@@ -444,4 +444,21 @@ class OrdemServicoTest extends TestCase
         $this->assertSame(['estornada', 'recebida'], $contas()->sortBy('id')->pluck('status')->values()->all());
         $this->get("/os/{$os->id}")->assertSee('estornado');
     }
+
+    public function test_busca_de_peca_na_os_acha_pela_referencia_e_pelo_codigo_do_fornecedor(): void
+    {
+        $u = $this->novaEmpresa();
+        Tenant::com($u->empresa_id, function () {
+            $p = \App\Models\Produto::create(['nome' => 'Filtro de óleo', 'referencia_fabricante' => 'FCI1660', 'unidade' => 'UN', 'preco_centavos' => 3500]);
+            $f = \App\Models\Fornecedor::create(['nome' => 'Distribuidora Fictícia']);
+            \App\Models\ProdutoFornecedorCodigo::create(['fornecedor_id' => $f->id, 'produto_id' => $p->id, 'codigo' => 'DF-9988']);
+        });
+        $os = $this->abrirOs($u);
+        $this->get("/os/{$os->id}")->assertOk()->assertSee('FCI1660')->assertSee('DF-9988');
+
+        // Outra oficina não vê a peça nem os códigos
+        $outro = $this->novaEmpresa('Outra');
+        $os2 = $this->abrirOs($outro);
+        $this->actingAs($outro)->get("/os/{$os2->id}")->assertOk()->assertDontSee('FCI1660')->assertDontSee('DF-9988');
+    }
 }

@@ -295,14 +295,16 @@ if (itemForm) {
     const contagem = itemForm.querySelector('[data-estoque-contagem]');
     if (busca && estoque) {
         const semAcento = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-        const todas = Array.from(estoque.options).slice(1).map((o) => ({ o, t: semAcento(o.dataset.busca) }));
+        // Também compara sem traço, ponto e espaço: "FCI-1660" acha "FCI1660" e vice-versa.
+        const junto = (t) => t.replace(/[^a-z0-9]/g, '');
+        const todas = Array.from(estoque.options).slice(1).map((o) => { const t = semAcento(o.dataset.busca); return { o, t, j: junto(t) }; });
         const primeira = estoque.options[0];
         let espera;
         busca.addEventListener('input', () => {
             clearTimeout(espera);
             espera = setTimeout(() => {
                 const palavras = semAcento(busca.value).split(/\s+/).filter(Boolean);
-                const achadas = palavras.length ? todas.filter(({ t }) => palavras.every((p) => t.includes(p))) : todas;
+                const achadas = palavras.length ? todas.filter(({ t, j }) => palavras.every((p) => t.includes(p) || (junto(p) !== '' && j.includes(junto(p))))) : todas;
                 estoque.replaceChildren(primeira, ...achadas.slice(0, 300).map(({ o }) => o));
                 if (contagem) contagem.textContent = palavras.length ? `(${achadas.length} encontrada${achadas.length === 1 ? '' : 's'}${achadas.length > 300 ? ', mostrando 300' : ''})` : '';
                 if (palavras.length && achadas.length === 1) {
