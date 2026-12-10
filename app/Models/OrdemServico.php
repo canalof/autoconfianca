@@ -464,6 +464,26 @@ class OrdemServico extends Model
         $this->refresh();
     }
 
+    /**
+     * Fechou a OS cedo demais (falta peça, valor errado): volta para "Em serviço" para mexer nos itens.
+     * Só antes de receber; depois do pagamento os valores não mudam (use excluir e lançar de novo).
+     */
+    public function voltarParaServico(string $motivo): void
+    {
+        if (mb_strlen(trim($motivo)) < 3) {
+            throw new DomainException('Diga o que precisa arrumar.');
+        }
+        DB::transaction(function () use ($motivo) {
+            $atual = self::whereKey($this->getKey())->lockForUpdate()->firstOrFail();
+            $atual->exigir([StatusOs::Pronta], 'Só dá para reabrir para ajuste uma OS fechada e ainda não entregue.');
+            if ($atual->recebido_em !== null) {
+                throw new DomainException('Esta OS já foi recebida, então os valores não podem mudar. Se o lançamento está errado, exclua a OS e lance de novo.');
+            }
+            $atual->mudar(StatusOs::EmServico, 'OS reaberta para ajuste: '.mb_substr(trim($motivo), 0, 200), ['concluido_em' => null]);
+        }, 3);
+        $this->refresh();
+    }
+
     public function entregar(): void
     {
         // O estado precisa ser conferido DEPOIS do bloqueio, não na instância

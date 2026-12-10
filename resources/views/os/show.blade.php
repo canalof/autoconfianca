@@ -193,6 +193,16 @@
                     @if ($st === StatusOs::Pronta && $podeEditar && ($os->recebido_em || $os->total_centavos === 0))
                         <form method="post" action="{{ route('os.acao', [$os, 'entregar']) }}" data-confirmar="Confirmar a entrega do carro? A garantia começa a contar hoje.">@csrf<button class="btn-primario">Entregar carro</button></form>
                     @endif
+                    @if ($st === StatusOs::Pronta && $podeEditar && ! $os->recebido_em)
+                        <details class="relative">
+                            <summary class="btn cursor-pointer list-none">Reabrir para ajustar</summary>
+                            <form method="post" action="{{ route('os.acao', [$os, 'ajustar']) }}" class="absolute right-0 z-20 mt-2 w-72 space-y-2 rounded-lg border border-linha bg-white p-3 shadow-lg">
+                                @csrf
+                                <label class="campo"><span>O que precisa arrumar?</span><input name="motivo" class="input" required minlength="3" maxlength="200" placeholder="Ex.: faltou lançar uma peça"></label>
+                                <button class="btn-primario w-full">Reabrir O.S.</button>
+                            </form>
+                        </details>
+                    @endif
                     @if ($st === StatusOs::Pronta && $podeEditar)
                         @if ($whats)<a href="{{ $os->cliente->linkWhatsapp('Olá, '.explode(' ', $os->cliente->nome)[0].'! Seu '.$os->veiculo->descricao().' ('.$os->veiculo->placaFormatada().') está pronto para retirar. Total: '.$os->totalFormatado().'. '.auth()->user()->empresa->nome_fantasia) }}" target="_blank" rel="noopener" class="btn">Avisar pelo WhatsApp</a>@endif
                     @endif

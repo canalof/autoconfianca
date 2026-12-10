@@ -386,4 +386,30 @@ class OrdemServicoTest extends TestCase
         $outro = $this->novaEmpresa('Outra');
         $this->actingAs($outro)->get(route('os.show', $os))->assertNotFound();
     }
+
+    public function test_os_fechada_antes_de_receber_pode_ser_reaberta_para_ajustar(): void
+    {
+        $u = $this->novaEmpresa();
+        $os = $this->abrirOs($u);
+        $this->item($u, $os, 'Troca de pastilhas', '90,00');
+        $os = $this->recarregar($os);
+        $this->post("/os/{$os->id}/acao/aprovar", ['itens' => [$os->itens[0]->id]]);
+        $this->post("/os/{$os->id}/acao/concluir");
+        $this->assertSame(StatusOs::Pronta, $this->recarregar($os)->status);
+        $this->get("/os/{$os->id}")->assertSee('Reabrir para ajustar');
+
+        $this->post("/os/{$os->id}/acao/ajustar", ['motivo' => ''])->assertSessionHas('erro');
+        $this->post("/os/{$os->id}/acao/ajustar", ['motivo' => 'Faltou o fluido'])->assertSessionHas('ok');
+        $os = $this->recarregar($os);
+        $this->assertSame(StatusOs::EmServico, $os->status);
+        $this->assertNull($os->concluido_em);
+
+        // Volta a aceitar itens e fecha de novo
+        $this->item($u, $os, 'Fluido de freio', '45,00', '1', 'peca');
+        $this->assertCount(2, $this->recarregar($os)->itens);
+
+        // Outra oficina não consegue reabrir
+        $outro = $this->novaEmpresa();
+        $this->actingAs($outro)->post("/os/{$os->id}/acao/ajustar", ['motivo' => 'Tentativa'])->assertNotFound();
+    }
 }

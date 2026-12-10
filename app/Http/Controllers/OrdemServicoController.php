@@ -290,6 +290,7 @@ class OrdemServicoController extends Controller
             'enviar', 'aprovar', 'aprovar-tudo', 'entregar', 'novo-link', 'gerar-os', 'situacao-orcamento' => 'os.editar',
             'ja-feito' => 'os.executar',
             'reabrir', 'excluir' => 'os.cancelar',
+            'ajustar' => 'os.editar',
             'iniciar', 'concluir' => 'os.executar',
             'cancelar' => 'os.cancelar',
             default => abort(404),
@@ -344,6 +345,10 @@ class OrdemServicoController extends Controller
                     $os->novoLink();
 
                     return back()->with('ok', 'Link novo gerado. O anterior não funciona mais.');
+                case 'ajustar':
+                    $os->voltarParaServico((string) $request->input('motivo'));
+
+                    return back()->with('ok', 'OS reaberta. Arrume os itens e feche de novo.');
                 case 'reabrir':
                     $motivo = trim((string) $request->input('motivo'));
                     if ($motivo === '') {
