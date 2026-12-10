@@ -7,6 +7,7 @@ use App\Models\Cliente;
 use App\Models\ContaPagar;
 use App\Models\ContaReceber;
 use App\Models\Fornecedor;
+use App\Models\HistoricoOrcamentoAnterior;
 use App\Models\HistoricoOsAnterior;
 use App\Models\Produto;
 use App\Models\Veiculo;
@@ -205,6 +206,7 @@ class OficinaInteligente
                     'numero' => $n, 'data' => LeitorXlsx::data($l['Data OS'] ?? null), 'cliente' => trim((string) ($l['Cliente'] ?? '')),
                     'placa' => Placa::normalizar($l['Placa'] ?? null), 'veiculo' => self::texto($l['Veículo'] ?? null, 80),
                     'responsavel' => self::texto($l['Responsável'] ?? null, 80), 'status' => self::texto($l['Status'] ?? null, 20), 'itens' => [],
+                    'extra' => $l['_extra'] ?? [],
                 ];
                 if (trim((string) ($l['Código'] ?? '')) === '' && trim((string) ($l['Descrição do Produto/Serviço'] ?? '')) === '') {
                     continue; // OS sem itens (exportação nova): só o cabeçalho
@@ -213,7 +215,7 @@ class OficinaInteligente
                     'codigo' => trim((string) ($l['Código'] ?? '')), 'descricao' => trim((string) ($l['Descrição do Produto/Serviço'] ?? '')),
                     'grupo' => trim((string) ($l['Grupo'] ?? '')), 'quantidade' => (float) ($l['Qtd'] ?? 0),
                     'unitario_centavos' => self::centavos($l['RS Venda Unitário'] ?? null), 'total_centavos' => self::centavos($l['R$ Total'] ?? null),
-                ];
+                ] + (trim((string) ($l['Executor'] ?? '')) !== '' ? ['executor' => trim((string) $l['Executor'])] : []);
             }
         }
         ksort($os);
@@ -244,6 +246,19 @@ class OficinaInteligente
                 if (! $v->modelo && $o['veiculo']) {
                     $v->update(['modelo' => $o['veiculo']]);
                 }
+                // Exportação nova: cor, chassi, motor e ano completam o que estiver vazio; km fica o maior.
+                $e = $o['extra'];
+                if ($e) {
+                    [$fab, $mod] = self::anos($e['ano'] ?? null);
+                    $completar = array_filter(['cor' => $e['cor'] ?? null, 'chassi' => $e['chassi'] ?? null, 'motor' => $e['motor'] ?? null,
+                        'ano_fabricacao' => $fab, 'ano_modelo' => $mod], fn ($x, $k) => $x && blank($v->getAttribute($k)), ARRAY_FILTER_USE_BOTH);
+                    if (($e['km'] ?? 0) > (int) $v->km_atual) {
+                        $completar['km_atual'] = $e['km'];
+                    }
+                    if ($completar) {
+                        $v->update($completar);
+                    }
+                }
                 $veiculoId = $v->id;
             }
             HistoricoOsAnterior::updateOrCreate(['numero' => $o['numero']], [
@@ -251,7 +266,7 @@ class OficinaInteligente
                 'cliente_nome' => mb_substr($o['cliente'], 0, 150), 'placa' => $o['placa'] ?: null, 'veiculo' => $o['veiculo'],
                 'responsavel' => $o['responsavel'], 'status' => $o['status'], 'itens' => $o['itens'],
                 'total_centavos' => array_sum(array_column($o['itens'], 'total_centavos')),
-            ]);
+            ] + array_intersect_key($o['extra'], array_flip(['km', 'chassi', 'cor', 'ano', 'motor', 'observacao', 'finalizada_em', 'pagamentos'])));
             $h++;
         }
         foreach ($donos as $placa => $lista) {
@@ -306,6 +321,9 @@ class OficinaInteligente
                 'vencimento' => LeitorXlsx::data($l['Vencimento'] ?? null) ?? today()->toDateString(),
                 'forma' => 'prazo', // no sistema antigo: OS/RCB (tipo de lançamento, não forma de pagamento)
                 'status' => 'aberta',
+                'documento' => self::texto($l['Nº Documento'] ?? null, 40),
+                'emitido_em' => LeitorXlsx::data($l['Emissão'] ?? null),
+                'tipo_documento' => isset($l['Tipo Documento']) ? self::tipoDocumentoReceber((string) $l['Tipo Documento']) : null,
             ]);
             $c++;
         }
@@ -340,7 +358,7 @@ class OficinaInteligente
                 // Paga no sistema antigo depois da importação: dá baixa aqui também (sem mexer no caixa).
                 if ($paga && $existente->status === 'aberta') {
                     $quando = LeitorXlsx::data($l['Data Pagamento'] ?? null) ?? today()->toDateString();
-                    $existente->update(['status' => 'paga', 'pago_em' => $quando.' 12:00:00']);
+                    $existente->update(['status' => 'paga', 'pago_em' => $quando.' 12:00:00', 'forma_paga' => $existente->forma_paga ?: self::formaPaga((string) ($l['Forma'] ?? ''))]);
                     $this->relatorios['baixado_pelo_sistema_antigo'][] = ['pagar', $titulo, $parcela, number_format($valor / 100, 2, ',', ''), $quando];
                     $baixadas++;
                 }
@@ -370,11 +388,121 @@ class OficinaInteligente
                 'vencimento' => $vencimento,
                 'status' => $paga ? 'paga' : 'aberta',
                 'pago_em' => $paga ? (LeitorXlsx::data($l['Data Pagamento'] ?? null) ?? $vencimento).' 12:00:00' : null,
+                'forma_paga' => $paga ? self::formaPaga((string) ($l['Forma'] ?? '')) : null,
                 'area' => 'oficina',
             ]);
             $paga ? $pagas++ : $abertas++;
         }
         $this->totais['contas_a_pagar'] = "{$abertas} em aberto e {$pagas} pagas lançadas".($baixadas ? ", {$baixadas} baixadas (pagas no antigo)" : '');
+    }
+
+    /** Fornecedor de cada produto (pelo nome) e estoque ideal → mínimo, só onde estiver vazio. */
+    public function fornecedorDosProdutos(iterable $linhas): void
+    {
+        $porNome = Fornecedor::get(['id', 'nome'])->groupBy(fn ($f) => self::chaveNome($f->nome));
+        $n = 0;
+        foreach ($linhas as $l) {
+            $codigo = trim((string) ($l['Código do Produto'] ?? ''));
+            $nome = trim((string) ($l['Fornecedor'] ?? ''));
+            $ideal = (float) str_replace(',', '.', (string) ($l['Estoque Ideal'] ?? '0'));
+            if ($codigo === '' || ($nome === '' && $ideal <= 0)) {
+                continue;
+            }
+            $p = Produto::where('codigo', $codigo)->first();
+            if (! $p) {
+                continue;
+            }
+            $cands = $nome !== '' ? $porNome->get(self::chaveNome($nome)) : null;
+            $dados = array_filter([
+                'fornecedor_id' => ! $p->fornecedor_id && $cands && $cands->count() === 1 ? $cands->first()->id : null,
+                'estoque_minimo' => $ideal > 0 && (float) $p->estoque_minimo <= 0 ? $ideal : null,
+            ]);
+            if ($dados) {
+                $p->update($dados);
+                $n++;
+            }
+        }
+        $this->totais['produtos_fornecedor'] = "{$n} produtos com fornecedor ou estoque mínimo preenchido";
+    }
+
+    /** Orçamentos do sistema antigo (com itens e se cada um foi aprovado), só para consulta. */
+    public function orcamentosAnteriores(iterable $cabecalhos, iterable $linhasItens): void
+    {
+        $itens = [];
+        foreach ($linhasItens as $i) {
+            $unit = self::centavos($i['Preço de Venda'] ?? null);
+            $qtd = (float) str_replace(',', '.', (string) ($i['Quantidade'] ?? '0'));
+            $itens[(int) ($i['Código do Orçamento'] ?? 0)][] = array_filter([
+                'codigo' => trim((string) ($i['Código do Produto/Serviço'] ?? '')), 'descricao' => trim((string) ($i['Descrição do Produto/Serviço'] ?? '')),
+                'quantidade' => $qtd, 'unitario_centavos' => $unit, 'total_centavos' => (int) round($unit * $qtd),
+                'executor' => trim((string) ($i['Executor'] ?? '')), 'aprovado' => trim((string) ($i['Aprovado'] ?? '')),
+            ], fn ($x) => $x !== '' && $x !== null);
+        }
+        $porNome = Cliente::get(['id', 'nome'])->groupBy(fn ($c) => self::chaveNome($c->nome));
+        $n = 0;
+        foreach ($cabecalhos as $o) {
+            $num = (int) ($o['Código do Orçamento'] ?? 0);
+            if ($num <= 0) {
+                continue;
+            }
+            $cands = $porNome->get(self::chaveNome((string) ($o['Cliente'] ?? '')));
+            $placa = Placa::normalizar($o['Placa'] ?? null);
+            $lista = $itens[$num] ?? [];
+            HistoricoOrcamentoAnterior::updateOrCreate(['numero' => $num], [
+                'data' => LeitorXlsx::data($o['Data do Orçamento'] ?? null) ?? today()->toDateString(),
+                'status' => self::texto($o['Status do Orçamento'] ?? null, 30), 'cliente_nome' => self::texto($o['Cliente'] ?? null, 150),
+                'cliente_id' => $cands && $cands->count() === 1 ? $cands->first()->id : null,
+                'placa' => $placa ?: null, 'veiculo_id' => Placa::valida($placa) ? Veiculo::where('placa', $placa)->value('id') : null,
+                'veiculo' => self::texto($o['Veículo'] ?? null, 80), 'responsavel' => self::texto($o['Responsável'] ?? null, 80),
+                'observacao' => trim(implode("\n", array_filter([trim((string) ($o['Observação'] ?? '')), trim((string) ($o['Observação Interna'] ?? ''))]))) ?: null,
+                'finalizado_em' => LeitorXlsx::data($o['Data de Finalização'] ?? null),
+                'itens' => $lista, 'total_centavos' => array_sum(array_column($lista, 'total_centavos')),
+            ]);
+            $n++;
+        }
+        $this->totais['orcamentos_anteriores'] = "{$n} orçamentos no histórico";
+    }
+
+    /** "2013/2014", "2014" ou vazio → [fabricação, modelo]. */
+    private static function anos(?string $texto): array
+    {
+        preg_match_all('/\b(19[5-9]\d|20\d\d)\b/', (string) $texto, $m);
+        $a = array_map('intval', $m[1]);
+
+        return [$a[0] ?? null, $a[1] ?? ($a[0] ?? null)];
+    }
+
+    /** Forma de pagamento do sistema antigo → forma do sistema (contas pagas). */
+    private static function formaPaga(string $forma): ?string
+    {
+        $f = mb_strtolower(Str::ascii(trim($forma)));
+
+        return match (true) {
+            $f === '' => null,
+            str_contains($f, 'pix') => 'pix',
+            str_contains($f, 'dinheiro') => 'dinheiro',
+            str_contains($f, 'debito automatico'), str_contains($f, 'internet'), str_contains($f, 'transfer'), str_contains($f, 'boleto') => 'transferencia',
+            str_contains($f, 'debito') => 'debito',
+            str_contains($f, 'credito'), str_contains($f, 'cartao') => 'credito',
+            default => 'transferencia',
+        };
+    }
+
+    private static function tipoDocumentoReceber(string $tipo): ?string
+    {
+        $t = mb_strtolower(Str::ascii($tipo));
+
+        return match (true) {
+            $t === '' => null,
+            str_contains($t, 'ordem') || $t === 'os' => 'os',
+            str_contains($t, 'boleto') => 'boleto',
+            str_contains($t, 'cheque') => 'cheque',
+            str_contains($t, 'promiss') => 'promissoria',
+            str_contains($t, 'carne') => 'carne',
+            str_contains($t, 'cart') => 'cartao',
+            str_contains($t, 'duplicata') => 'duplicata',
+            default => 'outros',
+        };
     }
 
     /** Plano de contas do Oficina Inteligente → categoria de ContaPagar::CATEGORIAS. */
@@ -480,10 +608,17 @@ class OficinaInteligente
                 yield $out;
             }
         })();
-        $pessoa = ['Código' => 'Codigo', 'Nome/Fantasia' => 'Nome', 'Razão Social' => 'Razão Social', 'CPF/CNPJ' => 'CPF/CNPJ',
-            'RG/Inscrição Estadual' => 'RG/IE', 'Data de Nascimento' => 'Dt. Nascimento', 'Celular/WhatsApp' => 'Telefone 1',
-            'Telefone 1' => 'Telefone 2', 'Telefone 2' => 'Telefone 3', 'E-mail' => 'e-mail', 'CEP' => 'CEP', 'Logradouro' => 'Endereço',
-            'Bairro' => 'Bairro', 'Cidade' => 'Cidade', 'UF' => 'Estado', 'Observação' => 'Observação', 'Data de Cadastro' => 'Data Do Cadastro'];
+        // Pessoas: na exportação o celular costuma vir no "Telefone 5"; o primeiro que tiver vira o WhatsApp.
+        $pessoas = fn (iterable $linhas) => (function () use ($linhas) {
+            foreach ($linhas as $l) {
+                $fones = array_values(array_filter(array_map(fn ($k) => trim((string) ($l[$k] ?? '')), ['Telefone 5', 'Telefone 1', 'Telefone 2', 'Telefone 3', 'Telefone 4'])));
+                yield ['Código' => $l['Codigo'] ?? null, 'Nome/Fantasia' => $l['Nome'] ?? null, 'Razão Social' => $l['Razão Social'] ?? null,
+                    'CPF/CNPJ' => $l['CPF/CNPJ'] ?? null, 'RG/Inscrição Estadual' => $l['RG/IE'] ?? null, 'Data de Nascimento' => $l['Dt. Nascimento'] ?? null,
+                    'Celular/WhatsApp' => $fones[0] ?? null, 'Telefone 1' => $fones[1] ?? null, 'Telefone 2' => $fones[2] ?? null,
+                    'E-mail' => $l['e-mail'] ?? null, 'CEP' => $l['CEP'] ?? null, 'Logradouro' => $l['Endereço'] ?? null, 'Bairro' => $l['Bairro'] ?? null,
+                    'Cidade' => $l['Cidade'] ?? null, 'UF' => $l['Estado'] ?? null, 'Observação' => $l['Observação'] ?? null, 'Data de Cadastro' => $l['Data Do Cadastro'] ?? null];
+            }
+        })();
         $faltando = array_filter(['ExportacaoProduto', 'ExportacaoCliente', 'ExportacaoFornecedor', 'ExportacaoOS_', 'ExportacaoOSItem', 'ExportacaoContaReceber', 'ExportacaoContaPagar'], fn ($p) => ! $arquivo($p));
         if ($faltando) {
             $this->totais['arquivos_faltando'] = implode(', ', $faltando).' (essas partes não foram atualizadas)';
@@ -496,21 +631,40 @@ class OficinaInteligente
                 'Endereco' => 'Endereço', 'PrecoDeVenda' => 'Preço de Venda', 'Ativo' => 'Ativo']));
         }
         if ($f = $arquivo('ExportacaoCliente')) {
-            $this->clientes($traduzir($ler($f), $pessoa));
+            $this->clientes($pessoas($ler($f)));
         }
         if ($f = $arquivo('ExportacaoFornecedor')) {
-            $this->fornecedores($traduzir($ler($f), $pessoa));
+            $this->fornecedores($pessoas($ler($f)));
+        }
+        if ($f = $arquivo('ExportacaoProduto')) {
+            $this->fornecedorDosProdutos($ler($f));
         }
         if (($f = $arquivo('ExportacaoOS_')) && ($fi = $arquivo('ExportacaoOSItem'))) {
             $itens = [];
             foreach ($ler($fi) as $i) {
                 $itens[(int) ($i['Código da OS'] ?? 0)][] = $i;
             }
-            $linhas = (function () use ($ler, $f, $itens) {
+            $pagamentos = [];
+            if ($fp = $arquivo('ExportacaoOSPagamento')) {
+                foreach ($ler($fp) as $pg) {
+                    $pagamentos[(int) ($pg['Código da OS'] ?? 0)][] = array_filter([
+                        'parcela' => trim((string) ($pg['Nº da Parcela'] ?? '')), 'forma' => trim(preg_replace('/\s+/', ' ', (string) ($pg['Forma de Pagto'] ?? ''))),
+                        'vencimento' => LeitorXlsx::data($pg['Data de Vencimento'] ?? null), 'valor_centavos' => self::centavos($pg['Valor da Parcela'] ?? null),
+                    ], fn ($x) => $x !== null && $x !== '');
+                }
+            }
+            $linhas = (function () use ($ler, $f, $itens, $pagamentos) {
                 foreach ($ler($f) as $o) {
                     $n = (int) ($o['Código da OS'] ?? 0);
+                    $km = (int) preg_replace('/\D/', '', (string) ($o['Hodômetro do Veículo'] ?? ''));
+                    $extra = array_filter([
+                        'km' => $km > 0 && $km < 3000000 ? $km : null, 'chassi' => self::texto($o['Chassi'] ?? null, 30), 'cor' => self::texto($o['Cor'] ?? null, 30),
+                        'ano' => self::texto($o['Ano do Veículo'] ?? null, 12), 'motor' => self::texto($o['Motorização'] ?? null, 40),
+                        'observacao' => trim(implode("\n", array_filter([trim((string) ($o['Observação'] ?? '')), trim((string) ($o['Observação Interna'] ?? ''))]))) ?: null,
+                        'finalizada_em' => LeitorXlsx::data($o['Data de Término da OS'] ?? null), 'pagamentos' => $pagamentos[$n] ?? null,
+                    ], fn ($x) => $x !== null && $x !== '');
                     $cab = ['OS' => $n, 'Data OS' => $o['Data da OS'] ?? null, 'Cliente' => $o['Cliente'] ?? '', 'Placa' => $o['Placa'] ?? '',
-                        'Veículo' => $o['Veículo'] ?? '', 'Responsável' => $o['Responsável'] ?? '', 'Status' => $o['Status da OS'] ?? ''];
+                        'Veículo' => $o['Veículo'] ?? '', 'Responsável' => $o['Responsável'] ?? '', 'Status' => $o['Status da OS'] ?? '', '_extra' => $extra];
                     if (empty($itens[$n])) {
                         yield $cab;
 
@@ -520,20 +674,24 @@ class OficinaInteligente
                         $unit = self::centavos($i['Preço de Venda'] ?? null);
                         $qtd = (float) str_replace(',', '.', (string) ($i['Quantidade'] ?? '0'));
                         yield $cab + ['Código' => $i['Código do Produto/Serviço'] ?? '', 'Descrição do Produto/Serviço' => $i['Descrição do Produto/Serviço'] ?? '',
-                            'Qtd' => $qtd, 'RS Venda Unitário' => $unit / 100, 'R$ Total' => round($unit * $qtd) / 100];
+                            'Qtd' => $qtd, 'RS Venda Unitário' => $unit / 100, 'R$ Total' => round($unit * $qtd) / 100, 'Executor' => $i['Executor'] ?? ''];
                     }
                 }
             })();
             $this->ordensDeServico([], $linhas);
         }
-        $titulo = ['Código do Título' => 'Codigo', 'Parcela' => 'Parcela', 'Descrição' => 'Descrição da Conta', 'Plano de Conta' => 'Descrição Plano de Conta', 'Status' => 'Status'];
+        if (($f = $arquivo('ExportacaoOrcamento_')) && ($fi = $arquivo('ExportacaoOrcamentoItem'))) {
+            $this->orcamentosAnteriores($ler($f), $ler($fi));
+        }
+        $titulo = ['Código do Título' => 'Codigo', 'Parcela' => 'Parcela', 'Descrição' => 'Descrição da Conta', 'Plano de Conta' => 'Descrição Plano de Conta', 'Status' => 'Status',
+            'Nº Documento' => 'Nº do Documento', 'Emissão' => 'Data de Emissão', 'Tipo Documento' => 'Tipo Documento'];
         if ($f = $arquivo('ExportacaoContaReceber')) {
             $this->contasAReceber($traduzir($ler($f), $titulo + ['Cliente' => 'Nome do Cliente', 'Valor (R$)' => 'Valor do Documento',
-                'Vencimento' => 'Dt. de Vencimento', 'Data Recebimento' => 'Data de Recebimento']));
+                'Vencimento' => 'Dt. de Vencimento', 'Data Recebimento' => 'Data de Recebimento', 'Forma' => 'Forma De Recebimento']));
         }
         if ($f = $arquivo('ExportacaoContaPagar')) {
             $this->contasAPagar($traduzir($ler($f), $titulo + ['Fornecedor' => 'Nome do Fornecedor', 'Nº Documento' => 'Nº do Documento',
-                'Valor (R$)' => 'Valor do Documento', 'Vencimento/Previsão' => 'Dt. de Vencimento', 'Data Pagamento' => 'Data de Pagamento', 'Valor Pago (R$)' => 'Valor Pago']));
+                'Valor (R$)' => 'Valor do Documento', 'Vencimento/Previsão' => 'Dt. de Vencimento', 'Data Pagamento' => 'Data de Pagamento', 'Valor Pago (R$)' => 'Valor Pago', 'Forma' => 'Forma De Pagamento']));
         }
     }
 

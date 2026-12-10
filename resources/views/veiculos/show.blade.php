@@ -88,6 +88,20 @@
     @if ($anteriores->isNotEmpty())
         <section class="card mt-6">
             @include('partials.historico-anterior', ['historico' => $anteriores, 'mostrarCliente' => true])
+            @php $orcAntigos = \App\Models\HistoricoOrcamentoAnterior::where('veiculo_id', $veiculo->id)->orderByDesc('data')->get(); @endphp
+            @if ($orcAntigos->isNotEmpty())
+                <details class="border-t border-linha px-4 py-3">
+                    <summary class="cursor-pointer font-medium">Orçamentos no sistema anterior ({{ $orcAntigos->count() }})</summary>
+                    <div class="mt-2 space-y-3">
+                        @foreach ($orcAntigos as $o)
+                            <div class="border-b border-linha pb-2 last:border-b-0">
+                                <div class="flex flex-wrap justify-between gap-2 text-sm"><span class="font-medium">{{ $o->data->format('d/m/Y') }} · Orçamento {{ $o->numero }} · {{ $o->status }}</span><span class="text-suave">{{ \App\Support\Dinheiro::formatar($o->total_centavos) }}</span></div>
+                                <p class="mt-1 text-sm text-suave">{{ collect($o->itens)->map(fn ($i) => ($i['descricao'] ?? '').(($i['aprovado'] ?? '') === 'Sim' ? ' ✓' : ''))->filter()->join(', ') }}</p>
+                            </div>
+                        @endforeach
+                    </div>
+                </details>
+            @endif
         </section>
     @endif
 

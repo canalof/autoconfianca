@@ -55,7 +55,15 @@ sudo -u $(stat -c %U .env) php artisan autoconfianca:atualizar /root/exportacao 
 sudo -u $(stat -c %U .env) php artisan autoconfianca:atualizar /root/exportacao
 ```
 
-As regras são as mesmas da planilha única (abaixo): só acrescenta, não sobrescreve, nada duplica. Orçamentos, entradas de nota e funcionários da exportação não são usados. O estoque da exportação continua sem saldo positivo (todos zerados ou negativos), então saldo não é importado. Apague a pasta do servidor depois.
+As regras são as mesmas da planilha única (abaixo): só acrescenta, não sobrescreve, nada duplica. Além do que a planilha única traz, a exportação nova acrescenta:
+
+- OS antigas com km, chassi, cor, ano, motor, observação, data de término, executor de cada item e **como foi paga** (`ExportacaoOSPagamento`); os carros têm cor, chassi, motor, ano e km completados onde estiverem vazios.
+- **Orçamentos antigos** (`ExportacaoOrcamento` + `ExportacaoOrcamentoItem`) na tabela `historico_orcamentos_anteriores`, com o status e quais itens foram aprovados. Aparecem na ficha do veículo.
+- Fornecedor de cada produto (pelo nome) e estoque ideal como estoque mínimo.
+- Celular que vem no "Telefone 5" vira o WhatsApp.
+- Forma de pagamento das contas pagas; nº, tipo e emissão do documento nas contas a receber.
+
+Não usados: entradas de nota (13 notas, sem número nem chave), funcionários (já cadastrados como usuários) e a origem da mercadoria (todos "0 - Nacional"). Orçamentos, entradas de nota e funcionários da exportação não são usados. O estoque da exportação continua sem saldo positivo (todos zerados ou negativos), então saldo não é importado. Apague a pasta do servidor depois.
 
 ## Atualizar com um backup mais novo (planilha única)
 

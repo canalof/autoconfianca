@@ -12,10 +12,10 @@ class HistoricoOsAnterior extends Model
 
     protected $table = 'historico_os_anteriores';
 
-    protected $fillable = ['cliente_id', 'veiculo_id', 'numero', 'data', 'cliente_nome', 'placa', 'veiculo', 'responsavel', 'status', 'total_centavos', 'itens'];
+    protected $fillable = ['cliente_id', 'veiculo_id', 'numero', 'data', 'cliente_nome', 'placa', 'veiculo', 'responsavel', 'status', 'total_centavos', 'itens', 'km', 'chassi', 'cor', 'ano', 'motor', 'observacao', 'finalizada_em', 'pagamentos'];
 
     protected function casts(): array
     {
-        return ['data' => 'date', 'itens' => 'array'];
+        return ['data' => 'date', 'finalizada_em' => 'date', 'itens' => 'array', 'pagamentos' => 'array'];
     }
 }
