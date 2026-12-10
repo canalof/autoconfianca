@@ -63,14 +63,14 @@
             $servicosOs = (int) $os->itens->where('tipo', 'servico')->where('situacao', '<>', 'recusado')->sum('total_centavos');
         @endphp
         <div class="flex flex-col lg:flex-row">
-            <div class="flex shrink-0 items-center gap-4 border-b border-linha px-4 py-3 lg:border-b-0 lg:border-r">
-                <x-placa :placa="$os->veiculo->placa" tamanho="md" />
+            <div class="flex min-w-0 items-center gap-4 border-b border-linha px-4 py-3 lg:max-w-[40%] lg:border-b-0 lg:border-r">
+                <div class="shrink-0"><x-placa :placa="$os->veiculo->placa" tamanho="md" /></div>
                 <div class="min-w-0">
                     <div class="text-lg font-semibold leading-tight">@if ($os->veiculo->exists)<a href="{{ route('veiculos.show', $os->veiculo) }}" class="hover:underline">{{ $os->veiculo->descricao() ?: 'Modelo não informado' }}</a>@else Venda balcão @endif</div>
                     <div class="text-sm text-suave">{{ $os->veiculo->exists ? 'Ano '.($os->veiculo->ano_modelo ?: ($os->veiculo->ano_fabricacao ?: '—')).' · '.($os->km_entrada ? number_format($os->km_entrada, 0, ',', '.').' km' : 'km não informado') : 'Sem carro na oficina' }}</div>
                 </div>
             </div>
-            <dl class="grid flex-1 grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-[15px] sm:grid-cols-3 [&_dt]:flex [&_dt]:items-center [&_dt]:gap-1 [&_dt]:text-xs [&_dt]:text-suave [&_dd]:font-medium">
+            <dl class="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-[15px] sm:grid-cols-3 [&_dt]:flex [&_dt]:items-center [&_dt]:gap-1 [&_dt]:text-xs [&_dt]:text-suave [&_dd]:font-medium">
                 <div class="col-span-2 sm:col-span-1"><dt>{!! $campo('cliente') !!} Cliente</dt><dd class="truncate">@if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}" class="hover:underline">{{ $os->cliente->nome }}</a>@else — @endif</dd></div>
                 <div><dt>{!! $campo('fone') !!} Telefone</dt><dd>{{ $os->cliente ? (\App\Support\Telefone::formatar($os->cliente->whatsapp ?: $os->cliente->telefone) ?: '—') : '—' }}</dd></div>
                 <div><dt>{!! $campo('chave') !!} Responsável</dt><dd class="truncate">{{ $os->mecanico?->name ?? 'A definir' }}</dd></div>
@@ -83,7 +83,10 @@
                 <div class="text-xs uppercase tracking-wide text-white/75">Total da OS</div>
                 <div class="text-3xl font-bold">{{ $os->totalFormatado() }}</div>
                 <div class="text-sm text-white/80">Peças {{ Dinheiro::formatar($pecasOs) }} · Serviços {{ Dinheiro::formatar($servicosOs) }}</div>
-                @if ($os->recebido_em)<span class="mt-1 w-fit rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold">Pago em {{ $os->recebido_em->format('d/m') }}</span>@endif
+                @if ($os->recebido_em)
+                    @php $aReceber = (int) $os->contasReceber->where('status', 'aberta')->sum('valor_centavos'); @endphp
+                    <span class="mt-1 w-fit rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold">{{ $aReceber > 0 ? 'A receber '.Dinheiro::formatar($aReceber) : 'Pago em '.$os->recebido_em->format('d/m') }}</span>
+                @endif
             </div>
         </div>
     </div>
