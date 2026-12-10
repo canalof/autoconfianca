@@ -159,20 +159,28 @@ class Recebidas
         }
         $aberto = AgendaSolicitacao::where('origem', 'whatsapp')->where('status', 'pendente')
             ->where('veiculo_id', $lembrete->veiculo_id)->where('created_at', '>', now()->subDays(7))->first();
+        $quando = self::quandoNoTexto($t);
         if ($aberto) {
+            // Cliente respondeu dia/horário ("quinta às 13h"): atualiza o pedido que já está na agenda.
+            if ($quando) {
+                $aberto->update(['preferencia' => $quando, 'periodo' => null,
+                    'observacao' => mb_substr(trim(($aberto->observacao ?? '')."\nPreferência pelo WhatsApp: \"".$r->texto.'"'), 0, 1000)]);
+            }
             $r->update(['acao' => 'pediu_agendamento', 'referencia_id' => $aberto->id]);
 
             return;
         }
         $s = AgendaSolicitacao::create([
             'cliente_id' => $lembrete->cliente_id, 'veiculo_id' => $lembrete->veiculo_id,
-            'preferencia' => self::proximoDiaUtil()->setTime(8, 0), 'servico' => mb_substr($lembrete->descricao, 0, 200),
+            'preferencia' => $quando ?? self::proximoDiaUtil()->setTime(8, 0), 'servico' => mb_substr($lembrete->descricao, 0, 200),
             'status' => 'pendente', 'origem' => 'whatsapp', 'telefone' => $r->de,
             'placa' => $lembrete->veiculo?->placa, 'observacao' => mb_substr('Respondeu ao lembrete pelo WhatsApp: "'.$r->texto.'"', 0, 1000),
         ]);
         $r->update(['acao' => 'pediu_agendamento', 'referencia_id' => $s->id]);
         $this->avisos->avisarOficina($empresa, $s);
-        $this->responder($empresa, $r, 'Ótimo! Já avisamos a recepção. Qual o melhor dia e horário para você?');
+        $this->responder($empresa, $r, $quando
+            ? 'Ótimo! Pedimos '.$quando->translatedFormat('l, d/m \\à\\s H:i').'. A recepção confirma o horário com você.'
+            : 'Ótimo! Já avisamos a recepção. Qual o melhor dia e horário para você?');
     }
 
     /** Horário que a recepção propôs (pedido do site, da área do cliente ou do WhatsApp): o cliente aceita ou recusa respondendo. */
@@ -313,6 +321,45 @@ class Recebidas
     public static function positivo(string $t): bool
     {
         return (bool) preg_match('/^(sim|s|ok|okay|confirm\w*|pode|certo|combinado|beleza|blz|positivo|com certeza|claro|vou|estarei|estaremos|quero|agend\w*|bora|fechado|perfeito|isso|show|top|tudo certo|ta bom|ta certo)\b/', $t);
+    }
+
+    /**
+     * Dia e horário escritos pelo cliente ("quinta as 13h", "amanha 10 30", "dia 12 as 9h"), no texto já
+     * normalizado (minúsculo, sem acento). Sem horário: 8h. Sem dia: próximo dia útil. Nada reconhecido: null.
+     */
+    public static function quandoNoTexto(string $t): ?\Carbon\Carbon
+    {
+        $dia = null;
+        $semana = ['segunda' => 1, 'terca' => 2, 'quarta' => 3, 'quinta' => 4, 'sexta' => 5, 'sabado' => 6];
+        if (preg_match('/\bhoje\b/', $t)) {
+            $dia = today();
+        } elseif (preg_match('/\bamanha\b/', $t)) {
+            $dia = today()->addDay();
+        } elseif (preg_match('/\b(segunda|terca|quarta|quinta|sexta|sabado)\b/', $t, $m)) {
+            $dia = today()->next($semana[$m[1]]);
+        } elseif (preg_match('/\bdia (\d{1,2})\b/', $t, $m) && (int) $m[1] >= 1 && (int) $m[1] <= 31) {
+            $dia = today()->day(min((int) $m[1], today()->daysInMonth));
+            if ($dia->lt(today())) {
+                $dia = today()->addMonthNoOverflow()->day(min((int) $m[1], today()->addMonthNoOverflow()->daysInMonth));
+            }
+        }
+        $hora = null;
+        if (preg_match('/\b(\d{1,2}) ?(?:h|hs|hrs|horas)(?: ?(\d{2}))?\b/', $t, $m) || preg_match('/\bas (\d{1,2})(?: (\d{2}))?\b/', $t, $m)) {
+            $h = (int) $m[1];
+            $min = isset($m[2]) && $m[2] !== '' ? (int) $m[2] : 0;
+            if ($h >= 7 && $h <= 19 && $min < 60) {
+                $hora = [$h, $min];
+            }
+        }
+        if (! $dia && ! $hora) {
+            return null;
+        }
+        $dia ??= self::proximoDiaUtil();
+        while ($dia->isSunday()) {
+            $dia = $dia->copy()->addDay();
+        }
+
+        return $dia->copy()->setTime(...($hora ?? [8, 0]));
     }
 
     private static function proximoDiaUtil(): \Carbon\Carbon

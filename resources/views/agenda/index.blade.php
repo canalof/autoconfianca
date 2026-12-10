@@ -96,7 +96,11 @@
     <div class="mb-6">
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             @foreach ($dias as $dia)
-                @php $lista = $porDia->get($dia->toDateString(), collect()); @endphp
+                @php
+                    $todosDoDia = $porDia->get($dia->toDateString(), collect());
+                    $lista = $todosDoDia->reject(fn ($a) => $a->status === 'cancelado');
+                    $canceladosDia = $todosDoDia->where('status', 'cancelado');
+                @endphp
                 <section @class(['min-w-0 rounded-lg border p-2', 'border-sinal bg-[#fff7df]' => $dia->isToday(), 'border-linha bg-[#e8eaed]' => ! $dia->isToday()]) @if($dia->isToday()) data-hoje @endif>
                     <div class="mb-2 flex items-center justify-between gap-2 px-1">
                         <div>
@@ -150,6 +154,14 @@
                         @empty
                             <p class="rounded-md border border-dashed border-linha bg-white px-2 py-3 text-center text-xs text-suave">Sem agendamentos</p>
                         @endforelse
+                        @if ($canceladosDia->isNotEmpty())
+                            <details class="rounded-md bg-white/60 px-2 py-1 text-xs text-suave">
+                                <summary class="cursor-pointer">{{ $canceladosDia->count() }} {{ $canceladosDia->count() === 1 ? 'cancelado' : 'cancelados' }}</summary>
+                                @foreach ($canceladosDia as $c)
+                                    <a href="{{ route('agenda.index', ['semana' => $inicio->toDateString(), 'editar' => $c->id]) }}#form-agenda" class="mt-1 block truncate hover:underline">{{ $c->inicio->format('H:i') }} · {{ $c->nome }} · {{ $c->servico }}</a>
+                                @endforeach
+                            </details>
+                        @endif
                     </div>
                     @php $ex = $extras[$dia->toDateString()] ?? ['entregas' => collect(), 'revisoes' => collect(), 'aniversarios' => collect()]; @endphp
                     @if ($ex['entregas']->isNotEmpty() || $ex['revisoes']->isNotEmpty() || $ex['aniversarios']->isNotEmpty())
@@ -159,9 +171,11 @@
                                     <strong>Entrega {{ $o->previsao_entrega->format('H:i') }}</strong> · OS {{ $o->numeroFormatado() }} {{ $o->veiculo->placaFormatada() }} {{ $o->cliente?->nome }}
                                 </a>
                             @endforeach
-                            @foreach ($ex['revisoes'] as $l)
-                                <a href="{{ route('agenda.index', ['semana' => $inicio->toDateString(), 'dia' => $dia->toDateString(), 'lembrete' => $l->id]) }}#form-agenda" class="block truncate rounded border-l-4 border-amber-500 bg-white px-2 py-1 hover:underline" title="Revisão preventiva: clique para agendar">
-                                    <strong>Revisão</strong> · {{ $l->veiculo?->placaFormatada() }} {{ $l->cliente?->nome }} · {{ $l->descricao }}
+                            {{-- Mesmo carro com mais de uma revisão no dia: uma linha só, com os serviços juntos. --}}
+                            @foreach ($ex['revisoes']->groupBy(fn ($l) => $l->veiculo_id ?: 'l'.$l->id) as $grupo)
+                                @php $l = $grupo->first(); @endphp
+                                <a href="{{ route('agenda.index', ['semana' => $inicio->toDateString(), 'dia' => $dia->toDateString(), 'lembrete' => $l->id]) }}#form-agenda" class="block truncate rounded border-l-4 border-amber-500 bg-white px-2 py-1 hover:underline" title="Revisão preventiva: {{ $grupo->pluck('descricao')->join(' + ') }}. Clique para agendar">
+                                    <strong>Revisão</strong> · {{ $l->veiculo?->placaFormatada() }} {{ $l->cliente?->nome }} · {{ $grupo->pluck('descricao')->unique()->join(' + ') }}
                                 </a>
                             @endforeach
                             @foreach ($ex['aniversarios'] as $c)

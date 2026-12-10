@@ -325,4 +325,18 @@ class WhatsappEvolutionTest extends TestCase
         $consultor = $this->usuarioNaMesmaEmpresa($dono, \App\Support\Perfil::Consultor);
         $this->actingAs($consultor)->post('/whatsapp/teste', ['numero' => '(19) 97407-3250'])->assertForbidden();
     }
+
+    public function test_cliente_responde_dia_e_horario_e_o_pedido_ja_vem_com_eles(): void
+    {
+        $this->travelTo('2026-12-09 10:00:00'); // quarta
+        $dono = $this->oficina();
+        [$c, $v] = $this->carro($dono);
+        $this->em($dono, fn () => Lembrete::create(['veiculo_id' => $v->id, 'cliente_id' => $c->id, 'descricao' => 'Filtro de cabine', 'data_prevista' => today()->addDays(3)]));
+        $this->artisan('torque:lembretes')->assertSuccessful();
+
+        $this->mensagemDoCliente('pode ser quinta às 13h?')->assertOk();
+        $pedido = $this->em($dono, fn () => AgendaSolicitacao::firstOrFail());
+        $this->assertSame('2026-12-10 13:00', $pedido->preferencia->format('Y-m-d H:i'));
+        $this->assertTrue(collect($this->enviados)->contains(fn ($e) => str_contains($e['text'], '13:00')));
+    }
 }
