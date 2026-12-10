@@ -412,4 +412,25 @@ class OrdemServicoTest extends TestCase
         $outro = $this->novaEmpresa();
         $this->actingAs($outro)->post("/os/{$os->id}/acao/ajustar", ['motivo' => 'Tentativa'])->assertNotFound();
     }
+
+    public function test_os_entregue_e_recebida_reabre_para_ajustar_estornando_o_recebimento(): void
+    {
+        $u = $this->novaEmpresa();
+        $os = $this->abrirOs($u);
+        $this->item($u, $os, 'Troca de pastilhas', '90,00');
+        $os = $this->recarregar($os);
+        $this->post("/os/{$os->id}/acao/aprovar", ['itens' => [$os->itens[0]->id]]);
+        $this->post("/os/{$os->id}/acao/concluir");
+        $os = $this->recarregar($os);
+        $this->post("/os/{$os->id}/receber", ['pagamentos' => [['forma' => 'pix', 'valor' => '90,00']], 'entregar' => 1])->assertSessionHasNoErrors();
+        $this->assertSame(StatusOs::Entregue, $this->recarregar($os)->status);
+        $this->get("/os/{$os->id}")->assertSee('Reabrir para ajustar');
+
+        $this->post("/os/{$os->id}/acao/ajustar", ['motivo' => 'Valor da peça errado'])->assertSessionHas('ok');
+        $os = $this->recarregar($os);
+        $this->assertSame(StatusOs::EmServico, $os->status);
+        $this->assertNull($os->recebido_em);
+        $this->assertNull($os->entregue_em);
+        $this->assertSame(0, $os->contasReceber()->where('status', 'recebida')->count());
+    }
 }

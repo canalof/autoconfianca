@@ -465,23 +465,55 @@ class OrdemServico extends Model
     }
 
     /**
-     * Fechou a OS cedo demais (falta peça, valor errado): volta para "Em serviço" para mexer nos itens.
-     * Só antes de receber; depois do pagamento os valores não mudam (use excluir e lançar de novo).
+     * Fechou a OS com algo errado (faltou peça, valor errado): volta para "Em aberto" para mexer nos itens.
+     * Se já foi entregue, desfaz a entrega (peças voltam ao estoque). Se já foi recebida, estorna o recebimento
+     * (o caixa registra a saída) para receber de novo com o valor certo. Tudo fica no histórico.
      */
     public function voltarParaServico(string $motivo): void
     {
-        if (mb_strlen(trim($motivo)) < 3) {
+        $motivo = trim($motivo);
+        if (mb_strlen($motivo) < 3) {
             throw new DomainException('Diga o que precisa arrumar.');
         }
         DB::transaction(function () use ($motivo) {
             $atual = self::whereKey($this->getKey())->lockForUpdate()->firstOrFail();
-            $atual->exigir([StatusOs::Pronta], 'Só dá para reabrir para ajuste uma OS fechada e ainda não entregue.');
-            if ($atual->recebido_em !== null) {
-                throw new DomainException('Esta OS já foi recebida, então os valores não podem mudar. Se o lançamento está errado, exclua a OS e lance de novo.');
+            $atual->exigir([StatusOs::Pronta, StatusOs::Entregue], 'Esta OS já está aberta.');
+            if ($atual->notas()->whereIn('status', ['autorizada', 'processando'])->where('ambiente', 'producao')->exists()) {
+                throw new DomainException('Esta OS tem nota fiscal emitida. Cancele a nota antes de reabrir.');
             }
-            $atual->mudar(StatusOs::EmServico, 'OS reaberta para ajuste: '.mb_substr(trim($motivo), 0, 200), ['concluido_em' => null]);
+            if ($atual->status === StatusOs::Entregue) {
+                if (Comissao::where('ordem_servico_id', $atual->id)->whereNotNull('paga_em')->exists()) {
+                    throw new DomainException('A comissão desta OS já foi paga. Não dá para reabrir.');
+                }
+                $atual->reabrir('para ajuste: '.$motivo);
+                $atual->refresh();
+            }
+            if ($atual->recebido_em !== null || $atual->contasReceber()->whereIn('status', ['aberta', 'recebida'])->exists()) {
+                $atual->estornarRecebimentos('Reaberta para ajuste: '.$motivo);
+                $atual->recebido_em = null;
+            }
+            $atual->mudar(StatusOs::EmServico, 'OS reaberta para ajuste: '.mb_substr($motivo, 0, 200), ['concluido_em' => null]);
         }, 3);
         $this->refresh();
+    }
+
+    /** Estorna o que foi recebido desta OS (o caixa registra a saída) e cancela as contas em aberto. */
+    private function estornarRecebimentos(string $motivo): void
+    {
+        $fin = app(\App\Services\Financeiro\Financeiro::class);
+        foreach ($this->contasReceber()->get() as $conta) {
+            $cx = $conta->forma_recebida === 'dinheiro' ? \App\Models\Caixa::whereNull('fechado_em')->latest('id')->first() : null;
+            $semCaixa = $conta->forma_recebida === 'dinheiro' && (! $cx || $cx->dinheiroEsperado() < $conta->valor_centavos);
+            if ($conta->status === 'recebida' && $conta->forma_recebida !== 'abatimento' && ! $semCaixa) {
+                $fin->estornarRecebimento($conta, $motivo);
+            } elseif ($semCaixa && $conta->status === 'recebida') {
+                // Caixa já fechado: não dá para lançar a saída nele. Fica anotado no histórico da OS.
+                $conta->update(['status' => 'estornada']);
+                $this->registrar('Recebimento em dinheiro de '.\App\Support\Dinheiro::formatar($conta->valor_centavos).' anulado sem saída no caixa (caixa fechado ou sem esse dinheiro). '.$motivo);
+            } elseif (in_array($conta->status, ['aberta', 'recebida'], true)) {
+                $conta->update(['status' => 'estornada']);
+            }
+        }
     }
 
     public function entregar(): void
@@ -592,20 +624,7 @@ class OrdemServico extends Model
                 }
                 $item->update(['estoque_baixado' => false]);
             }
-            $fin = app(\App\Services\Financeiro\Financeiro::class);
-            foreach ($atual->contasReceber()->get() as $conta) {
-                $cx = $conta->forma_recebida === 'dinheiro' ? \App\Models\Caixa::whereNull('fechado_em')->latest('id')->first() : null;
-                $semCaixa = $conta->forma_recebida === 'dinheiro' && (! $cx || $cx->dinheiroEsperado() < $conta->valor_centavos);
-                if ($conta->status === 'recebida' && $conta->forma_recebida !== 'abatimento' && ! $semCaixa) {
-                    $fin->estornarRecebimento($conta, 'Exclusão da OS: '.$motivo);
-                } elseif ($semCaixa && $conta->status === 'recebida') {
-                    // Caixa já fechado: não dá para lançar a saída nele. Fica anotado no histórico da OS.
-                    $conta->update(['status' => 'estornada']);
-                    $atual->registrar('Recebimento em dinheiro de '.\App\Support\Dinheiro::formatar($conta->valor_centavos).' anulado sem saída no caixa (caixa fechado ou sem esse dinheiro), na exclusão da OS.');
-                } elseif (in_array($conta->status, ['aberta', 'recebida'], true)) {
-                    $conta->update(['status' => 'estornada']);
-                }
-            }
+            $atual->estornarRecebimentos('Exclusão da OS: '.$motivo);
             Comissao::where('ordem_servico_id', $atual->id)->whereNull('paga_em')->delete();
             Lembrete::where('ordem_servico_id', $atual->id)->where('status', 'pendente')->update(['status' => 'descartado']);
             $atual->registrar('OS excluída: '.mb_substr($motivo, 0, 200));

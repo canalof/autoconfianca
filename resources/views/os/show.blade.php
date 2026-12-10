@@ -193,12 +193,13 @@
                     @if ($st === StatusOs::Pronta && $podeEditar && ($os->recebido_em || $os->total_centavos === 0))
                         <form method="post" action="{{ route('os.acao', [$os, 'entregar']) }}" data-confirmar="Confirmar a entrega do carro? A garantia começa a contar hoje.">@csrf<button class="btn-primario">Entregar carro</button></form>
                     @endif
-                    @if ($st === StatusOs::Pronta && $podeEditar && ! $os->recebido_em)
+                    @if ($st === StatusOs::Pronta && $podeEditar)
                         <details class="relative">
                             <summary class="btn cursor-pointer list-none">Reabrir para ajustar</summary>
                             <form method="post" action="{{ route('os.acao', [$os, 'ajustar']) }}" class="absolute right-0 z-20 mt-2 w-72 space-y-2 rounded-lg border border-linha bg-white p-3 shadow-lg">
                                 @csrf
                                 <label class="campo"><span>O que precisa arrumar?</span><input name="motivo" class="input" required minlength="3" maxlength="200" placeholder="Ex.: faltou lançar uma peça"></label>
+                                @if ($os->recebido_em)<p class="text-xs text-suave">O recebimento é estornado (sai do caixa) e você recebe de novo com o valor certo.</p>@endif
                                 <button class="btn-primario w-full">Reabrir O.S.</button>
                             </form>
                         </details>
@@ -213,6 +214,16 @@
         <section class="card card-corpo mb-6 text-[15px]">
             Entregue em <strong>{{ $os->entregue_em->format('d/m/Y H:i') }}</strong>.
             @if ($os->garantiaAte()) Garantia de {{ $os->garantia_dias }} dias, até <strong>{{ $os->garantiaAte()->format('d/m/Y') }}</strong>. @endif
+            @if ($podeEditar)
+                <details class="mt-3">
+                    <summary class="btn btn-sm cursor-pointer list-none inline-flex">Reabrir para ajustar</summary>
+                    <form method="post" action="{{ route('os.acao', [$os, 'ajustar']) }}" class="mt-2 max-w-md space-y-2" data-confirmar="Reabrir esta OS? As peças voltam ao estoque e o recebimento é estornado (sai do caixa). Depois é só fechar e receber de novo.">
+                        @csrf
+                        <label class="campo"><span>O que precisa arrumar?</span><input name="motivo" class="input" required minlength="3" maxlength="200" placeholder="Ex.: valor da peça errado"></label>
+                        <button class="btn-primario">Reabrir O.S.</button>
+                    </form>
+                </details>
+            @endif
         </section>
     @endif
 
