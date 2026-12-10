@@ -150,7 +150,7 @@ class OrdemServicoTest extends TestCase
             ->assertSessionHasNoErrors()->assertSessionMissing('erro');
         $os = $this->recarregar($os);
         $this->assertSame(StatusOs::Entregue, $os->status);
-        $this->assertSame(now()->addDays(90)->toDateString(), $os->garantiaAte()->toDateString());
+        $this->assertSame(now()->addDays(180)->toDateString(), $os->garantiaAte()->toDateString());
 
         // depois de entregue, o link só mostra o resumo
         auth()->logout();

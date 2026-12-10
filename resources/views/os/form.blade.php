@@ -56,7 +56,7 @@
                         @endforeach
                     </select>
                 </label>
-                <x-campo nome="garantia_dias" rotulo="Garantia (dias)" tipo="number" min="0" :valor="$os->garantia_dias ?? 90" />
+                <x-campo nome="garantia_dias" rotulo="Garantia (dias)" tipo="number" min="0" :valor="$os->garantia_dias ?? \App\Models\OrdemServico::GARANTIA_PADRAO" />
                 <label class="campo"><span>Como conheceu a oficina</span>
                     <select name="origem" class="input">
                         <option value="">—</option>

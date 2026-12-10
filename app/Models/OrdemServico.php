@@ -18,6 +18,9 @@ use Illuminate\Support\Str;
 
 class OrdemServico extends Model
 {
+    /** Garantia padrão da oficina (6 meses). Dá para mudar em cada OS. */
+    public const GARANTIA_PADRAO = 180;
+
     use Auditavel, PertenceAEmpresa, SoftDeletes;
 
     protected $table = 'ordens_servico';
@@ -197,7 +200,7 @@ class OrdemServico extends Model
         $os->numero = ((int) static::withTrashed()->max('numero')) + 1;
         $os->status = StatusOs::EmServico;
         $os->iniciado_em = now();
-        $os->garantia_dias = $dados['garantia_dias'] ?? 90;
+        $os->garantia_dias = $dados['garantia_dias'] ?? self::GARANTIA_PADRAO;
         $os->token = Str::random(40);
         $os->token_expira_em = now()->addDays(static::validadeDias());
         $os->save();

@@ -93,7 +93,7 @@ class OrdemServicoController extends Controller
                 'cliente_id' => $veiculo->cliente_id,
                 'km_entrada' => $veiculo->km_atual,
                 'consultor_id' => auth()->id(),
-                'garantia_dias' => 90,
+                'garantia_dias' => OrdemServico::GARANTIA_PADRAO,
             ]),
             'veiculo' => $veiculo,
             'aberta' => $aberta,
@@ -494,7 +494,7 @@ class OrdemServicoController extends Controller
         if ($nova) {
             // O padrão é somente para uma OS nova: em uma edição parcial,
             // ausência do campo não deve sobrescrever a garantia existente.
-            $dados['garantia_dias'] ??= 90;
+            $dados['garantia_dias'] ??= OrdemServico::GARANTIA_PADRAO;
             $dados['consultor_id'] ??= auth()->id();
         }
 
