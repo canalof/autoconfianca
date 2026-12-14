@@ -120,6 +120,45 @@ class NotasAgendaTest extends TestCase
         $this->assertSame(['autorizada', '321', 'https://prefeitura.exemplo/nota/321', 'https://homologacao.focusnfe.com.br/arquivos/nfse.xml'], [$nota->status, $nota->numero, $nota->url_pdf, $nota->url_xml]);
     }
 
+    public function test_nfse_no_padrao_nacional_vai_para_nfsen_com_os_codigos_do_simples(): void
+    {
+        $u = $this->novaEmpresa();
+        $this->configurarFocus($u);
+        Empresa::whereKey($u->empresa_id)->first()->update(['nfse_nacional' => true, 'codigo_tributacao_nacional' => '140101', 'aliquota_iss' => 3.12, 'regime_tributario' => 1]);
+        $os = $this->osPaga($u);
+
+        Http::fake([
+            'homologacao.focusnfe.com.br/v2/nfsen?ref=*' => Http::response(['status' => 'processando_autorizacao'], 202),
+            'homologacao.focusnfe.com.br/v2/nfsen/*' => Http::response(['status' => 'autorizado', 'numero' => '15', 'codigo_verificacao' => 'XY99', 'url_danfse' => 'https://nfse.exemplo/danfse/15']),
+        ]);
+        Http::preventStrayRequests();
+
+        $this->post("/os/{$os->id}/notas/nfse")->assertSessionHas('ok');
+        Http::assertSent(function (Request $r) {
+            if (! str_contains($r->url(), '/v2/nfsen?ref=')) {
+                return false;
+            }
+            $d = $r->data();
+
+            return ! isset($d['padrao_nacional'])
+                && $d['cnpj_prestador'] === '11222333000181' && $d['inscricao_municipal_prestador'] === '12345'
+                && $d['codigo_municipio_emissora'] === 3552403 && $d['codigo_municipio_prestacao'] === 3552403
+                && $d['codigo_tributacao_nacional_iss'] === '140101' && $d['codigo_opcao_simples_nacional'] === 3
+                && $d['valor_servico'] == 100.0 && $d['valor_iss'] == 3.12 && $d['tributacao_iss'] === 1 && $d['tipo_retencao_iss'] === 1
+                && $d['cpf_tomador'] === '52998224725' && str_contains($d['descricao_servico'], 'Troca de óleo');
+        });
+
+        $nota = $this->em($u, fn () => NotaFiscal::first());
+        $this->post("/notas/{$nota->id}/atualizar");
+        $nota = $this->em($u, fn () => $nota->fresh());
+        $this->assertSame(['autorizada', '15', 'https://nfse.exemplo/danfse/15'], [$nota->status, $nota->numero, $nota->url_pdf]);
+        Http::assertSent(fn (Request $r) => $r->method() === 'GET' && str_contains($r->url(), '/v2/nfsen/'));
+
+        // Outra oficina não atualiza nem vê a nota
+        $outro = $this->novaEmpresa('Outra');
+        $this->actingAs($outro)->post("/notas/{$nota->id}/atualizar")->assertNotFound();
+    }
+
     public function test_nfce_envia_itens_e_forma_de_pagamento_e_erro_vira_mensagem(): void
     {
         $u = $this->novaEmpresa();

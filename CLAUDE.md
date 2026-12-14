@@ -37,7 +37,7 @@ Tema da tela por pessoa (`users.tema`, `User::TEMAS`, tela `/conta/tema`): `padr
 - Entrega da OS: `Services/Os/AoEntregar` (baixa estoque, comissão, lembretes).
 - Serviço rápido: `POST /os/rapido` (recepção) abre OS balcão com `rapido = true`, `placa_avulsa` e `nome_avulso`, sem cadastrar cliente/veículo; item já aprovado. Placa cadastrada liga ao dono.
 - Agenda sem duplicar: `Agendamento::chaveContato/mesmoContato` (cliente, placa equivalente ou final do telefone). Horário marcado na mão liga o pedido pendente do mesmo cliente; segundo horário no mesmo dia pede "Agendar outro horário mesmo assim" (`repetir`). Pedido com horário já marcado mostra aviso e sai da lista (`decisao = ja_agendado`).
-- Notas fiscais: `Services/Fiscal` (Focus NFe ou demonstração).
+- Notas fiscais: `Services/Fiscal` (Focus NFe ou demonstração). NFS-e no padrão nacional (`empresas.nfse_nacional`, obrigatório no Simples) vai para `/v2/nfsen` com `codigo_tributacao_nacional` (6 dígitos); `NotasFiscais::endpoint` decide pelo `envio.padrao_nacional` guardado na nota.
 - WhatsApp automático: `Services/WhatsApp` (Evolution API, opcional). Mensagens da agenda em `Services/Agenda/AvisosAgenda`; avisos à equipe vão para `WHATSAPP_AVISOS`. Detalhes em `docs/whatsapp.md`.
 - Agendamento pelo site: `POST /agendar` (`AgendamentoSiteController`, sem login e sem CSRF; limite `agendar-site`, campo-armadilha `site`, origem conferida) cria `AgendaSolicitacao` com `origem = site` (cliente e veículo opcionais). Formulários do `portal/` com `data-agendar` enviam por fetch e caem no WhatsApp se falhar.
 - Agendador: `routes/console.php` (`torque:notas` a cada 5 min, `torque:lembretes` às 9h).

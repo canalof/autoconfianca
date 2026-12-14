@@ -42,7 +42,7 @@ class NotasFiscais
         $real = $emissor->nome() !== 'demonstracao';
 
         [$dados, $valor] = match ($tipo) {
-            'nfse' => $this->nfse($os, $empresa, $real),
+            'nfse' => $empresa->nfse_nacional ? $this->nfseNacional($os, $empresa, $real) : $this->nfse($os, $empresa, $real),
             default => $this->produtos($os, $empresa, $tipo, $real),
         };
 
@@ -52,7 +52,8 @@ class NotasFiscais
             'provedor' => $emissor->nome(), 'ambiente' => $real ? $empresa->fiscal_ambiente : 'demonstracao',
             'valor_centavos' => $valor, 'envio' => $dados,
         ]);
-        $this->aplicar($nota, $emissor->enviar($tipo, $nota->referencia, $dados));
+        unset($dados['padrao_nacional']); // marca só nossa (fica no envio guardado), não vai para o emissor
+        $this->aplicar($nota, $emissor->enviar(self::endpoint($nota), $nota->referencia, $dados));
         $os->registrar(['nfse' => 'NFS-e', 'nfce' => 'NFC-e', 'nfe' => 'NF-e'][$tipo].' '.($nota->status === 'erro' ? 'recusada' : ($nota->status === 'autorizada' ? 'autorizada' : 'enviada')).($real ? '' : ' (demonstração)'));
 
         return $nota;
@@ -61,7 +62,7 @@ class NotasFiscais
     public function atualizar(NotaFiscal $nota): NotaFiscal
     {
         $empresa = Empresa::findOrFail($nota->empresa_id);
-        $this->aplicar($nota, $this->emissor($empresa)->consultar($nota->tipo, $nota->referencia));
+        $this->aplicar($nota, $this->emissor($empresa)->consultar(self::endpoint($nota), $nota->referencia));
 
         return $nota;
     }
@@ -75,7 +76,7 @@ class NotasFiscais
             throw new DomainException('A justificativa precisa ter pelo menos 15 caracteres.');
         }
         $empresa = Empresa::findOrFail($nota->empresa_id);
-        $this->aplicar($nota, $this->emissor($empresa)->cancelar($nota->tipo, $nota->referencia, $justificativa));
+        $this->aplicar($nota, $this->emissor($empresa)->cancelar(self::endpoint($nota), $nota->referencia, $justificativa));
 
         return $nota;
     }
@@ -109,6 +110,65 @@ class NotasFiscais
         if ($faltam) {
             throw new DomainException('Preencha em Empresa → Dados fiscais: '.implode(', ', $faltam).'.');
         }
+    }
+
+    /** NFS-e no padrão nacional vai para /v2/nfsen na Focus (o envio guarda a marca "padrao_nacional"). */
+    public static function endpoint(NotaFiscal $nota): string
+    {
+        return $nota->tipo === 'nfse' && ($nota->envio['padrao_nacional'] ?? false) ? 'nfsen' : $nota->tipo;
+    }
+
+    /**
+     * DPS do padrão nacional (Simples Nacional ME/EPP: opção 3; ISS tributável, sem retenção).
+     * Campos conforme o guia da Focus NFe para o Ambiente Nacional.
+     */
+    private function nfseNacional(OrdemServico $os, Empresa $e, bool $real): array
+    {
+        $valor = $os->valorServicos();
+        if ($valor <= 0) {
+            throw new DomainException('Esta OS não tem serviços aprovados.');
+        }
+        if ($real) {
+            $this->exigirEmpresa($e, ['cnpj' => 'CNPJ', 'inscricao_municipal' => 'inscrição municipal', 'codigo_municipio' => 'código do município (IBGE)', 'codigo_tributacao_nacional' => 'código de tributação nacional']);
+        }
+        $servicos = $os->itens->where('situacao', 'aprovado')->where('tipo', 'servico');
+        $descricao = 'Serviços no veículo '.($os->veiculo ? $os->veiculo->descricao().' placa '.$os->veiculo->placaFormatada() : '')
+            .($os->km_entrada ? ', km '.number_format($os->km_entrada, 0, ',', '.') : '').'. OS '.$os->numeroFormatado().': '
+            .$servicos->map(fn ($i) => $i->descricao.($i->quantidade != 1 ? ' ('.$i->quantidadeFormatada().')' : ''))->join('; ').'.';
+        $aliquota = (float) $e->aliquota_iss;
+        $simples = $e->optanteSimples();
+
+        $dados = array_filter([
+            'padrao_nacional' => true,
+            'data_emissao' => now()->toIso8601String(),
+            'data_competencia' => now()->toDateString(),
+            'codigo_municipio_emissora' => (int) $e->codigo_municipio,
+            'cnpj_prestador' => $e->cnpj,
+            'inscricao_municipal_prestador' => preg_replace('/\D/', '', (string) $e->inscricao_municipal) ?: null,
+            'codigo_opcao_simples_nacional' => $simples ? 3 : 1,
+            'regime_especial_tributacao' => 0,
+            'codigo_municipio_prestacao' => (int) $e->codigo_municipio,
+            'codigo_tributacao_nacional_iss' => $e->codigo_tributacao_nacional,
+            'codigo_nbs' => $e->codigo_nbs,
+            'descricao_servico' => mb_substr($descricao, 0, 2000),
+            'valor_servico' => round($valor / 100, 2),
+            'tributacao_iss' => 1,
+            'tipo_retencao_iss' => 1,
+            'aliquota_iss' => $aliquota ?: null,
+            'valor_iss' => $aliquota ? round($valor * $aliquota / 10000, 2) : null,
+        ], fn ($v) => $v !== null && $v !== '');
+        if ($os->cliente) {
+            $c = $os->cliente;
+            $doc = Documento::normalizar($c->cpf_cnpj);
+            $dados += array_filter([
+                (strlen((string) $doc) === 14 ? 'cnpj_tomador' : 'cpf_tomador') => $doc ?: null,
+                'razao_social_tomador' => $doc ? $c->nome : null,
+                'email_tomador' => $doc ? $c->email : null,
+                'telefone_tomador' => $doc ? (preg_replace('/\D/', '', (string) ($c->telefone ?: $c->whatsapp)) ?: null) : null,
+            ]);
+        }
+
+        return [$dados, $valor];
     }
 
     private function nfse(OrdemServico $os, Empresa $e, bool $real): array

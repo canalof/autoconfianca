@@ -63,7 +63,10 @@
                 <x-campo nome="cfop_padrao" rotulo="CFOP das peças" :valor="$empresa->cfop_padrao" maxlength="4" ajuda="Ex.: 5102 ou 5405 (peça com ST)" class="md:col-span-2" />
                 <x-campo nome="csosn_padrao" rotulo="CSOSN (Simples)" :valor="$empresa->csosn_padrao" maxlength="3" ajuda="Ex.: 102 ou 500" class="md:col-span-2" />
                 <x-campo nome="item_lista_servico" rotulo="Item da lista de serviço" :valor="$empresa->item_lista_servico" ajuda="Oficinas: normalmente 14.01" class="md:col-span-2" />
-                <x-campo nome="aliquota_iss" rotulo="Alíquota do ISS (%)" :valor="rtrim(rtrim((string) $empresa->aliquota_iss, '0'), '.')" inputmode="decimal" class="md:col-span-2" />
+                <x-campo nome="aliquota_iss" rotulo="Alíquota do ISS (%)" :valor="rtrim(rtrim((string) $empresa->aliquota_iss, '0'), '.')" inputmode="decimal" ajuda="No Simples muda conforme a faixa: confira todo mês com o contador" class="md:col-span-2" />
+                <label class="campo md:col-span-6 flex-row items-center gap-2"><input type="checkbox" name="nfse_nacional" value="1" @checked(old('nfse_nacional', $empresa->nfse_nacional))> <span>NFS-e pelo <strong>padrão nacional</strong> (obrigatório para o Simples Nacional)</span></label>
+                <x-campo nome="codigo_tributacao_nacional" rotulo="Código de tributação nacional" :valor="$empresa->codigo_tributacao_nacional ? substr($empresa->codigo_tributacao_nacional, 0, 2).'.'.substr($empresa->codigo_tributacao_nacional, 2, 2).'.'.substr($empresa->codigo_tributacao_nacional, 4, 2) : ''" ajuda="Oficinas: normalmente 14.01.01" class="md:col-span-2" />
+                <x-campo nome="codigo_nbs" rotulo="Código NBS (se o contador pedir)" :valor="$empresa->codigo_nbs" inputmode="numeric" class="md:col-span-2" />
                 <label class="campo md:col-span-2"><span>Ambiente</span>
                     <select name="fiscal_ambiente" class="input">
                         <option value="homologacao" @selected($empresa->fiscal_ambiente === 'homologacao')>Homologação (teste)</option>
@@ -81,7 +84,7 @@
         </section>
         @else
             {{-- Notas fiscais desligadas: mantém os dados fiscais como estão. --}}
-            @foreach (['inscricao_estadual', 'inscricao_municipal', 'codigo_municipio', 'regime_tributario', 'cfop_padrao', 'csosn_padrao', 'item_lista_servico', 'aliquota_iss', 'fiscal_ambiente'] as $campoFiscal)
+            @foreach (['inscricao_estadual', 'inscricao_municipal', 'codigo_municipio', 'regime_tributario', 'cfop_padrao', 'csosn_padrao', 'item_lista_servico', 'aliquota_iss', 'codigo_tributacao_nacional', 'codigo_nbs', 'fiscal_ambiente'] as $campoFiscal)
                 <input type="hidden" name="{{ $campoFiscal }}" value="{{ $empresa->$campoFiscal }}">
             @endforeach
         @endif

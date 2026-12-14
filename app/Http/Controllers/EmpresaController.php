@@ -22,6 +22,8 @@ class EmpresaController extends Controller
             'uf' => strtoupper((string) $request->input('uf')) ?: null,
             'cep' => preg_replace('/\D/', '', (string) $request->input('cep')) ?: null,
             'aliquota_iss' => str_replace(',', '.', (string) $request->input('aliquota_iss')) ?: 0,
+            'codigo_tributacao_nacional' => preg_replace('/\D/', '', (string) $request->input('codigo_tributacao_nacional')) ?: null,
+            'codigo_nbs' => preg_replace('/\D/', '', (string) $request->input('codigo_nbs')) ?: null,
         ]);
 
         $dados = $request->validate([
@@ -48,6 +50,8 @@ class EmpresaController extends Controller
             'csosn_padrao' => ['required', 'digits:3'],
             'item_lista_servico' => ['required', 'string', 'max:10'],
             'aliquota_iss' => ['required', 'numeric', 'min:0', 'max:10'],
+            'codigo_tributacao_nacional' => ['nullable', 'digits:6'],
+            'codigo_nbs' => ['nullable', 'digits:9'],
             'fiscal_ambiente' => ['required', 'in:homologacao,producao'],
             'whatsapp_instancia' => ['nullable', 'string', 'max:80'],
             'agenda_capacidade' => ['required', 'integer', 'min:1', 'max:50'],
@@ -63,6 +67,7 @@ class EmpresaController extends Controller
             $dados['fiscal_token'] = null;
         }
         $dados['estoque_negativo'] = $request->boolean('estoque_negativo');
+        $dados['nfse_nacional'] = $request->boolean('nfse_nacional');
         $dados['posvenda_dias'] = (int) ($dados['posvenda_dias'] ?? 0);
         if ($request->has('os_simples')) {
             $dados['os_simples'] = $request->boolean('os_simples');
