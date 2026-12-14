@@ -474,6 +474,42 @@ class OrdemServico extends Model
     }
 
     /**
+     * Corrige quando o carro entrou e o km daquela visita (vale em qualquer situação, até entregue).
+     * Cada OS guarda o seu km; o km do veículo só sobe (nunca volta por causa de uma correção).
+     */
+    public function corrigirEntrada(\Carbon\CarbonInterface $entrada, ?int $km, ?string $motivo = null): void
+    {
+        if ($entrada->isFuture()) {
+            throw new DomainException('A data de entrada não pode ser no futuro.');
+        }
+        foreach (['concluido_em' => 'fechada', 'entregue_em' => 'entregue'] as $campo => $nome) {
+            if ($this->$campo && $entrada->gt($this->$campo)) {
+                throw new DomainException('A entrada não pode ser depois de quando a OS foi '.$nome.' ('.$this->$campo->format('d/m/Y H:i').').');
+            }
+        }
+        DB::transaction(function () use ($entrada, $km, $motivo) {
+            $atual = self::whereKey($this->getKey())->lockForUpdate()->firstOrFail();
+            $mudou = [];
+            if (! $atual->created_at->equalTo($entrada)) {
+                $mudou[] = 'entrada de '.$atual->created_at->format('d/m/Y H:i').' para '.$entrada->format('d/m/Y H:i');
+                $atual->created_at = $entrada;
+            }
+            if ($km !== null && (int) $atual->km_entrada !== $km) {
+                $mudou[] = 'km de '.($atual->km_entrada ? number_format($atual->km_entrada, 0, ',', '.') : '—').' para '.number_format($km, 0, ',', '.');
+                $atual->km_entrada = $km;
+                if ($atual->veiculo && $km > (int) $atual->veiculo->km_atual) {
+                    $atual->veiculo->update(['km_atual' => $km]);
+                }
+            }
+            if ($mudou) {
+                $atual->save();
+                $atual->registrar('Entrada corrigida: '.implode('; ', $mudou).($motivo ? ' ('.$motivo.')' : '').'.');
+            }
+        }, 3);
+        $this->refresh();
+    }
+
+    /**
      * Fechou a OS com algo errado (faltou peça, valor errado): volta para "Em aberto" para mexer nos itens.
      * Se já foi entregue, desfaz a entrega (peças voltam ao estoque). Se já foi recebida, estorna o recebimento
      * (o caixa registra a saída) para receber de novo com o valor certo. Tudo fica no histórico.

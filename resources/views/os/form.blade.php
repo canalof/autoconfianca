@@ -41,6 +41,9 @@
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <x-campo nome="km_entrada" rotulo="Km no painel" :valor="$os->km_entrada ? number_format($os->km_entrada, 0, ',', '.') : ''" mascara="km" inputmode="numeric" :ajuda="$veiculo->km_atual ? 'Último registrado: '.number_format($veiculo->km_atual, 0, ',', '.') : null" />
                 <x-campo nome="previsao_entrega" rotulo="Previsão de entrega" tipo="datetime-local" :valor="$os->previsao_entrega?->format('Y-m-d\TH:i')" />
+                @unless ($os->exists)
+                    <x-campo nome="entrada_em" rotulo="Carro entrou em" tipo="datetime-local" :valor="now()->format('Y-m-d\TH:i')" ajuda="Mude se o carro chegou antes (ex.: sábado)." />
+                @endunless
                 <label class="campo"><span>Mecânico responsável</span>
                     <select name="mecanico_id" class="input">
                         <option value="">Definir depois</option>

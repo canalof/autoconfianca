@@ -91,7 +91,7 @@ class OrdemServicoController extends Controller
             'os' => new OrdemServico([
                 'veiculo_id' => $veiculo->id,
                 'cliente_id' => $veiculo->cliente_id,
-                'km_entrada' => $veiculo->km_atual,
+                // Km fica em branco: cada OS guarda o km daquele dia (o último registrado aparece como ajuda).
                 'consultor_id' => auth()->id(),
                 'garantia_dias' => OrdemServico::GARANTIA_PADRAO,
             ]),
@@ -107,8 +107,13 @@ class OrdemServicoController extends Controller
     {
         $this->authorize('os.editar');
         $dados = $this->validar($request, true) + ['orcamento' => $request->boolean('orcamento')];
+        $entrada = $dados['entrada_em'] ?? null;
+        unset($dados['entrada_em']);
         try {
             $os = OrdemServico::abrir($dados);
+            if ($entrada && ! \Illuminate\Support\Carbon::parse($entrada)->isSameMinute(now())) {
+                $os->corrigirEntrada(\Illuminate\Support\Carbon::parse($entrada), $os->km_entrada, 'lançada depois que o carro entrou');
+            }
         } catch (DomainException $e) {
             return back()->withErrors(['cliente_id' => $e->getMessage()])->withInput();
         }
@@ -225,6 +230,7 @@ class OrdemServicoController extends Controller
     {
         $this->authorize('os.editar');
         $dados = $this->validar($request, false);
+        unset($dados['entrada_em']);
         // O status verificado no route binding pode estar desatualizado.
         // Edição, mudança de etapa e aprovação devem serializar na mesma OS.
         DB::transaction(function () use ($os, $dados) {
@@ -293,6 +299,7 @@ class OrdemServicoController extends Controller
             'ja-feito' => 'os.executar',
             'reabrir', 'excluir' => 'os.cancelar',
             'ajustar' => 'os.editar',
+            'corrigir-entrada' => 'os.editar',
             'iniciar', 'concluir' => 'os.executar',
             'cancelar' => 'os.cancelar',
             default => abort(404),
@@ -347,6 +354,15 @@ class OrdemServicoController extends Controller
                     $os->novoLink();
 
                     return back()->with('ok', 'Link novo gerado. O anterior não funciona mais.');
+                case 'corrigir-entrada':
+                    $request->merge(['km_entrada' => preg_replace('/\D/', '', (string) $request->input('km_entrada')) ?: null]);
+                    $d = $request->validate([
+                        'entrada_em' => ['required', 'date', 'before_or_equal:now', 'after:'.now()->subYear()->toDateString()],
+                        'km_entrada' => ['nullable', 'integer', 'min:0', 'max:5000000'],
+                    ], ['entrada_em.before_or_equal' => 'A data de entrada não pode ser no futuro.'], ['entrada_em' => 'data de entrada', 'km_entrada' => 'km']);
+                    $os->corrigirEntrada(\Illuminate\Support\Carbon::parse($d['entrada_em']), $d['km_entrada'] ?? null);
+
+                    return back()->with('ok', 'Entrada corrigida.');
                 case 'ajustar':
                     $os->voltarParaServico((string) $request->input('motivo'));
 
@@ -460,13 +476,14 @@ class OrdemServicoController extends Controller
             'garantia_dias' => ['nullable', 'integer', 'min:0', 'max:3650'],
             'origem' => ['nullable', Rule::in(OrdemServico::ORIGENS)],
             'checklist' => ['nullable', 'array'],
+            'entrada_em' => ['nullable', 'date', 'before_or_equal:now', 'after:'.now()->subYear()->toDateString()],
         ];
         if ($nova) {
             $regras['veiculo_id'] = ['required', Rule::exists('veiculos', 'id')->where('empresa_id', Tenant::id())->whereNull('deleted_at')];
         }
         $dados = $request->validate($regras, [], [
             'km_entrada' => 'km de entrada', 'defeito_relatado' => 'defeito relatado',
-            'previsao_entrega' => 'previsão de entrega', 'garantia_dias' => 'garantia', 'mecanico_id' => 'mecânico',
+            'previsao_entrega' => 'previsão de entrega', 'garantia_dias' => 'garantia', 'mecanico_id' => 'mecânico', 'entrada_em' => 'data de entrada',
         ]);
         // Em uma OS NOVA, o cliente precisa coincidir com o proprietário do veículo.
         // A abertura revalida isso sob bloqueio, caso ocorra transferência simultânea.

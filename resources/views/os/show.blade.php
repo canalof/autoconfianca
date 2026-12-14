@@ -628,6 +628,17 @@
                     <div class="flex justify-between gap-4"><dt class="text-suave">Atendido por</dt><dd class="truncate">{{ $os->consultor?->name ?? '—' }}</dd></div>
                     <div class="flex justify-between gap-4"><dt class="text-suave">Garantia</dt><dd>{{ $os->garantia_dias }} dias</dd></div>
                 </dl>
+                @can('os.editar')
+                    <details class="mt-3">
+                        <summary class="cursor-pointer text-sm font-medium text-marca">Corrigir data de entrada ou km</summary>
+                        <form method="post" action="{{ route('os.acao', [$os, 'corrigir-entrada']) }}" class="mt-2 grid gap-3 sm:grid-cols-2">
+                            @csrf
+                            <x-campo nome="entrada_em" rotulo="Carro entrou em" tipo="datetime-local" :valor="$os->created_at->format('Y-m-d\TH:i')" />
+                            <x-campo nome="km_entrada" rotulo="Km no painel" :valor="$os->km_entrada ? number_format($os->km_entrada, 0, ',', '.') : ''" mascara="km" inputmode="numeric" />
+                            <div class="sm:col-span-2"><button class="btn">Salvar correção</button></div>
+                        </form>
+                    </details>
+                @endcan
                 @if ($os->defeito_relatado)
                     <h3 class="mt-4 text-sm font-semibold text-suave">Relato do cliente</h3>
                     <p class="mt-1 whitespace-pre-line text-[15px]">{{ $os->defeito_relatado }}</p>

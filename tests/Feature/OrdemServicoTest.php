@@ -461,4 +461,34 @@ class OrdemServicoTest extends TestCase
         $os2 = $this->abrirOs($outro);
         $this->actingAs($outro)->get("/os/{$os2->id}")->assertOk()->assertDontSee('FCI1660')->assertDontSee('DF-9988');
     }
+
+    public function test_cada_os_guarda_seu_km_e_a_entrada_pode_ser_corrigida(): void
+    {
+        $this->travelTo('2026-12-14 10:00:00'); // segunda
+        $u = $this->novaEmpresa();
+        $v = $this->carro($u);
+        Tenant::com($u->empresa_id, fn () => $v->update(['km_atual' => 50000]));
+
+        // Nova OS não vem com o km da visita anterior: só mostra como ajuda
+        $this->actingAs($u)->get("/os/create?veiculo_id={$v->id}")->assertOk()
+            ->assertSee('Último registrado: 50.000')->assertSee('Carro entrou em')
+            ->assertDontSee('value="50.000"', false);
+
+        // Abre lançando que o carro entrou no sábado
+        $this->post('/os', ['veiculo_id' => $v->id, 'cliente_id' => $v->cliente_id, 'km_entrada' => '51.200', 'entrada_em' => '2026-12-12T08:30'])->assertSessionHasNoErrors();
+        $os = Tenant::com($u->empresa_id, fn () => OrdemServico::latest('id')->firstOrFail());
+        $this->assertSame('2026-12-12 08:30', $os->created_at->format('Y-m-d H:i'));
+        $this->assertSame(51200, $os->km_entrada);
+
+        // Corrige depois, mesmo com a OS encerrada
+        $this->post("/os/{$os->id}/acao/corrigir-entrada", ['entrada_em' => '2026-12-12T09:00', 'km_entrada' => '51.250'])->assertSessionHas('ok');
+        $os = $this->recarregar($os);
+        $this->assertSame('2026-12-12 09:00', $os->created_at->format('Y-m-d H:i'));
+        $this->assertSame(51250, $os->km_entrada);
+        $this->post("/os/{$os->id}/acao/corrigir-entrada", ['entrada_em' => '2026-12-20T09:00'])->assertSessionHasErrors('entrada_em');
+
+        // Outra oficina não corrige
+        $outro = $this->novaEmpresa('Outra');
+        $this->actingAs($outro)->post("/os/{$os->id}/acao/corrigir-entrada", ['entrada_em' => '2026-12-11T09:00'])->assertNotFound();
+    }
 }
