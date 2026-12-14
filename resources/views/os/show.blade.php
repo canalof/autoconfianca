@@ -74,7 +74,7 @@
                 <div class="col-span-2 sm:col-span-1"><dt>{!! $campo('cliente') !!} Cliente</dt><dd class="truncate">@if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}" class="hover:underline">{{ $os->cliente->nome }}</a>@else — @endif</dd></div>
                 <div><dt>{!! $campo('fone') !!} Telefone</dt><dd>{{ $os->cliente ? (\App\Support\Telefone::formatar($os->cliente->whatsapp ?: $os->cliente->telefone) ?: '—') : '—' }}</dd></div>
                 <div><dt>{!! $campo('chave') !!} Responsável</dt><dd class="truncate">{{ $os->mecanico?->name ?? 'A definir' }}</dd></div>
-                <div><dt>{!! $campo('inicio') !!} Início</dt><dd>{{ $os->created_at->format('d/m/Y H:i') }} <span class="text-xs font-normal text-suave">({{ $os->created_at->diffForHumans(null, true) }})</span></dd></div>
+                <div><dt>{!! $campo('inicio') !!} Início</dt><dd>{{ $os->created_at->format('d/m/Y H:i') }} <span class="text-xs font-normal text-suave">({{ $os->created_at->diffForHumans(null, true) }})</span>@can('os.editar') <a href="#corrigir-entrada" class="text-xs font-normal text-marca underline">corrigir</a>@endcan</dd></div>
                 <div><dt>{!! $campo('previsao') !!} Previsão</dt><dd @class(['text-erro' => $atrasada])>{{ $os->previsao_entrega?->format('d/m/Y H:i') ?? 'A definir' }}@if ($atrasada) <span class="rotulo ml-1 border-[#ecc3bf] bg-[#fcecea] text-erro">atrasada</span>@endif</dd></div>
                 <div><dt>{!! $campo('origem') !!} Como conheceu</dt><dd>{{ $os->origem ?? '—' }}</dd></div>
                 @if ($os->cliente?->documentoFormatado())<div class="col-span-2 sm:col-span-3"><dt>CPF/CNPJ</dt><dd class="font-normal text-suave">{{ $os->cliente->documentoFormatado() }}</dd></div>@endif
@@ -629,7 +629,7 @@
                     <div class="flex justify-between gap-4"><dt class="text-suave">Garantia</dt><dd>{{ $os->garantia_dias }} dias</dd></div>
                 </dl>
                 @can('os.editar')
-                    <details class="mt-3">
+                    <details class="mt-3 scroll-mt-24" id="corrigir-entrada">
                         <summary class="cursor-pointer text-sm font-medium text-marca">Corrigir data de entrada ou km</summary>
                         <form method="post" action="{{ route('os.acao', [$os, 'corrigir-entrada']) }}" class="mt-2 grid gap-3 sm:grid-cols-2">
                             @csrf

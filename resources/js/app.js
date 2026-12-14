@@ -645,7 +645,7 @@ if (abasOs) {
         if (!a || a.closest('[data-abas-barra]')) return;
         const alvo = document.getElementById(a.getAttribute('href').slice(1));
         const aba = alvo?.closest('[data-aba]')?.dataset.aba;
-        if (aba) { mostrar(aba, false); requestAnimationFrame(() => alvo.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
+        if (aba) { if (alvo.tagName === 'DETAILS') alvo.open = true; mostrar(aba, false); requestAnimationFrame(() => alvo.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
     });
 }
 
