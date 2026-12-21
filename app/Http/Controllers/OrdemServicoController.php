@@ -300,6 +300,7 @@ class OrdemServicoController extends Controller
             'reabrir', 'excluir' => 'os.cancelar',
             'ajustar' => 'os.editar',
             'corrigir-entrada' => 'os.editar',
+            'nome-cliente' => 'os.editar',
             'iniciar', 'concluir' => 'os.executar',
             'cancelar' => 'os.cancelar',
             default => abort(404),
@@ -354,6 +355,16 @@ class OrdemServicoController extends Controller
                     $os->novoLink();
 
                     return back()->with('ok', 'Link novo gerado. O anterior não funciona mais.');
+                case 'nome-cliente':
+                    // Venda balcão / serviço rápido sem cadastro: só o nome, para aparecer na OS e na impressão.
+                    if ($os->cliente_id || ! ($os->balcao || $os->rapido)) {
+                        throw new DomainException('Esta OS já tem cliente cadastrado.');
+                    }
+                    $nome = mb_substr(trim(preg_replace('/\s+/', ' ', (string) $request->input('nome'))), 0, 120);
+                    $os->update(['nome_avulso' => $nome ?: null]);
+                    $os->registrar($nome ? 'Nome do cliente: '.$nome.'.' : 'Nome do cliente removido.');
+
+                    return back()->with('ok', $nome ? 'Nome do cliente salvo.' : 'Nome removido.');
                 case 'corrigir-entrada':
                     $request->merge(['km_entrada' => preg_replace('/\D/', '', (string) $request->input('km_entrada')) ?: null]);
                     $d = $request->validate([

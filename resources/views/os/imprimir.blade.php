@@ -43,7 +43,7 @@
         <section class="mt-4 grid grid-cols-2 gap-6">
             <div>
                 <h2 class="mb-1 text-sm font-semibold uppercase tracking-wide text-suave">Cliente</h2>
-                <div class="font-semibold">{{ $os->cliente?->nome ?? '—' }}</div>
+                <div class="font-semibold">{{ $os->cliente?->nome ?? ($os->nome_avulso ?: '—') }}</div>
                 @if ($os->cliente)
                     <div>{{ $os->cliente->documentoFormatado() }}</div>
                     <div>{{ Telefone::formatar($os->cliente->whatsapp ?: $os->cliente->telefone) }}</div>
@@ -135,7 +135,7 @@
         </p>
 
         <div class="mt-14 grid grid-cols-2 gap-10 text-center">
-            <div class="border-t border-texto pt-1">{{ $os->cliente?->nome ?? 'Cliente' }}</div>
+            <div class="border-t border-texto pt-1">{{ $os->cliente?->nome ?? ($os->nome_avulso ?: 'Cliente') }}</div>
             <div class="border-t border-texto pt-1">{{ $empresa->nome_fantasia }}</div>
         </div>
     </main>

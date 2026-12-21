@@ -24,7 +24,7 @@
     <div id="resumo-os" class="card mb-4 scroll-mt-24 border-t-4 border-t-sinal">
         <div class="flex flex-wrap items-center gap-3 border-b border-linha px-4 py-3">
             <h1 class="text-xl">{{ $os->tipoBalcao() ?? ($orcSimples ? 'Orçamento' : 'Ordem de serviço') }} {{ $os->numeroFormatado() }}</h1>
-            @if ($os->rapido && ($os->placa_avulsa || $os->nome_avulso))<span class="flex items-center gap-2 text-[15px]">@if ($os->placa_avulsa)<x-placa :placa="$os->placa_avulsa" />@endif {{ $os->nome_avulso }} <span class="text-xs text-suave">sem cadastro</span></span>@endif
+            @if (($os->rapido || $os->balcao) && ! $os->cliente && ($os->placa_avulsa || $os->nome_avulso))<span class="flex items-center gap-2 text-[15px]">@if ($os->placa_avulsa)<x-placa :placa="$os->placa_avulsa" />@endif {{ $os->nome_avulso }} <span class="text-xs text-suave">sem cadastro</span></span>@endif
             <span class="rotulo {{ $st->cor() }}">{{ $st->rotulo() }}</span>
             <div class="ml-auto flex flex-wrap gap-1.5 [&>*]:btn-sm">
                 @if ($os->veiculo->exists)<a href="{{ route('veiculos.show', $os->veiculo) }}" class="btn btn-sm">Histórico placa</a>@endif
@@ -71,7 +71,14 @@
                 </div>
             </div>
             <dl class="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-[15px] sm:grid-cols-3 [&_dt]:flex [&_dt]:items-center [&_dt]:gap-1 [&_dt]:text-xs [&_dt]:text-suave [&_dd]:font-medium">
-                <div class="col-span-2 sm:col-span-1"><dt>{!! $campo('cliente') !!} Cliente</dt><dd class="truncate">@if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}" class="hover:underline">{{ $os->cliente->nome }}</a>@else — @endif</dd></div>
+                <div class="col-span-2 sm:col-span-1"><dt>{!! $campo('cliente') !!} Cliente</dt><dd class="truncate">@if ($os->cliente)<a href="{{ route('clientes.show', $os->cliente) }}" class="hover:underline">{{ $os->cliente->nome }}</a>@elseif ($os->balcao || $os->rapido)
+                    @can('os.editar')
+                        <form method="post" action="{{ route('os.acao', [$os, 'nome-cliente']) }}" class="flex gap-1">@csrf
+                            <input name="nome" value="{{ $os->nome_avulso }}" maxlength="120" placeholder="Nome do cliente" class="input min-w-0 py-1 text-sm" aria-label="Nome do cliente">
+                            <button class="btn btn-sm shrink-0">Salvar</button>
+                        </form>
+                    @else {{ $os->nome_avulso ?: '—' }} @endcan
+                @else — @endif</dd></div>
                 <div><dt>{!! $campo('fone') !!} Telefone</dt><dd>{{ $os->cliente ? (\App\Support\Telefone::formatar($os->cliente->whatsapp ?: $os->cliente->telefone) ?: '—') : '—' }}</dd></div>
                 <div><dt>{!! $campo('chave') !!} Responsável</dt><dd class="truncate">{{ $os->mecanico?->name ?? 'A definir' }}</dd></div>
                 <div><dt>{!! $campo('inicio') !!} Início</dt><dd>{{ $os->created_at->format('d/m/Y H:i') }} <span class="text-xs font-normal text-suave">({{ $os->created_at->diffForHumans(null, true) }})</span>@can('os.editar') <a href="#corrigir-entrada" class="text-xs font-normal text-marca underline">corrigir</a>@endcan</dd></div>

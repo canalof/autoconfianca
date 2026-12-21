@@ -145,6 +145,10 @@
             <p class="mt-2"><strong>Km e data de entrada:</strong> cada OS guarda o km daquela visita; a OS nova abre com o km em branco e mostra embaixo o último registrado, para não repetir o da vez passada. Se o carro chegou antes de abrir a OS (ex.: entrou no sábado, OS aberta na segunda), mude o campo <strong>Carro entrou em</strong> ao abrir. Já aberta (mesmo entregue): no alto da OS, ao lado da data de <strong>Início</strong>, clique em <strong>corrigir</strong> (ou aba <strong>Entrada e inspeção</strong> → <strong>Corrigir data de entrada ou km</strong>). A correção fica no histórico.</p>
             <p class="mt-2"><strong>Garantia:</strong> toda OS sai com 6 meses (180 dias), contados da entrega. Para outro prazo, mude em <strong>Editar</strong>, no campo Garantia (dias).</p>
         </li>
+        <li id="venda-balcao" class="card card-corpo">
+            <h2>Venda balcão com nome do cliente</h2>
+            <p class="mt-2">Na venda balcão (sem carro), o cliente não precisa ter cadastro. Na OS, no campo <strong>Cliente</strong> do quadro de cima, escreva o nome e clique em <strong>Salvar</strong>. O nome aparece na OS, na lista e na impressão. Para mudar, é só escrever outro e salvar de novo.</p>
+        </li>
         <li id="cobranca" class="card card-corpo">
             <h2>Cobrar o que ficou a receber</h2>
             <p class="mt-2">OS fechada com <strong>Pagamento em aberto</strong>, a prazo ou boleto vira conta em <strong>Financeiro → Contas a receber</strong>.</p>

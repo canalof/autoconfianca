@@ -491,4 +491,26 @@ class OrdemServicoTest extends TestCase
         $outro = $this->novaEmpresa('Outra');
         $this->actingAs($outro)->post("/os/{$os->id}/acao/corrigir-entrada", ['entrada_em' => '2026-12-11T09:00'])->assertNotFound();
     }
+
+    public function test_venda_balcao_aceita_nome_do_cliente_sem_cadastro(): void
+    {
+        $u = $this->novaEmpresa();
+        $this->actingAs($u)->post('/os/balcao')->assertRedirect();
+        $os = Tenant::com($u->empresa_id, fn () => OrdemServico::latest('id')->firstOrFail());
+        $this->get("/os/{$os->id}")->assertSee('Nome do cliente');
+
+        $this->post("/os/{$os->id}/acao/nome-cliente", ['nome' => '  Maria   da Silva '])->assertSessionHas('ok');
+        $this->assertSame('Maria da Silva', $this->recarregar($os)->nome_avulso);
+        $this->get("/os/{$os->id}")->assertSee('Maria da Silva')->assertSee('sem cadastro');
+        $this->get("/os/{$os->id}/imprimir")->assertSee('Maria da Silva');
+        $this->get('/os?visao=todas')->assertSee('Maria da Silva');
+
+        // OS com cliente cadastrado não troca por nome solto
+        $comCliente = $this->abrirOs($u);
+        $this->post("/os/{$comCliente->id}/acao/nome-cliente", ['nome' => 'Outro'])->assertSessionHas('erro');
+
+        // Outra oficina não mexe
+        $outro = $this->novaEmpresa('Outra');
+        $this->actingAs($outro)->post("/os/{$os->id}/acao/nome-cliente", ['nome' => 'Invasor'])->assertNotFound();
+    }
 }
