@@ -29,6 +29,7 @@
                     <td class="hidden text-sm sm:table-cell">{{ $c->categoria }}</td>
                     <td class="whitespace-nowrap text-right font-semibold">{{ Dinheiro::formatar($c->valor_centavos) }}</td>
                     <td class="text-right">
+                        <a href="{{ route('pagar.imprimir', $c) }}" target="_blank" class="mb-1 inline-block text-sm text-marca underline">Imprimir</a>
                         @if ($c->status === 'aberta')
                             @can('financeiro.editar')
                                 <details class="mb-1 text-left">

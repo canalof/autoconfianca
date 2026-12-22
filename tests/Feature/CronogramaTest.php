@@ -56,4 +56,31 @@ class CronogramaTest extends TestCase
         $os2 = Tenant::com($outro->empresa_id, fn () => \App\Models\OrdemServico::latest('id')->firstOrFail());
         $this->get("/os/{$os2->id}/imprimir")->assertOk()->assertDontSee('Este orçamento é válido por 10 dias.');
     }
+
+    public function test_imprime_conta_com_todas_as_parcelas_a_pagar_e_a_receber(): void
+    {
+        $u = $this->novaEmpresa();
+        [$p2, $r1] = Tenant::com($u->empresa_id, function () {
+            foreach ([1, 2, 3] as $n) {
+                $c = ContaPagar::create(['categoria' => 'Aluguel', 'descricao' => "CARTÃO FICTÍCIO [OI-P 21{$n}0 {$n}/3]", 'valor_centavos' => 79130, 'vencimento' => "2026-1{$n}-12", 'status' => $n === 1 ? 'paga' : 'aberta', 'pago_em' => $n === 1 ? now() : null, 'forma_paga' => $n === 1 ? 'pix' : null]);
+                $n === 2 && $p2 = $c;
+            }
+            ContaPagar::create(['categoria' => 'Outros', 'descricao' => 'OUTRA CONTA FICTÍCIA [OI-P 9999 1/3]', 'valor_centavos' => 100, 'vencimento' => '2026-12-01', 'status' => 'aberta']);
+            $r1 = ContaReceber::create(['descricao' => 'Acordo fictício', 'parcela' => '1/2', 'grupo' => 'g-ficticio', 'valor_centavos' => 20000, 'vencimento' => '2026-12-10', 'status' => 'aberta', 'forma' => 'aberto']);
+            ContaReceber::create(['descricao' => 'Acordo fictício', 'parcela' => '2/2', 'grupo' => 'g-ficticio', 'valor_centavos' => 20000, 'vencimento' => '2027-01-10', 'status' => 'aberta', 'forma' => 'aberto']);
+
+            return [$p2, $r1];
+        });
+
+        $this->actingAs($u)->get("/financeiro/pagar/{$p2->id}/imprimir")->assertOk()
+            ->assertSee('Contas a Pagar')->assertSee('CARTÃO FICTÍCIO')->assertSee('2/3')->assertSee('3/3')
+            ->assertSee('R$ 1.582,60')->assertDontSee('OUTRA CONTA FICTÍCIA')->assertDontSee('[OI-P');
+        $this->get("/financeiro/receber/{$r1->id}/imprimir")->assertOk()
+            ->assertSee('Contas a Receber')->assertSee('1/2')->assertSee('2/2')->assertSee('R$ 400,00');
+        $this->get('/financeiro/pagar')->assertSee(route('pagar.imprimir', $p2), false);
+
+        $outro = $this->novaEmpresa('Outra');
+        $this->actingAs($outro)->get("/financeiro/pagar/{$p2->id}/imprimir")->assertNotFound();
+        $this->get("/financeiro/receber/{$r1->id}/imprimir")->assertNotFound();
+    }
 }

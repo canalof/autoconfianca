@@ -148,7 +148,7 @@
         <aside class="space-y-4 lg:pt-11">
             <fieldset class="quadro">
                 <legend>Relatórios</legend>
-                <button type="button" class="btn w-full" onclick="window.print()">Imprimir</button>
+                <a href="{{ route('receber.imprimir', $conta) }}" target="_blank" class="btn w-full">Imprimir</a>
             </fieldset>
             <fieldset class="quadro">
                 <legend>Opções</legend>

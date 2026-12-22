@@ -255,6 +255,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/financeiro/receber/{conta}/estornar', [ContaReceberController::class, 'estornar'])->name('receber.estornar');
     Route::post('/financeiro/receber/{conta}/cancelar', [ContaReceberController::class, 'cancelar'])->name('receber.cancelar');
     Route::get('/financeiro/pagar', [ContaPagarController::class, 'index'])->name('pagar.index');
+    Route::get('/financeiro/pagar/{conta}/imprimir', [\App\Http\Controllers\ContaImpressaoController::class, 'pagar'])->whereNumber('conta')->name('pagar.imprimir');
+    Route::get('/financeiro/receber/{conta}/imprimir', [\App\Http\Controllers\ContaImpressaoController::class, 'receber'])->whereNumber('conta')->name('receber.imprimir');
     Route::post('/financeiro/pagar', [ContaPagarController::class, 'store'])->name('pagar.store');
     Route::put('/financeiro/pagar/{conta}', [ContaPagarController::class, 'update'])->name('pagar.update');
     Route::post('/financeiro/pagar/{conta}/pagar', [ContaPagarController::class, 'pagar'])->name('pagar.pagar');
