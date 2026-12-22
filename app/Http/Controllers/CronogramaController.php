@@ -74,13 +74,13 @@ class CronogramaController extends Controller
     {
         // Contas que vieram do Oficina Inteligente trazem "[OI-P 2338 2/7]" na descrição: a parcela sai de lá.
         $descricao = (string) $c->descricao;
-        if (! $parcela && preg_match('/\[OI-[PR]?\s*\d+\s+(\d+\/\d+)\]/u', $descricao, $m)) {
+        if (! $parcela && preg_match('/\[OI(?:-[PR])?\s*\d+\s+(\d+\/\d+)\]/u', $descricao, $m)) {
             $parcela = $m[1];
         }
 
         return [
             'tipo' => $tipo, 'id' => $c->id, 'vencimento' => $c->vencimento, 'pessoa' => $pessoa,
-            'descricao' => trim(preg_replace('/\s*\[OI-[^\]]*\]/u', '', $descricao)), 'documento' => $c->documento, 'parcela' => $parcela,
+            'descricao' => trim(preg_replace('/\s*\[OI[- ][^\]]*\]/u', '', $descricao)), 'documento' => $c->documento, 'parcela' => $parcela,
             'valor' => (int) $c->valor_centavos, 'quitada' => $quitada, 'quitada_em' => $quitadaEm,
             'url' => $tipo === 'receber' ? route('receber.show', $c->id) : route('pagar.index', ['busca' => $c->documento ?: $descricao]),
         ];

@@ -79,6 +79,15 @@ class CronogramaTest extends TestCase
             ->assertSee('Contas a Receber')->assertSee('1/2')->assertSee('2/2')->assertSee('R$ 400,00');
         $this->get('/financeiro/pagar')->assertSee(route('pagar.imprimir', $p2), false);
 
+        // Conta a receber que veio do Oficina Inteligente ("[OI 2438 1/2]", sem grupo): junta as parcelas pela marca
+        $oi = Tenant::com($u->empresa_id, function () {
+            $a = ContaReceber::create(['descricao' => 'Serviço fictício [OI 2438 1/2]', 'parcela' => '1/2', 'valor_centavos' => 1000, 'vencimento' => '2026-12-10', 'status' => 'aberta', 'forma' => 'aberto']);
+            ContaReceber::create(['descricao' => 'Serviço fictício [OI 2439 2/2]', 'parcela' => '2/2', 'valor_centavos' => 1000, 'vencimento' => '2027-01-10', 'status' => 'aberta', 'forma' => 'aberto']);
+
+            return $a;
+        });
+        $this->get("/financeiro/receber/{$oi->id}/imprimir")->assertOk()->assertSee('2/2')->assertSee('R$ 20,00')->assertDontSee('[OI 2438');
+
         $outro = $this->novaEmpresa('Outra');
         $this->actingAs($outro)->get("/financeiro/pagar/{$p2->id}/imprimir")->assertNotFound();
         $this->get("/financeiro/receber/{$r1->id}/imprimir")->assertNotFound();

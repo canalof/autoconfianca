@@ -52,7 +52,7 @@ class ContaImpressaoController extends Controller
     /** Descrição sem a marca do Oficina Inteligente ("[OI-P 2118 3/15]") e sem "(3/15)". */
     public static function base(string $descricao): string
     {
-        return trim(preg_replace(['/\s*\[OI-[^\]]*\]/u', '/\s*\(\d+\/\d+\)\s*$/u'], '', $descricao));
+        return trim(preg_replace(['/\s*\[OI[- ][^\]]*\]/u', '/\s*\(\d+\/\d+\)\s*$/u'], '', $descricao));
     }
 
     public static function numeroParcela(Model $c): ?string
@@ -60,7 +60,7 @@ class ContaImpressaoController extends Controller
         if (! empty($c->parcela)) {
             return $c->parcela;
         }
-        if (preg_match('/\[OI-[^\]]*?(\d+\/\d+)\]|\((\d+\/\d+)\)\s*$/u', (string) $c->descricao, $m)) {
+        if (preg_match('/\[OI[- ][^\]]*?(\d+\/\d+)\]|\((\d+\/\d+)\)\s*$/u', (string) $c->descricao, $m)) {
             return $m[1] ?: $m[2];
         }
 
