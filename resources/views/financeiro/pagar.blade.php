@@ -1,6 +1,12 @@
 @php use App\Support\Dinheiro; use App\Services\Financeiro\Financeiro; use App\Models\ContaPagar; @endphp
 <x-app titulo="Contas a pagar">
     <x-titulo titulo="Contas a pagar" :sub="'Em aberto '.Dinheiro::formatar($totalAberto).' · próximos 7 dias '.Dinheiro::formatar($totalSemana)" icone="M12 21V3M7 16l5 5 5-5" cor="bg-[#fcecea] text-erro" />
+    @if (session('imprimir_conta'))
+        <div class="card card-corpo mb-4 flex flex-wrap items-center justify-between gap-3 border-ok/40 bg-[#effaf3]">
+            <span class="text-[15px]"><strong>Conta lançada.</strong> Quer imprimir a folha com as parcelas?</span>
+            <a href="{{ route('pagar.imprimir', session('imprimir_conta')) }}" target="_blank" class="btn-primario">Imprimir conta lançada</a>
+        </div>
+    @endif
     @include('financeiro._abas', ['abas' => ['abertas' => 'Em aberto', 'vencidas' => 'Vencidas', 'pagas' => 'Pagas']])
     <form class="filtros" role="search">
         <input type="hidden" name="filtro" value="{{ $filtro }}">

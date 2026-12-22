@@ -72,16 +72,20 @@ class ContaPagarController extends Controller
         unset($dados['repetir']);
         $venc = Carbon::parse($dados['vencimento']);
         // Todas as parcelas precisam ser gravadas juntas: sem lançamento parcial.
-        DB::transaction(function () use ($vezes, $dados, $venc) {
+        $primeira = DB::transaction(function () use ($vezes, $dados, $venc) {
+            $primeira = null;
             for ($i = 0; $i < $vezes; $i++) {
-                ContaPagar::create(array_merge($dados, [
+                $c = ContaPagar::create(array_merge($dados, [
                     'vencimento' => $venc->copy()->addMonthsNoOverflow($i),
                     'descricao' => $dados['descricao'].($vezes > 1 ? ' ('.($i + 1).'/'.$vezes.')' : ''),
                 ]));
+                $primeira ??= $c;
             }
+
+            return $primeira;
         }, 3);
 
-        return back()->with('ok', $vezes > 1 ? "{$vezes} contas lançadas." : 'Conta lançada.');
+        return back()->with('ok', $vezes > 1 ? "{$vezes} contas lançadas." : 'Conta lançada.')->with('imprimir_conta', $primeira->id);
     }
 
     /** Boleto parcelado: cada parcela com vencimento e valor que a pessoa conferiu/alterou na tela. */
@@ -104,17 +108,21 @@ class ContaPagarController extends Controller
 
         $n = count($dados['parcelas_ok']);
         $base = collect($dados)->only(['fornecedor_id', 'categoria', 'descricao', 'documento'])->all();
-        DB::transaction(function () use ($dados, $base, $n) {
+        $primeira = DB::transaction(function () use ($dados, $base, $n) {
+            $primeira = null;
             foreach ($dados['parcelas_ok'] as $i => $p) {
-                ContaPagar::create(array_merge($base, [
+                $c = ContaPagar::create(array_merge($base, [
                     'valor_centavos' => $p['valor_centavos'],
                     'vencimento' => Carbon::parse($p['vencimento']),
                     'descricao' => $base['descricao'].($n > 1 ? ' ('.($i + 1).'/'.$n.')' : ''),
                 ]));
+                $primeira ??= $c;
             }
+
+            return $primeira;
         }, 3);
 
-        return back()->with('ok', $n > 1 ? "{$n} parcelas lançadas." : 'Conta lançada.');
+        return back()->with('ok', $n > 1 ? "{$n} parcelas lançadas." : 'Conta lançada.')->with('imprimir_conta', $primeira->id);
     }
 
     /** Alterar vencimento ou valor de uma parcela ainda em aberto (boleto prorrogado, juros, desconto). */

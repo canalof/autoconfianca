@@ -92,4 +92,17 @@ class CronogramaTest extends TestCase
         $this->actingAs($outro)->get("/financeiro/pagar/{$p2->id}/imprimir")->assertNotFound();
         $this->get("/financeiro/receber/{$r1->id}/imprimir")->assertNotFound();
     }
+
+    public function test_depois_de_lancar_conta_a_pagar_aparece_o_botao_de_imprimir(): void
+    {
+        $u = $this->novaEmpresa();
+        $this->actingAs($u)->from('/financeiro/pagar')->post('/financeiro/pagar', ['categoria' => 'Aluguel', 'descricao' => 'Aluguel fictício', 'valor' => '1.000,00', 'vencimento' => '2027-01-05', 'repetir' => 3])
+            ->assertSessionHas('imprimir_conta');
+        $id = session('imprimir_conta');
+        $this->get('/financeiro/pagar')->assertSee('Imprimir conta lançada')->assertSee(route('pagar.imprimir', $id), false);
+        $this->get("/financeiro/pagar/{$id}/imprimir")->assertOk()->assertSee('1/3')->assertSee('3/3')->assertSee('R$ 3.000,00');
+
+        $outro = $this->novaEmpresa('Outra');
+        $this->actingAs($outro)->get("/financeiro/pagar/{$id}/imprimir")->assertNotFound();
+    }
 }
