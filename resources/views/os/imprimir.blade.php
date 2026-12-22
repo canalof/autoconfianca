@@ -128,6 +128,9 @@
             </section>
         @endif
 
+        @if ($empresa->orcamento_observacoes && ! in_array($os->status, [StatusOs::Pronta, StatusOs::Entregue, StatusOs::Cancelada], true))
+            <div class="mt-5 whitespace-pre-line rounded border border-linha p-3 text-[13px] leading-snug">{{ trim($empresa->orcamento_observacoes) }}</div>
+        @endif
         <p class="mt-5 text-suave">
             Garantia de {{ $os->garantia_dias }} dias para os serviços executados, contados da entrega do veículo.
             @if ($os->entregue_em) Entregue em {{ $os->entregue_em->format('d/m/Y') }}; garantia até {{ $os->garantiaAte()->format('d/m/Y') }}.@endif

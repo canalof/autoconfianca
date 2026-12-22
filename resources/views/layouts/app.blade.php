@@ -22,6 +22,7 @@
         ['pagar.index', 'Contas a pagar', 'M12 21V3M7 16l5 5 5-5', 'financeiro.ver', null],
         ['relatorio.index', 'Resumo do mês', 'M4 20V10M10 20V4M16 20v-7M22 20H2', 'financeiro.ver', null],
         ['dre.index', 'Resultado (DRE)', 'M4 20V10M10 20V4M16 20v-7M22 20H2', 'financeiro.ver', null],
+        ['cronograma.index', 'Cronograma de pagamentos', 'M8 7V3m8 4V3M3 11h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'financeiro.ver', null],
         ['fluxo.index', 'Fluxo de caixa', 'M3 17l6-6 4 4 8-8M14 7h7v7', 'financeiro.ver', null],
         ['relatorios.index', 'Relatórios', 'M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z', 'financeiro.ver', null, 'relatorios.*'],
         ['bancos.index', 'Bancos', 'M3 9l9-5 9 5M4 20h16M6 10v7M12 10v7M18 10v7', 'financeiro.ver', 'bancos'],

@@ -149,6 +149,15 @@
             <h2>Venda balcão com nome do cliente</h2>
             <p class="mt-2">Na venda balcão (sem carro), o cliente não precisa ter cadastro. Na OS, no campo <strong>Cliente</strong> do quadro de cima, escreva o nome e clique em <strong>Salvar</strong>. O nome aparece na OS, na lista e na impressão. Para mudar, é só escrever outro e salvar de novo.</p>
         </li>
+        <li id="cronograma" class="card card-corpo">
+            <h2>Cronograma de pagamentos e recebimentos</h2>
+            <p class="mt-2">Em <strong>Financeiro → Cronograma de pagamentos</strong> aparecem, dia a dia, as contas a receber e a pagar do período, com o total de cada dia e o total do período. Escolha as datas, se quer só pagamentos ou só recebimentos e a situação (em aberto, já pagas ou todas). Clique em <strong>Imprimir</strong> para tirar a folha.</p>
+            <p class="mt-2">Para imprimir todas as parcelas de uma conta (ex.: um cartão ou um fornecedor), escreva o nome em <strong>Buscar</strong>, escolha "Todas" em Situação e imprima.</p>
+        </li>
+        <li id="texto-orcamento" class="card card-corpo">
+            <h2>Texto que sai em todo orçamento</h2>
+            <p class="mt-2">Em <strong>Empresa → Regras da oficina</strong>, o campo <strong>Texto que sai em todo orçamento</strong> guarda as observações (validade, mão de obra com peça do cliente, avaliação presencial). Ele aparece na impressão da OS enquanto ela não foi fechada e no link do orçamento que o cliente recebe.</p>
+        </li>
         <li id="cobranca" class="card card-corpo">
             <h2>Cobrar o que ficou a receber</h2>
             <p class="mt-2">OS fechada com <strong>Pagamento em aberto</strong>, a prazo ou boleto vira conta em <strong>Financeiro → Contas a receber</strong>.</p>

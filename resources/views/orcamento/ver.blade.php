@@ -150,6 +150,10 @@
             </section>
         @endif
 
+        @if ($empresa->orcamento_observacoes && $pendentes->isNotEmpty())
+            <div class="mt-4 whitespace-pre-line rounded-xl border border-linha bg-white p-4 text-sm leading-relaxed text-suave">{{ trim($empresa->orcamento_observacoes) }}</div>
+        @endif
+
         @if ($recusados->isNotEmpty())
             <p class="mt-4 text-sm text-suave">Não autorizados: {{ $recusados->pluck('descricao')->join(', ') }}. Se mudar de ideia, fale com a oficina.</p>
         @endif

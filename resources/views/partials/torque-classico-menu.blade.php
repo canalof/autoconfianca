@@ -3,7 +3,7 @@
     $grupos = [
         'Vendas' => ['Pessoa' => ['clientes.index'], 'Operações' => ['recepcao','os.index','servicos.index'], 'Agenda' => ['agenda.index'], 'Cadastros' => ['veiculos.index','mobilidade.index'], 'Fiscal' => ['notas.index']],
         'Estoque' => ['Cadastros' => ['produtos.index','fornecedores.index'], 'Operações' => ['balancos.index','pedidos-compra.index','compras.index'], 'Análise' => ['estoque.analise']],
-        'Financeiro' => ['Operações' => ['caixa.index','receber.index','pagar.index'], 'Cadastros' => ['bancos.index','pix.index','formas.index'], 'Relatórios' => ['fluxo.index']],
+        'Financeiro' => ['Operações' => ['caixa.index','receber.index','pagar.index'], 'Cadastros' => ['bancos.index','pix.index','formas.index'], 'Relatórios' => ['cronograma.index','fluxo.index']],
         'Funcionários' => ['Equipe' => ['usuarios.index','comissoes.index']],
         'Marketing' => ['Relacionamento' => ['pos-venda.index','whatsapp.index']],
         'Resultados' => ['Relatórios' => ['relatorio.index','dre.index','relatorios.index']],

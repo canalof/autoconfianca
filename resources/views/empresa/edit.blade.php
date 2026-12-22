@@ -38,6 +38,10 @@
             <h2 class="mb-4">Regras da oficina</h2>
             <div class="grid gap-4 md:grid-cols-2">
                 <x-campo nome="orcamento_validade_dias" rotulo="Validade do link do orçamento (dias)" tipo="number" min="1" max="90" :valor="$empresa->orcamento_validade_dias" />
+                <label class="campo md:col-span-2"><span>Texto que sai em todo orçamento</span>
+                    <textarea name="orcamento_observacoes" rows="6" maxlength="3000" class="input" placeholder="Ex.: Este orçamento é válido por 10 dias...">{{ old('orcamento_observacoes', $empresa->orcamento_observacoes) }}</textarea>
+                    <small class="text-suave">Aparece na impressão da OS enquanto ela não foi fechada e no link do orçamento que o cliente recebe.</small>
+                </label>
                 <x-campo nome="posvenda_dias" rotulo="Pós-venda: dias depois da entrega" tipo="number" min="0" max="60" :valor="$empresa->posvenda_dias" ajuda="Mensagem perguntando como ficou o carro. 0 desliga." />
                 <x-campo nome="agenda_capacidade" rotulo="Carros atendidos ao mesmo tempo (boxes/elevadores)" tipo="number" min="1" max="50" :valor="$empresa->agenda_capacidade" ajuda="A agenda avisa quando passar disso" />
                 <label class="flex items-start gap-2 text-[15px] md:col-span-2"><input type="hidden" name="os_simples" value="0"><input type="checkbox" name="os_simples" value="1" class="mt-1 h-4 w-4 accent-asfalto" @checked($empresa->os_simples)> <span><strong>OS simples</strong> (como no Oficina Inteligente): a OS fica "Em aberto" enquanto lança peças e serviços e vai para "Fechada" ao receber, sem a etapa de aprovação do cliente.</span></label>

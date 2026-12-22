@@ -56,6 +56,7 @@ class EmpresaController extends Controller
             'whatsapp_instancia' => ['nullable', 'string', 'max:80'],
             'agenda_capacidade' => ['required', 'integer', 'min:1', 'max:50'],
             'orcamento_validade_dias' => ['required', 'integer', 'min:1', 'max:90'],
+            'orcamento_observacoes' => ['nullable', 'string', 'max:3000'],
             'posvenda_dias' => ['nullable', 'integer', 'min:0', 'max:60'],
         ], [], ['nome_fantasia' => 'nome fantasia', 'razao_social' => 'razão social', 'codigo_municipio' => 'código do município', 'aliquota_iss' => 'alíquota do ISS']);
 
