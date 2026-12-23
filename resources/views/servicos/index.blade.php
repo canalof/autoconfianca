@@ -47,7 +47,7 @@
                     @csrf @if ($editando) @method('put') @endif
                     <x-campo nome="nome" rotulo="Nome" :valor="$editando?->nome" list="nomes-servicos" required maxlength="120" placeholder="Ex.: Alinhamento e balanceamento" />
                     <datalist id="nomes-servicos">
-                        @foreach (['Troca de óleo', 'Troca de filtro', 'Inspeção preventiva', 'Alinhamento', 'Balanceamento', 'Diagnóstico eletrônico', 'Troca de pastilhas', 'Higienização do ar-condicionado'] as $nome)
+                        @foreach (['Troca de óleo', 'Troca de filtro', 'Inspeção preventiva', 'Alinhamento', 'Balanceamento', 'Diagnóstico de motor', 'Troca de pastilhas', 'Higienização do ar-condicionado'] as $nome)
                             <option value="{{ $nome }}">
                         @endforeach
                     </datalist>
