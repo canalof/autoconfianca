@@ -64,6 +64,30 @@ class PosVendaTest extends TestCase
         $this->assertNotNull(Tenant::com($dono->empresa_id, fn () => $os->fresh()->posvenda_enviado_em));
     }
 
+    private function dadosEmpresa(Empresa $e): array
+    {
+        return ['nome_fantasia' => $e->nome_fantasia, 'regime_tributario' => 1, 'cfop_padrao' => '5102', 'csosn_padrao' => '102',
+            'item_lista_servico' => '14.01', 'aliquota_iss' => '0', 'fiscal_ambiente' => 'homologacao', 'agenda_capacidade' => 5,
+            'orcamento_validade_dias' => 10, 'posvenda_dias' => 3];
+    }
+
+    public function test_pede_avaliacao_quando_tem_link(): void
+    {
+        $dono = $this->novaEmpresa('A');
+        $os = $this->entregue($dono, 3);
+        $empresa = Empresa::find($dono->empresa_id);
+        $this->assertStringNotContainsString('avaliação', Tenant::com($dono->empresa_id, fn () => PosVenda::mensagem($os->fresh(), $empresa)));
+
+        $this->actingAs($dono)->put('/empresa', ['link_avaliacao' => 'nao-e-link'] + $this->dadosEmpresa($empresa))->assertSessionHasErrors('link_avaliacao');
+        $this->put('/empresa', ['link_avaliacao' => 'https://g.page/r/exemplo/review'] + $this->dadosEmpresa($empresa))->assertSessionHasNoErrors();
+        $texto = Tenant::com($dono->empresa_id, fn () => PosVenda::mensagem($os->fresh(), $empresa->fresh()));
+        $this->assertStringContainsString('avaliação no Google', $texto);
+        $this->assertStringContainsString('https://g.page/r/exemplo/review', $texto);
+
+        $outra = $this->novaEmpresa('B');
+        $this->assertNull(Empresa::find($outra->empresa_id)->link_avaliacao);
+    }
+
     public function test_isolamento_e_permissao(): void
     {
         $dono = $this->novaEmpresa('A');

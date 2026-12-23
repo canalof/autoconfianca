@@ -35,8 +35,13 @@ class PosVenda
         $nome = explode(' ', trim((string) $os->cliente?->nome))[0];
         $carro = $os->veiculo->exists ? 'o '.($os->veiculo->modelo ?: 'carro') : 'a peça que levou';
 
-        return 'Olá, '.$nome.'! Aqui é da '.$empresa->nome_fantasia.'. Passando para saber: como ficou '.$carro.' depois do serviço? '
+        $texto = 'Olá, '.$nome.'! Aqui é da '.$empresa->nome_fantasia.'. Passando para saber: como ficou '.$carro.' depois do serviço? '
             .'Se notar qualquer coisa diferente, é só responder esta mensagem. Obrigado pela confiança!';
+        if ($link = trim((string) $empresa->link_avaliacao)) {
+            $texto .= "\n\nSe puder, deixe sua avaliação no Google. Leva um minuto e ajuda muito a oficina: ".$link;
+        }
+
+        return $texto;
     }
 
     /** Envio automático. Retorna quantas mensagens saíram. */

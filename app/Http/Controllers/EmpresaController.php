@@ -58,7 +58,8 @@ class EmpresaController extends Controller
             'orcamento_validade_dias' => ['required', 'integer', 'min:1', 'max:90'],
             'orcamento_observacoes' => ['nullable', 'string', 'max:3000'],
             'posvenda_dias' => ['nullable', 'integer', 'min:0', 'max:60'],
-        ], [], ['nome_fantasia' => 'nome fantasia', 'razao_social' => 'razão social', 'codigo_municipio' => 'código do município', 'aliquota_iss' => 'alíquota do ISS']);
+            'link_avaliacao' => ['nullable', 'url:https', 'max:255'],
+        ], [], ['nome_fantasia' => 'nome fantasia', 'razao_social' => 'razão social', 'codigo_municipio' => 'código do município', 'aliquota_iss' => 'alíquota do ISS', 'link_avaliacao' => 'link de avaliação']);
 
         // O token só é trocado quando algo novo é digitado (nunca volta para a tela)
         if ($request->filled('fiscal_token')) {

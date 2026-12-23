@@ -35,7 +35,7 @@ class Empresa extends Model
         'regime_tributario', 'cfop_padrao', 'csosn_padrao', 'item_lista_servico', 'aliquota_iss', 'serie_nfce',
         'fiscal_ambiente', 'fiscal_token', 'whatsapp_instancia', 'whatsapp_estado', 'whatsapp_estado_em',
         'plano_id', 'assinatura_status', 'trial_ate', 'cobranca_cliente_id', 'cobranca_assinatura_id', 'proximo_vencimento', 'suspensa_em',
-        'estoque_negativo', 'cobranca_whatsapp', 'nfse_nacional', 'codigo_tributacao_nacional', 'codigo_nbs', 'orcamento_observacoes', 'os_simples', 'modulo_locacao', 'modulos', 'agenda_capacidade', 'orcamento_validade_dias', 'posvenda_dias', 'cnh_retencao_dias',
+        'estoque_negativo', 'cobranca_whatsapp', 'nfse_nacional', 'codigo_tributacao_nacional', 'codigo_nbs', 'orcamento_observacoes', 'os_simples', 'modulo_locacao', 'modulos', 'agenda_capacidade', 'orcamento_validade_dias', 'posvenda_dias', 'link_avaliacao', 'cnh_retencao_dias',
     ];
 
     public const STATUS = ['trial' => 'Teste grátis', 'ativa' => 'Ativa', 'inadimplente' => 'Pagamento atrasado', 'suspensa' => 'Suspensa', 'cancelada' => 'Cancelada'];
