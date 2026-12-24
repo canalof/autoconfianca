@@ -10,3 +10,5 @@ Ligar: no `.env` do servidor, `SOFTMAX_URL=https://softmaxbr.com.br` e `SOFTMAX_
 Só o perfil Dono da empresa titular (a primeira cadastrada, ou `SOFTMAX_EMPRESA_ID`) vê. A consulta fica em cache por 30 minutos (10 minutos se a SoftMax não responder) e nunca trava as telas: sem resposta, o aviso some. A baixa do pagamento é feita na SoftMax (`/admin/mensalidades.php`).
 
 Código: `App\Services\SoftMax\Mensalidade`, `MensalidadeController`, `partials/mensalidade.blade.php`. Testes: `MensalidadeSoftMaxTest`.
+
+A faixa de aviso no topo vem ligada; para desligar, `SOFTMAX_AVISO=false` no `.env`.
